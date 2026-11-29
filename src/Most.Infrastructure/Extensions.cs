@@ -9,6 +9,7 @@ using Most.Application.Abstractions;
 using Most.Application.Common;
 using Most.Infrastructure.DAL;
 using Most.Infrastructure.Exceptions;
+using Most.Infrastructure.Localization;
 using Serilog;
 
 namespace Most.Infrastructure;
@@ -25,6 +26,7 @@ public static class Extensions
             .Enrich.FromLogContext());
 
         services.AddSingleton(TimeProvider.System);
+        services.AddMessageLocalization(configuration);
 
         services.AddOptions<AppOptions>()
             .Bind(configuration.GetSection(AppOptions.SectionName))
@@ -63,6 +65,8 @@ public static class Extensions
 
     public static WebApplication UseInfrastructure(this WebApplication app)
     {
+        // Before ExceptionMiddleware, so the user's language is set while errors are translated.
+        app.UseRequestLocalization();
         app.UseMiddleware<ExceptionMiddleware>();
         app.UseSerilogRequestLogging();
 

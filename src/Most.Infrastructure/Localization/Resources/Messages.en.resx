@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English. Keys must match Messages.resx exactly. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="common.not_found" xml:space="preserve">
+    <value>{Resource} with identifier {Key} was not found.</value>
+  </data>
+  <data name="common.forbidden" xml:space="preserve">
+    <value>You do not have permission to perform this operation.</value>
+  </data>
+  <data name="common.unauthorized" xml:space="preserve">
+    <value>You must sign in.</value>
+  </data>
+  <data name="common.conflict" xml:space="preserve">
+    <value>The operation conflicts with the current state of the data.</value>
+  </data>
+  <data name="common.duplicate" xml:space="preserve">
+    <value>An item with the same data already exists.</value>
+  </data>
+  <data name="common.validation_failed" xml:space="preserve">
+    <value>The submitted data is invalid.</value>
+  </data>
+  <data name="common.unexpected" xml:space="preserve">
+    <value>An unexpected error occurred. Please try again later.</value>
+  </data>
+  <data name="common.page_invalid" xml:space="preserve">
+    <value>The page number must be greater than {ComparisonValue}.</value>
+  </data>
+  <data name="common.page_size_invalid" xml:space="preserve">
+    <value>The page size must be between {From} and {To}.</value>
+  </data>
+</root>
