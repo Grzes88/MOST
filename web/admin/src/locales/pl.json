@@ -1,0 +1,22 @@
+{
+  "app": {
+    "title": "MOST"
+  },
+  "language": {
+    "label": "Język",
+    "pl": "Polski",
+    "en": "English"
+  },
+  "health": {
+    "checking": "Sprawdzanie stanu API…",
+    "application": "Aplikacja",
+    "version": "Wersja",
+    "database": "Baza danych",
+    "checkedAt": "Sprawdzono o {time}",
+    "checks": "{count} sprawdzenie | {count} sprawdzenia | {count} sprawdzeń",
+    "refresh": "Odśwież"
+  },
+  "errors": {
+    "network": "Nie udało się połączyć z API."
+  }
+}

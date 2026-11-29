@@ -1,12 +1,16 @@
+using FluentValidation;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 
 namespace Most.IntegrationTests;
 
 /// <summary>
 /// Hosts the API in memory against a real PostgreSQL instance started with Testcontainers.
+/// Also exposes the test-only endpoints from this assembly (see <c>TestEndpoints/</c>).
 /// </summary>
 public sealed class MostApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -27,5 +31,14 @@ public sealed class MostApiFactory : WebApplicationFactory<Program>, IAsyncLifet
         {
             ["Postgres:ConnectionString"] = _postgres.GetConnectionString()
         }));
+
+        builder.ConfigureTestServices(services =>
+        {
+            var testAssembly = typeof(MostApiFactory).Assembly;
+
+            services.AddControllers().AddApplicationPart(testAssembly);
+            services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(testAssembly));
+            services.AddValidatorsFromAssembly(testAssembly, includeInternalTypes: true);
+        });
     }
 }

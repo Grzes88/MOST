@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Polish (source language). Every code from Most.Core.Errors needs an entry here and in every Messages.<language>.resx. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="common.not_found" xml:space="preserve">
+    <value>Nie znaleziono obiektu „{Resource}” o identyfikatorze {Key}.</value>
+  </data>
+  <data name="common.forbidden" xml:space="preserve">
+    <value>Nie masz uprawnień do wykonania tej operacji.</value>
+  </data>
+  <data name="common.unauthorized" xml:space="preserve">
+    <value>Musisz się zalogować.</value>
+  </data>
+  <data name="common.conflict" xml:space="preserve">
+    <value>Operacja jest sprzeczna z bieżącym stanem danych.</value>
+  </data>
+  <data name="common.duplicate" xml:space="preserve">
+    <value>Obiekt o podanych danych już istnieje.</value>
+  </data>
+  <data name="common.validation_failed" xml:space="preserve">
+    <value>Dane są niepoprawne.</value>
+  </data>
+  <data name="common.unexpected" xml:space="preserve">
+    <value>Wystąpił nieoczekiwany błąd. Spróbuj ponownie później.</value>
+  </data>
+  <data name="common.page_invalid" xml:space="preserve">
+    <value>Numer strony musi być większy niż {ComparisonValue}.</value>
+  </data>
+  <data name="common.page_size_invalid" xml:space="preserve">
+    <value>Rozmiar strony musi mieścić się w zakresie {From}–{To}.</value>
+  </data>
+</root>

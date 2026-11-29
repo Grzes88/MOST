@@ -1,11 +1,14 @@
+using System.Globalization;
 using System.Text.Json;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Most.Core.Errors;
 using Most.Core.Exceptions;
 using Most.Infrastructure.Exceptions;
+using Most.Infrastructure.Localization;
 using Npgsql;
 
 namespace Most.UnitTests.Infrastructure;
@@ -14,43 +17,56 @@ public sealed class ExceptionMiddlewareTests
 {
     public static TheoryData<Exception, int, string> CustomExceptions => new()
     {
-        { new DomainException("Liczba porcji musi być większa niż 0."), 400, "domain_error" },
-        { new NotFoundException<ExceptionMiddlewareTests>(42), 404, "not_found" },
-        { new ForbiddenException(), 403, "forbidden" },
-        { new UnauthorizedException(), 401, "unauthorized" },
-        { new ConflictException("Obiekt już istnieje."), 409, "conflict" },
+        { new DomainException(CommonErrors.PageInvalid, new { ComparisonValue = 0 }), 400, CommonErrors.PageInvalid },
+        { new NotFoundException(CommonErrors.Duplicate, 42), 404, CommonErrors.NotFound },
+        { new ForbiddenException(), 403, CommonErrors.Forbidden },
+        { new UnauthorizedException(), 401, CommonErrors.Unauthorized },
+        { new ConflictException(), 409, CommonErrors.Conflict },
     };
 
     [Theory]
     [MemberData(nameof(CustomExceptions))]
     public async Task CustomException_IsMappedToStatusAndCode(Exception exception, int statusCode, string code)
     {
-        var (context, body) = await InvokeAsync(exception);
+        var (context, body) = await InvokeAsync(exception, "en");
 
         context.Response.StatusCode.ShouldBe(statusCode);
         body.Code.ShouldBe(code);
-        body.Reason.ShouldBe(exception.Message);
+        body.Reason.ShouldNotBe(code);
         body.StatusCode.ShouldBe(statusCode);
         body.TraceId.ShouldNotBeNullOrWhiteSpace();
     }
 
+    [Theory]
+    [InlineData("pl", "Numer strony musi być większy niż 0.")]
+    [InlineData("en", "The page number must be greater than 0.")]
+    public async Task DomainException_ReasonIsTranslatedWithArguments(string culture, string expected)
+    {
+        var (context, body) = await InvokeAsync(
+            new DomainException(CommonErrors.PageInvalid, new { ComparisonValue = 0 }),
+            culture);
+
+        body.Reason.ShouldBe(expected);
+        context.Response.Headers.ContentLanguage.ToString().ShouldBe(culture);
+    }
+
     [Fact]
-    public async Task ValidationException_Returns400WithErrorsPerField()
+    public async Task ValidationException_TranslatesEachFieldWithPlaceholders()
     {
         var exception = new ValidationException(
         [
-            new ValidationFailure("Title", "Tytuł jest wymagany."),
-            new ValidationFailure("Title", "Tytuł musi mieć od 3 do 80 znaków."),
-            new ValidationFailure("Servings", "Liczba porcji musi być większa niż 0.")
+            Failure("PageSize", CommonErrors.PageSizeInvalid, ("From", 1), ("To", 100)),
+            Failure("Page", CommonErrors.PageInvalid, ("ComparisonValue", 0)),
         ]);
 
-        var (context, body) = await InvokeAsync(exception);
+        var (context, body) = await InvokeAsync(exception, "pl");
 
         context.Response.StatusCode.ShouldBe(400);
-        body.Code.ShouldBe("validation_failed");
+        body.Code.ShouldBe(CommonErrors.ValidationFailed);
+        body.Reason.ShouldBe("Dane są niepoprawne.");
         body.Errors.ShouldNotBeNull();
-        body.Errors["title"].Length.ShouldBe(2);
-        body.Errors["servings"].ShouldBe(["Liczba porcji musi być większa niż 0."]);
+        body.Errors["pageSize"].ShouldBe(["Rozmiar strony musi mieścić się w zakresie 1–100."]);
+        body.Errors["page"].ShouldBe(["Numer strony musi być większy niż 0."]);
     }
 
     [Fact]
@@ -58,36 +74,59 @@ public sealed class ExceptionMiddlewareTests
     {
         var postgres = new PostgresException("duplicate key", "ERROR", "ERROR", PostgresErrorCodes.UniqueViolation);
 
-        var (context, body) = await InvokeAsync(new DbUpdateException("Save failed.", postgres));
+        var (context, body) = await InvokeAsync(new DbUpdateException("Save failed.", postgres), "en");
 
         context.Response.StatusCode.ShouldBe(409);
-        body.Code.ShouldBe("duplicate");
+        body.Code.ShouldBe(CommonErrors.Duplicate);
+        body.Reason.ShouldBe("An item with the same data already exists.");
     }
 
     [Fact]
     public async Task UnexpectedException_Returns500WithoutInternalDetails()
     {
-        var (context, body) = await InvokeAsync(new InvalidOperationException("secret internals"));
+        var (context, body) = await InvokeAsync(new InvalidOperationException("secret internals"), "en");
 
         context.Response.StatusCode.ShouldBe(500);
-        body.Code.ShouldBe("server_error");
+        body.Code.ShouldBe(CommonErrors.Unexpected);
         body.Reason.ShouldNotContain("secret");
     }
 
-    private static async Task<(HttpContext Context, ErrorResponse Body)> InvokeAsync(Exception exception)
+    private static ValidationFailure Failure(string property, string code, params (string Name, object Value)[] placeholders)
+        => new(property, string.Empty)
+        {
+            ErrorCode = code,
+            FormattedMessagePlaceholderValues = placeholders.ToDictionary(p => p.Name, p => p.Value)
+        };
+
+    private static async Task<(HttpContext Context, ErrorResponse Body)> InvokeAsync(Exception exception, string culture)
     {
-        var context = new DefaultHttpContext();
-        context.Response.Body = new MemoryStream();
+        var originalCulture = CultureInfo.CurrentCulture;
+        var originalUiCulture = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
 
-        var middleware = new ExceptionMiddleware(_ => throw exception, NullLogger<ExceptionMiddleware>.Instance);
-        await middleware.InvokeAsync(context);
+        try
+        {
+            var context = new DefaultHttpContext();
+            context.Response.Body = new MemoryStream();
 
-        context.Response.Body.Position = 0;
-        var body = await JsonSerializer.DeserializeAsync<ErrorResponse>(
-            context.Response.Body,
-            JsonSerializerOptions.Web,
-            TestContext.Current.CancellationToken);
+            var middleware = new ExceptionMiddleware(
+                _ => throw exception,
+                new MessageLocalizer(NullLogger<MessageLocalizer>.Instance),
+                NullLogger<ExceptionMiddleware>.Instance);
+            await middleware.InvokeAsync(context);
 
-        return (context, body.ShouldNotBeNull());
+            context.Response.Body.Position = 0;
+            var body = await JsonSerializer.DeserializeAsync<ErrorResponse>(
+                context.Response.Body,
+                JsonSerializerOptions.Web,
+                TestContext.Current.CancellationToken);
+
+            return (context, body.ShouldNotBeNull());
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = originalCulture;
+            CultureInfo.CurrentUICulture = originalUiCulture;
+        }
     }
 }

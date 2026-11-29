@@ -96,5 +96,8 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Check locale keys
+        run: npm run check:locales
+
       - name: Build
         run: npm run build

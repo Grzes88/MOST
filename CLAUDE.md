@@ -177,8 +177,7 @@ public static class GetRecipes
                  .AsNoTracking()
                  .WhereIf(query.Search.IsSet(), r => r.Title.Contains(query.Search!))
                  .OrderByDescending(r => r.CreatedAt)
-                 .Select(RecipeListItemDto.AsDto)
-                 .ToPagedResultAsync(query.Page, query.PageSize, ct);
+                 .ToPagedResultAsync(RecipeListItemDto.AsDto, query.Page, query.PageSize, ct);
     }
 }
 ```
@@ -187,6 +186,8 @@ Zasady zapytań:
 - Zawsze `AsNoTracking()` i projekcja przez `Dto.AsDto` (`Expression<Func<TEntity, TDto>>`). Nigdy nie zwracamy encji.
 - Filtr po przestrzeni **nie** jest pisany w handlerze — działa globalnie w `DbContext`.
 - Lista zawsze stronicowana (`PagedResult<T>`), maksymalnie 100 elementów na stronę.
+- `ToPagedResultAsync(Dto.AsDto, page, pageSize, ct)` działa tylko na posortowanym zapytaniu (`IOrderedQueryable`):
+  najpierw `OrderBy...` na encji, projekcja jest argumentem i obejmuje tylko pobraną stronę.
 
 ### 4. DTO
 
@@ -440,11 +441,21 @@ hotfix/<opis>        ──PR──►  master (+ scalenie z powrotem do develop
 
 - `develop` — gałąź domyślna, codzienna praca. `release/vX.Y.Z` — tylko poprawki do wydania. `master` — produkcja.
 - Każde zadanie na osobnej gałęzi od `develop`: `feature/001-workspaces`, `fix/014-recipe-validation` (numer = numer specyfikacji lub zgłoszenia).
+- Na początku każdego zadania pobierz `develop`, usuń gałęzie scalone wcześniej i dopiero wtedy utwórz nową gałąź:
+  ```bash
+  git checkout develop && git pull
+  git fetch --prune && git branch -vv | awk '/: gone]/{print $1}' | xargs -r git branch -D
+  git checkout -b feature/<nr>-<opis>
+  ```
+  Druga linia usuwa lokalne gałęzie, których kopia na GitHubie zniknęła po scaleniu. Przy squash merge
+  `git branch --merged` ich nie wykrywa, dlatego potrzebne jest `-D`.
 - Commity w stylu Conventional Commits, po angielsku, w trybie rozkazującym:
   `feat: add workspace membership`, `fix: reject empty recipe title`, `docs: ...`, `test: ...`, `refactor: ...`, `chore: ...`, `ci: ...`.
   Opcjonalny zakres modułu: `feat(content): add recipe servings scaling`.
-- Jeden commit = jedna logiczna zmiana. Build i testy muszą przechodzić na każdym commicie.
-- PR opisuje: co i dlaczego, link do specyfikacji, jak sprawdzić, co zostało otwarte.
+- Na gałęzi roboczej małe, logiczne commity: jeden commit = jedna logiczna zmiana. Build i testy muszą przechodzić na każdym commicie.
+- PR scalamy **wyłącznie** przez **Squash and merge**: cała gałąź staje się jednym commitem w `develop`.
+- Tytuł PR po angielsku w stylu Conventional Commits (`feat: add localization for API and admin panel`) — staje się wiadomością commita w `develop`.
+- Opis PR po polsku: co i dlaczego, link do specyfikacji, jak sprawdzić, co zostało otwarte.
 - Nigdy nie pushuj bezpośrednio do `develop`, `release/*` ani `master`.
 
 ## Sposób pracy
