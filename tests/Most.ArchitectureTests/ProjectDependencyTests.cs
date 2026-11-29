@@ -34,6 +34,12 @@ public sealed class ProjectDependencyTests
             "Microsoft.AspNetCore");
     }
 
+    [Fact]
+    public void Infrastructure_ShouldNotDependOnApi()
+    {
+        AssertNoDependencies(InfrastructureAssembly, ApiAssembly);
+    }
+
     private static void AssertNoDependencies(string assemblyName, params string[] forbidden)
     {
         var assembly = Assembly.Load(assemblyName);
