@@ -6,6 +6,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Most.Application.Abstractions;
+using Most.Application.Common;
 using Most.Infrastructure.DAL;
 using Most.Infrastructure.Exceptions;
 using Serilog;
@@ -24,6 +25,11 @@ public static class Extensions
             .Enrich.FromLogContext());
 
         services.AddSingleton(TimeProvider.System);
+
+        services.AddOptions<AppOptions>()
+            .Bind(configuration.GetSection(AppOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         services.AddOptions<PostgresOptions>()
             .Bind(configuration.GetSection(PostgresOptions.SectionName))
