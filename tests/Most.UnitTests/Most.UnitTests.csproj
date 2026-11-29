@@ -11,6 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Most.Core\Most.Core.csproj" />
     <ProjectReference Include="..\..\src\Most.Application\Most.Application.csproj" />
+    <ProjectReference Include="..\..\src\Most.Infrastructure\Most.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
