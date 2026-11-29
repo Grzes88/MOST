@@ -20,7 +20,7 @@ zadania w `docs/specs/`. Jeśli coś w zadaniu jest sprzeczne z tym plikiem — 
 
 ```
 /
-├── CLAUDE.md                ← ten plik (AGENTS.md to dowiązanie do niego)
+├── CLAUDE.md                ← ten plik (AGENTS.md to plik odsyłający do CLAUDE.md)
 ├── docs/
 │   ├── vision.md            ← po co, dla kogo, zasady, zakres
 │   ├── specs/               ← specyfikacje zadań (NNN-nazwa.md)
