@@ -56,4 +56,4 @@ Bez funkcji biznesowych.
 
 ## Poza zakresem
 
-Encje biznesowe, logowanie użytkowników, przestrzenie, uprawnienia (spec 001), Hangfire (osobna spec), Nuxt.
+Encje biznesowe, logowanie użytkowników, przestrzenie, uprawnienia (spec 002), lokalizacja (spec 001), Hangfire (osobna spec), Nuxt.

@@ -56,10 +56,12 @@ Pierwszym klientem jest blog kulinarny operatora („Moja Kuchnia”).
 12. Polecamy tylko przetestowane produkty, z uczciwymi plusami i minusami.
 13. Każda kampania daje coś odbiorcom. Bez losowań (loterię organizuje wyłącznie marka z zezwoleniem).
 14. Raporty i oferty do marek tylko za zgodą na dany kanał; marki dostają wyłącznie dane zbiorcze.
+15. Każdy tekst dla człowieka jest tłumaczony (start: polski i angielski); nowy język to tylko nowe pliki tłumaczeń.
 
 ## Zakres
 
 ### Teraz
+- Lokalizacja: polski i angielski w API i panelu
 - Rdzeń: przestrzenie, konta, role i uprawnienia, kontekst wykonania
 - Centrum operatora (podstawy) i panel klienta
 - Moduł Treści z typem Przepis; szablon Blog dla „Moja Kuchnia”
@@ -73,6 +75,7 @@ Pierwszym klientem jest blog kulinarny operatora („Moja Kuchnia”).
 - Fabryka shortów
 - Raporty dla klientów
 - Sieć i partnerzy: katalog produktów, kampanie, nagrody, marki, rozliczenia
+- Tłumaczenia treści klientów (z szkicem tłumaczenia przez AI)
 - Sklep (prosta sprzedaż) i aplikacja mobilna — dopiero gdy pojawi się klient, który ich potrzebuje
 
 ### Nie robimy
@@ -88,7 +91,7 @@ Pierwszym klientem jest blog kulinarny operatora („Moja Kuchnia”).
 
 | # | Etap | Zawartość |
 |---|---|---|
-| 1 | Fundament | Repo, CLAUDE.md, CI, Docker, szkielet solucji, przestrzenie, logowanie, role |
+| 1 | Fundament | Repo, CLAUDE.md, CI, Docker, szkielet solucji, lokalizacja, przestrzenie, logowanie, role |
 | 2 | Treści i blog | Moduł Przepisy, Delivery API, szablon Blog jako przestrzeń nr 1 |
 | 3 | Centrum operatora | Pulpit, klienci, użytkownicy, uprawnienia, dziennik zdarzeń |
 | 4 | Dystrybucja | Rdzeń integracji, Meta, kolejka i kalendarz, AI do tekstów |

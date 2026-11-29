@@ -27,15 +27,15 @@ zadania w `docs/specs/`. Jeśli coś w zadaniu jest sprzeczne z tym plikiem — 
 │   └── adr/                 ← zapisane decyzje architektoniczne
 ├── src/
 │   ├── Most.Api/            ← Program.cs, Controllers/<Moduł>/
-│   ├── Most.Core/           ← Entities/<Moduł>/, Enums/, Exceptions/, Security/, Common/
+│   ├── Most.Core/           ← Entities/<Moduł>/, Enums/, Errors/, Exceptions/, Security/, Common/
 │   ├── Most.Application/    ← Features/<Moduł>/<Obiekt>/{Commands,Queries,Models}/, Behaviors/, Abstractions/, Common/
-│   └── Most.Infrastructure/ ← DAL/ (DbContext, Configurations/<Moduł>/, Migrations/), Auth/, Context/, Jobs/, Integrations/, Exceptions/
+│   └── Most.Infrastructure/ ← DAL/ (DbContext, Configurations/<Moduł>/, Migrations/), Auth/, Context/, Jobs/, Integrations/, Exceptions/, Localization/
 ├── tests/
 │   ├── Most.UnitTests/
 │   ├── Most.ArchitectureTests/
 │   └── Most.IntegrationTests/
 ├── web/
-│   └── admin/               ← panel Vue
+│   └── admin/               ← panel Vue (src/locales/<język>.json)
 ├── docker-compose.yml
 ├── Directory.Build.props
 └── Directory.Packages.props
@@ -81,14 +81,14 @@ public static class CreateRecipe
         public Validator()
         {
             RuleFor(x => x.Title)
-                .NotEmpty().WithMessage("Tytuł jest wymagany.")
-                .Length(3, 80).WithMessage("Tytuł musi mieć od 3 do 80 znaków.");
+                .NotEmpty().WithErrorCode(ContentErrors.RecipeTitleRequired)
+                .Length(3, 80).WithErrorCode(ContentErrors.RecipeTitleLength);
 
             RuleFor(x => x.Servings)
-                .GreaterThan(0).WithMessage("Liczba porcji musi być większa niż 0.");
+                .GreaterThan(0).WithErrorCode(ContentErrors.RecipeServingsInvalid);
 
             RuleFor(x => x.Ingredients)
-                .NotEmpty().WithMessage("Przepis musi zawierać co najmniej jeden składnik.");
+                .NotEmpty().WithErrorCode(ContentErrors.RecipeIngredientsRequired);
         }
     }
 
@@ -119,6 +119,7 @@ Zasady komend:
 - `Command` zawsze `public sealed record`. `Handler` zawsze `internal sealed class`.
 - `SaveChangesAsync` **raz**, na końcu handlera.
 - Logika biznesowa w encji (`Recipe.Create`, `recipe.ChangeServings(...)`), handler tylko ją wywołuje.
+- Walidator: każda reguła ma `.WithErrorCode(<Moduł>Errors.X)`. **Nigdy** `.WithMessage("tekst")` (zob. wzorzec 12).
 - Komenda zwraca `Guid` nowego obiektu albo nic (`IRequest`).
 
 ### 2. Zapytanie o jeden obiekt
@@ -162,9 +163,9 @@ public static class GetRecipes
         public Validator()
         {
             RuleFor(x => x.Page)
-                .GreaterThan(0).WithMessage("Numer strony musi być większy niż 0.");
+                .GreaterThan(0).WithErrorCode(CommonErrors.PageInvalid);
             RuleFor(x => x.PageSize)
-                .InclusiveBetween(1, 100).WithMessage("Rozmiar strony musi mieścić się w zakresie 1–100.");
+                .InclusiveBetween(1, 100).WithErrorCode(CommonErrors.PageSizeInvalid);
         }
     }
 
@@ -289,7 +290,7 @@ public sealed class Recipe : IWorkspaceOwned
     {
         if (servings <= 0)
         {
-            throw new DomainException("Liczba porcji musi być większa niż 0.");
+            throw new DomainException(ContentErrors.RecipeServingsInvalid);
         }
 
         return new Recipe
@@ -308,7 +309,7 @@ public sealed class Recipe : IWorkspaceOwned
     {
         if (servings <= 0)
         {
-            throw new DomainException("Liczba porcji musi być większa niż 0.");
+            throw new DomainException(ContentErrors.RecipeServingsInvalid);
         }
 
         Servings = servings;
@@ -332,9 +333,10 @@ Długości tekstów zawsze jawnie (`HasMaxLength`). Nazwy tabel w liczbie mnogie
 
 W `Most.Core/Exceptions/`, wszystkie dziedziczą po `CustomException`:
 `DomainException` (400), `NotFoundException<T>` (404), `ForbiddenException` (403), `UnauthorizedException` (401), `ConflictException` (409).
-`ExceptionMiddleware` zamienia je na odpowiedź:
-`{ "code": "...", "reason": "...", "errors": { "pole": ["..."] }, "traceId": "...", "statusCode": 400 }`.
-Naruszenie unikalności w PostgreSQL (kod `23505`) → 409 `duplicate`.
+Wyjątek przechowuje **kod komunikatu** i argumenty, nigdy gotowy tekst: `throw new DomainException(ContentErrors.RecipeTitleLength, new { Max = 80 });`.
+`ExceptionMiddleware` tłumaczy kod na język użytkownika i zwraca:
+`{ "code": "content.recipe_title_length", "reason": "Tytuł może mieć najwyżej 80 znaków.", "errors": { "pole": ["..."] }, "traceId": "...", "statusCode": 400 }`.
+Naruszenie unikalności w PostgreSQL (kod `23505`) → 409 `common.duplicate`.
 
 ### 10. Pomocnicze rozszerzenia (używaj zamiast ręcznych warunków)
 
@@ -354,9 +356,35 @@ public static bool IsNotSet([NotNullWhen(false)] this string? value) => string.I
 - Zadanie dotyczące przestrzeni dostaje `workspaceId` w parametrach; filtr ustawia kontekst (`ActorKind.System`).
 - Kolejki: `default`, `publishing`, `video`. Nowa kolejka tylko po decyzji w `docs/adr/`.
 
+### 12. Lokalizacja (i18n)
+
+Szczegóły: `docs/specs/001-lokalizacja.md`. Języki: `pl` (domyślny), `en`. Nieobsługiwany język → `en`; brak języka → `pl`.
+
+**Backend:**
+- Kody komunikatów jako stałe w `Most.Core/Errors/<Moduł>Errors.cs`, format `<moduł>.<opis_snake_case>`:
+  ```csharp
+  public static class ContentErrors
+  {
+      public const string RecipeTitleRequired = "content.recipe_title_required";
+      public const string RecipeTitleLength = "content.recipe_title_length";
+      public const string RecipeServingsInvalid = "content.recipe_servings_invalid";
+  }
+  ```
+- Teksty tylko w `Most.Infrastructure/Localization/Resources/Messages.resx` (polski) i `Messages.<język>.resx`.
+  Nowy kod = wpis w **każdym** pliku `.resx` w tym samym commicie (pilnuje test kompletności).
+- Placeholdery w tłumaczeniach: `{MaxLength}`, `{Resource}` itd. — nazwy z FluentValidation albo z argumentów wyjątku.
+- Tłumaczenie odbywa się wyłącznie w `ExceptionMiddleware` (i później w e-mailach/raportach) przez `IMessageLocalizer`.
+- Logi zawsze z kodami, nie z przetłumaczonym tekstem.
+
+**Panel (`web/admin`):**
+- Każdy tekst przez `vue-i18n`: `const { t } = useI18n()` i `t('recipes.title')` / `{{ t('common.save') }}`. Zero tekstów wpisanych w szablonach.
+- Klucze zagnieżdżone według obszaru, identyczny zestaw w `pl.json` i `en.json`.
+- Daty i liczby przez `d()` / `n()`, liczba mnoga przez `t('key', count)`.
+- CSS: tylko właściwości logiczne (`margin-inline-start`, `padding-inline`, `inset-inline-end`, `text-align: start`), nigdy `left`/`right`.
+
 ## Konwencje
 
-- **Język:** kod, nazwy i komentarze po angielsku. Komunikaty dla użytkownika (walidacja, wyjątki domenowe) po polsku, pełnym zdaniem, z wielkiej litery, z kropką.
+- **Język:** kod, nazwy, komentarze i logi po angielsku. Teksty dla użytkownika wyłącznie w plikach tłumaczeń (wzorzec 12): pełnym zdaniem, z wielkiej litery, z kropką; polska wersja jest źródłowa.
 - **Nazwy plików i klas:** `<Akcja><Obiekt>` dla komend (`CreateRecipe`, `PublishPost`), `Get<Obiekt>` / `Get<Obiekty>` dla zapytań, `<Obiekt>Dto`, `<Obiekt>ListItemDto`, `<Obiekty>Controller`, `<Encja>Configuration`.
 - **Jedna klasa publiczna na plik.** Nazwa pliku = nazwa klasy.
 - Bez repozytoriów per encja — handler używa `IAppDbContext` bezpośrednio.
@@ -387,7 +415,8 @@ cd web/admin && npm install && npm run dev
   - każda akcja kontrolera ma `[RequiresPermission]` albo `[AllowAnonymous]`,
   - encje `IWorkspaceOwned` mają globalny filtr,
   - `IgnoreQueryFilters()` używane wyłącznie w `Features/Operator/`,
-  - wyjątki dziedziczą po `CustomException`.
+  - wyjątki dziedziczą po `CustomException`,
+  - brak `WithMessage(...)` w walidatorach; każdy kod z `*Errors` ma tłumaczenie w każdym języku.
 - Test izolacji: użytkownik przestrzeni A nie widzi danych przestrzeni B — dla każdego nowego zasobu.
 
 ## Czego NIE wolno bez pytania
@@ -397,6 +426,7 @@ cd web/admin && npm install && npm run dev
 - Wyłączać lub osłabiać testów, analizatorów, `TreatWarningsAsErrors`.
 - Zmieniać plików w `.github/`, `Directory.Build.props`, `Directory.Packages.props`.
 - Wpisywać sekretów do repozytorium (tylko `dotnet user-secrets` i zmienne środowiskowe).
+- Wpisywać tekstów dla użytkownika w kodzie C# lub szablonach Vue (tylko kody i klucze tłumaczeń).
 - Używać `IgnoreQueryFilters()` poza `Features/Operator/`.
 - Zmieniać rzeczy niezwiązane z zadaniem („przy okazji”).
 
