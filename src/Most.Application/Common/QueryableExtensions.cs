@@ -13,8 +13,13 @@ public static class QueryableExtensions
         Expression<Func<T, bool>> predicate)
         => condition ? query.Where(predicate) : query;
 
-    public static async Task<PagedResult<T>> ToPagedResultAsync<T>(
-        this IQueryable<T> query,
+    /// <summary>
+    /// Pages an ordered query and projects only the requested page.
+    /// Requiring <see cref="IOrderedQueryable{T}"/> makes paging without a sort order a compile error.
+    /// </summary>
+    public static async Task<PagedResult<TResult>> ToPagedResultAsync<TSource, TResult>(
+        this IOrderedQueryable<TSource> query,
+        Expression<Func<TSource, TResult>> projection,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
@@ -26,8 +31,9 @@ public static class QueryableExtensions
         var items = await query
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
+            .Select(projection)
             .ToListAsync(cancellationToken);
 
-        return new PagedResult<T>(items, page, pageSize, totalCount);
+        return new PagedResult<TResult>(items, page, pageSize, totalCount);
     }
 }
