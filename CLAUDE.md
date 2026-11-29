@@ -454,7 +454,8 @@ hotfix/<opis>        ──PR──►  master (+ scalenie z powrotem do develop
   Opcjonalny zakres modułu: `feat(content): add recipe servings scaling`.
 - Na gałęzi roboczej małe, logiczne commity: jeden commit = jedna logiczna zmiana. Build i testy muszą przechodzić na każdym commicie.
 - PR scalamy **wyłącznie** przez **Squash and merge**: cała gałąź staje się jednym commitem w `develop`.
-- Tytuł PR po angielsku w stylu Conventional Commits (`feat: add localization for API and admin panel`) — staje się wiadomością commita w `develop`.
+- Tytuł PR po angielsku w formacie `<typ>(<nr specyfikacji>): <opis>` — staje się wiadomością commita w `develop`:
+  `feat(002): add workspaces and permissions`. Zadanie bez specyfikacji: zakres modułu zamiast numeru, np. `fix(content): reject empty recipe title`.
 - Opis PR po polsku: co i dlaczego, link do specyfikacji, jak sprawdzić, co zostało otwarte.
 - Nigdy nie pushuj bezpośrednio do `develop`, `release/*` ani `master`.
 
