@@ -1,0 +1,22 @@
+{
+  "app": {
+    "title": "MOST"
+  },
+  "language": {
+    "label": "Language",
+    "pl": "Polski",
+    "en": "English"
+  },
+  "health": {
+    "checking": "Checking API status…",
+    "application": "Application",
+    "version": "Version",
+    "database": "Database",
+    "checkedAt": "Checked at {time}",
+    "checks": "{count} check | {count} checks",
+    "refresh": "Refresh"
+  },
+  "errors": {
+    "network": "Could not connect to the API."
+  }
+}
