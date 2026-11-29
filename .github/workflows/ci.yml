@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, master, 'release/**']
+  push:
+    branches: [develop, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  TEST_RESULTS: ${{ github.workspace }}/TestResults
+
+jobs:
+  backend:
+    name: Backend (.NET)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore --configuration Release
+
+      - name: Unit tests
+        run: >-
+          dotnet test --project tests/Most.UnitTests --no-build --configuration Release
+          --results-directory "$TEST_RESULTS"
+          --report-xunit-trx --report-xunit-trx-filename unit.trx
+          --report-xunit-markdown --report-xunit-markdown-filename unit.md
+
+      - name: Architecture tests
+        run: >-
+          dotnet test --project tests/Most.ArchitectureTests --no-build --configuration Release
+          --results-directory "$TEST_RESULTS"
+          --report-xunit-trx --report-xunit-trx-filename architecture.trx
+          --report-xunit-markdown --report-xunit-markdown-filename architecture.md
+
+      # Uses Docker on the runner to start PostgreSQL with Testcontainers.
+      - name: Integration tests
+        run: >-
+          dotnet test --project tests/Most.IntegrationTests --no-build --configuration Release
+          --results-directory "$TEST_RESULTS"
+          --report-xunit-trx --report-xunit-trx-filename integration.trx
+          --report-xunit-markdown --report-xunit-markdown-filename integration.md
+
+      - name: Test report
+        if: ${{ !cancelled() }}
+        run: |
+          for suite in unit architecture integration; do
+            if [ -f "$TEST_RESULTS/$suite.md" ]; then
+              echo "## Tests: $suite" >> "$GITHUB_STEP_SUMMARY"
+              cat "$TEST_RESULTS/$suite.md" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: ${{ env.TEST_RESULTS }}
+          if-no-files-found: warn
+
+  admin:
+    name: Admin panel (Vue)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web/admin
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/admin/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
