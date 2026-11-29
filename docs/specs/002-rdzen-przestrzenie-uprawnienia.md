@@ -1,7 +1,7 @@
-# 001 — Rdzeń: konta, przestrzenie, role i uprawnienia
+# 002 — Rdzeń: konta, przestrzenie, role i uprawnienia
 
 **Cel:** fundament, na którym stoi cały system — kto jest kim, w której przestrzeni i co może zrobić.
-Wymaga: spec 000.
+Wymaga: spec 000 i 001 (lokalizacja). Wszystkie komunikaty jako kody z `WorkspacesErrors` / `IdentityErrors` z tłumaczeniami `pl` i `en`.
 
 ## Pojęcia
 
@@ -19,7 +19,7 @@ Wymaga: spec 000.
 ## Model danych (moduł `Workspaces`, schemat `workspaces`)
 
 ### `Workspace`
-- `Id`, `Name` (3–80), `Slug` (unikalny, a–z, 0–9, `-`), `Industry` (opcjonalne, do 80), `IsDemo`, `IsSuspended`, `CreatedAt`.
+- `Id`, `Name` (3–80), `Slug` (unikalny, a–z, 0–9, `-`), `Industry` (opcjonalne, do 80), `DefaultLanguage` (`pl` / `en`, domyślnie `pl`), `IsDemo`, `IsSuspended`, `CreatedAt`.
 - Metody: `Create(...)`, `Rename(...)`, `Suspend()`, `Resume()`.
 
 ### `WorkspaceMembership`
@@ -33,7 +33,7 @@ Wymaga: spec 000.
 - Dane startowe (seed w migracji) zgodnie z tabelą niżej. Edycja przez API jest w zakresie tej specyfikacji; UI później.
 
 ### `User` (moduł `Identity`, schemat `identity`)
-- Rozszerzenie `IdentityUser<Guid>`: `DisplayName` (2–80), `IsOperator`, `CreatedAt`.
+- Rozszerzenie `IdentityUser<Guid>`: `DisplayName` (2–80), `IsOperator`, `PreferredLanguage` (opcjonalny, `pl` / `en`), `CreatedAt`.
 
 ### Interfejs `IWorkspaceOwned`
 - `Guid WorkspaceId { get; }`. Każda encja implementująca go automatycznie dostaje globalny filtr
@@ -72,6 +72,15 @@ Operator nie jest rolą w tabeli — ma wszystko zawsze.
   - Poza trasą przestrzeni `Workspace` = `WorkspaceScope.None`; odwołanie do `context.Workspace.Id` wtedy → `InvalidOperationException` (błąd programisty).
 - Filtr Hangfire ustawiający `ActorKind.System` i przestrzeń z parametru zadania — szkielet z testem (pełne użycie w spec od zadań w tle).
 
+## Język użytkownika
+
+Rozszerzenie łańcucha ze spec 001 — kolejność ustalania języka:
+1. `User.PreferredLanguage` zalogowanego użytkownika (claim w tokenie),
+2. `Accept-Language`,
+3. `Workspace.DefaultLanguage`, gdy żądanie dotyczy przestrzeni,
+4. `pl`.
+`GET me` zwraca `PreferredLanguage`; `PUT api/account/preferences` pozwala go zmienić (panel zapisuje wybór języka na koncie).
+
 ## Uprawnienia na kontrolerach
 
 - `[RequiresPermission(Area, PermissionAction)]` — filtr autoryzacji: `context.Can(area, action)`, w przeciwnym razie 403 `permission_denied`.
@@ -86,7 +95,8 @@ Operator nie jest rolą w tabeli — ma wszystko zawsze.
 | POST | `sign-in` | `[AllowAnonymous]` | E-mail + hasło → JWT (ważny 60 min) + refresh token (14 dni) |
 | POST | `refresh` | `[AllowAnonymous]` | Nowy JWT na podstawie refresh tokena (rotacja) |
 | POST | `sign-out` | zalogowany | Unieważnia refresh token |
-| GET | `me` | zalogowany | Użytkownik, `IsOperator`, lista przestrzeni z rolą |
+| GET | `me` | zalogowany | Użytkownik, `IsOperator`, `PreferredLanguage`, lista przestrzeni z rolą |
+| PUT | `preferences` | zalogowany | Zmiana `PreferredLanguage` |
 
 Rejestracji publicznej **nie ma**. Pierwszy operator tworzony komendą CLI / seedem z user-secrets.
 
