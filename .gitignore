@@ -424,3 +424,17 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+## MOST
+# JetBrains Rider
+.idea/
+
+# Publish profiles and Azure service dependencies
+Properties/PublishProfiles/
+Properties/ServiceDependencies/
+
+# Local settings and secrets
+appsettings.*.local.json
+.env
+.env.*
+!.env.example
