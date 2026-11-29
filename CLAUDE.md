@@ -20,7 +20,7 @@ zadania w `docs/specs/`. Jeśli coś w zadaniu jest sprzeczne z tym plikiem — 
 
 ```
 /
-├── CLAUDE.md                ← ten plik (AGENTS.md to dowiązanie do niego)
+├── CLAUDE.md                ← ten plik (AGENTS.md to plik odsyłający do CLAUDE.md)
 ├── docs/
 │   ├── vision.md            ← po co, dla kogo, zasady, zakres
 │   ├── specs/               ← specyfikacje zadań (NNN-nazwa.md)
@@ -56,7 +56,7 @@ Most.Api ──► Most.Application ──► Most.Core
 ### Moduły
 
 Nazwy modułów (foldery w `Entities/`, `Features/`, `Configurations/`, `Controllers/`):
-`Workspaces`, `Identity`, `Content`, `Distribution`, `Analytics`, `Videos`, `Reports`, `Partners`, `Integrations`, `System`.
+`Workspaces`, `Identity`, `Content`, `Distribution`, `Analytics`, `Videos`, `Reports`, `Partners`, `Integrations`, `Platform`.
 Nowy moduł tylko po dopisaniu go do tej listy.
 
 ## Wzorce — kopiuj je, nie wymyślaj nowych
