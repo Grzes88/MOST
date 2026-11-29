@@ -1,16 +1,26 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 using FluentValidation;
+using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Most.Application.Abstractions;
 using Most.Core.Errors;
 using Most.Core.Exceptions;
 using Npgsql;
 
 namespace Most.Infrastructure.Exceptions;
 
-internal sealed partial class ExceptionMiddleware(RequestDelegate next, ILogger<ExceptionMiddleware> logger)
+/// <summary>
+/// Turns exceptions into the error response and is the only place where message codes are translated
+/// into the user's language (set earlier by request localization).
+/// </summary>
+internal sealed partial class ExceptionMiddleware(
+    RequestDelegate next,
+    IMessageLocalizer localizer,
+    ILogger<ExceptionMiddleware> logger)
 {
     public async Task InvokeAsync(HttpContext context)
     {
@@ -24,51 +34,61 @@ internal sealed partial class ExceptionMiddleware(RequestDelegate next, ILogger<
         }
         catch (Exception exception) when (!context.Response.HasStarted)
         {
-            var (statusCode, code, reason, errors) = Map(exception);
+            var error = Map(exception);
 
-            if (statusCode >= StatusCodes.Status500InternalServerError)
+            if (error.StatusCode >= StatusCodes.Status500InternalServerError)
             {
                 LogUnhandledException(logger, exception);
             }
 
             var traceId = Activity.Current?.Id ?? context.TraceIdentifier;
 
+            // Clear() also drops headers, so the language header is set again.
             context.Response.Clear();
-            context.Response.StatusCode = statusCode;
+            context.Response.Headers.ContentLanguage = CultureInfo.CurrentUICulture.Name;
+            context.Response.StatusCode = error.StatusCode;
             await context.Response.WriteAsJsonAsync(
-                new ErrorResponse(code, reason, errors, traceId, statusCode),
+                new ErrorResponse(
+                    error.Code,
+                    localizer.Localize(error.Code, error.Arguments),
+                    error.Errors,
+                    traceId,
+                    error.StatusCode),
                 context.RequestAborted);
         }
     }
 
-    private static (int StatusCode, string Code, string Reason, IReadOnlyDictionary<string, string[]>? Errors) Map(
-        Exception exception)
+    private MappedError Map(Exception exception)
         => exception switch
         {
-            ValidationException validation => (
+            ValidationException validation => new MappedError(
                 StatusCodes.Status400BadRequest,
                 CommonErrors.ValidationFailed,
-                CommonErrors.ValidationFailed,
-                validation.Errors
-                    .GroupBy(e => JsonNamingPolicy.CamelCase.ConvertName(e.PropertyName))
-                    .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorCode).Distinct().ToArray())),
-            NotFoundException e => (StatusCodes.Status404NotFound, e.Code, e.Code, null),
-            ForbiddenException e => (StatusCodes.Status403Forbidden, e.Code, e.Code, null),
-            UnauthorizedException e => (StatusCodes.Status401Unauthorized, e.Code, e.Code, null),
-            ConflictException e => (StatusCodes.Status409Conflict, e.Code, e.Code, null),
-            CustomException e => (StatusCodes.Status400BadRequest, e.Code, e.Code, null),
-            DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } => (
-                StatusCodes.Status409Conflict,
-                CommonErrors.Duplicate,
-                CommonErrors.Duplicate,
-                null),
-            _ => (
-                StatusCodes.Status500InternalServerError,
-                CommonErrors.Unexpected,
-                CommonErrors.Unexpected,
-                null)
+                Errors: validation.Errors
+                    .GroupBy(f => JsonNamingPolicy.CamelCase.ConvertName(f.PropertyName))
+                    .ToDictionary(g => g.Key, g => g.Select(Localize).Distinct().ToArray())),
+            NotFoundException e => new MappedError(StatusCodes.Status404NotFound, e.Code, e.Arguments),
+            ForbiddenException e => new MappedError(StatusCodes.Status403Forbidden, e.Code, e.Arguments),
+            UnauthorizedException e => new MappedError(StatusCodes.Status401Unauthorized, e.Code, e.Arguments),
+            ConflictException e => new MappedError(StatusCodes.Status409Conflict, e.Code, e.Arguments),
+            CustomException e => new MappedError(StatusCodes.Status400BadRequest, e.Code, e.Arguments),
+            DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
+                new MappedError(StatusCodes.Status409Conflict, CommonErrors.Duplicate),
+            _ => new MappedError(StatusCodes.Status500InternalServerError, CommonErrors.Unexpected)
         };
+
+    // FluentValidation placeholders such as {MaxLength} or {ComparisonValue} are passed to the translation.
+    private string Localize(ValidationFailure failure)
+        => localizer.Localize(
+            failure.ErrorCode,
+            failure.FormattedMessagePlaceholderValues?.ToDictionary(p => p.Key, p => (object?)p.Value));
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled exception while processing the request.")]
     private static partial void LogUnhandledException(ILogger logger, Exception exception);
+
+    private sealed record MappedError(
+        int StatusCode,
+        string Code,
+        IReadOnlyDictionary<string, object?>? Arguments = null,
+        IReadOnlyDictionary<string, string[]>? Errors = null);
 }
