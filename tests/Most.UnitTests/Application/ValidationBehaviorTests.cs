@@ -1,6 +1,7 @@
 using FluentValidation;
 using MediatR;
 using Most.Application.Behaviors;
+using Most.Core.Errors;
 
 namespace Most.UnitTests.Application;
 
@@ -22,7 +23,9 @@ public sealed class ValidationBehaviorTests
             CancellationToken.None));
 
         handlerCalled.ShouldBeFalse();
-        exception.Errors.ShouldHaveSingleItem().PropertyName.ShouldBe(nameof(TestRequest.Name));
+        var failure = exception.Errors.ShouldHaveSingleItem();
+        failure.PropertyName.ShouldBe(nameof(TestRequest.Name));
+        failure.ErrorCode.ShouldBe(CommonErrors.PageInvalid);
     }
 
     [Fact]
@@ -41,7 +44,7 @@ public sealed class ValidationBehaviorTests
     {
         public TestRequestValidator()
         {
-            RuleFor(x => x.Name).NotEmpty().WithMessage("Nazwa jest wymagana.");
+            RuleFor(x => x.Name).NotEmpty().WithErrorCode(CommonErrors.PageInvalid);
         }
     }
 }

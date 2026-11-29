@@ -1,14 +1,6 @@
+using Most.Core.Errors;
+
 namespace Most.Core.Exceptions;
 
-public sealed class ForbiddenException : CustomException
-{
-    public ForbiddenException()
-        : this("Brak uprawnień do wykonania tej operacji.")
-    {
-    }
-
-    public ForbiddenException(string message)
-        : base("forbidden", message)
-    {
-    }
-}
+public sealed class ForbiddenException(string code = CommonErrors.Forbidden, object? arguments = null)
+    : CustomException(code, arguments);

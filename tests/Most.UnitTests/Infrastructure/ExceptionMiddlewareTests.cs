@@ -4,6 +4,7 @@ using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Most.Core.Errors;
 using Most.Core.Exceptions;
 using Most.Infrastructure.Exceptions;
 using Npgsql;
@@ -14,11 +15,11 @@ public sealed class ExceptionMiddlewareTests
 {
     public static TheoryData<Exception, int, string> CustomExceptions => new()
     {
-        { new DomainException("Liczba porcji musi być większa niż 0."), 400, "domain_error" },
-        { new NotFoundException<ExceptionMiddlewareTests>(42), 404, "not_found" },
-        { new ForbiddenException(), 403, "forbidden" },
-        { new UnauthorizedException(), 401, "unauthorized" },
-        { new ConflictException("Obiekt już istnieje."), 409, "conflict" },
+        { new DomainException(CommonErrors.PageInvalid), 400, CommonErrors.PageInvalid },
+        { new NotFoundException<ExceptionMiddlewareTests>(42), 404, CommonErrors.NotFound },
+        { new ForbiddenException(), 403, CommonErrors.Forbidden },
+        { new UnauthorizedException(), 401, CommonErrors.Unauthorized },
+        { new ConflictException(), 409, CommonErrors.Conflict },
     };
 
     [Theory]
@@ -29,7 +30,7 @@ public sealed class ExceptionMiddlewareTests
 
         context.Response.StatusCode.ShouldBe(statusCode);
         body.Code.ShouldBe(code);
-        body.Reason.ShouldBe(exception.Message);
+        body.Reason.ShouldBe(code);
         body.StatusCode.ShouldBe(statusCode);
         body.TraceId.ShouldNotBeNullOrWhiteSpace();
     }
@@ -39,18 +40,18 @@ public sealed class ExceptionMiddlewareTests
     {
         var exception = new ValidationException(
         [
-            new ValidationFailure("Title", "Tytuł jest wymagany."),
-            new ValidationFailure("Title", "Tytuł musi mieć od 3 do 80 znaków."),
-            new ValidationFailure("Servings", "Liczba porcji musi być większa niż 0.")
+            new ValidationFailure("Title", string.Empty) { ErrorCode = CommonErrors.PageInvalid },
+            new ValidationFailure("Title", string.Empty) { ErrorCode = CommonErrors.PageSizeInvalid },
+            new ValidationFailure("Servings", string.Empty) { ErrorCode = CommonErrors.PageInvalid }
         ]);
 
         var (context, body) = await InvokeAsync(exception);
 
         context.Response.StatusCode.ShouldBe(400);
-        body.Code.ShouldBe("validation_failed");
+        body.Code.ShouldBe(CommonErrors.ValidationFailed);
         body.Errors.ShouldNotBeNull();
         body.Errors["title"].Length.ShouldBe(2);
-        body.Errors["servings"].ShouldBe(["Liczba porcji musi być większa niż 0."]);
+        body.Errors["servings"].ShouldBe([CommonErrors.PageInvalid]);
     }
 
     [Fact]
@@ -61,7 +62,7 @@ public sealed class ExceptionMiddlewareTests
         var (context, body) = await InvokeAsync(new DbUpdateException("Save failed.", postgres));
 
         context.Response.StatusCode.ShouldBe(409);
-        body.Code.ShouldBe("duplicate");
+        body.Code.ShouldBe(CommonErrors.Duplicate);
     }
 
     [Fact]
@@ -70,7 +71,7 @@ public sealed class ExceptionMiddlewareTests
         var (context, body) = await InvokeAsync(new InvalidOperationException("secret internals"));
 
         context.Response.StatusCode.ShouldBe(500);
-        body.Code.ShouldBe("server_error");
+        body.Code.ShouldBe(CommonErrors.Unexpected);
         body.Reason.ShouldNotContain("secret");
     }
 

@@ -1,15 +1,12 @@
+using Most.Core.Errors;
+
 namespace Most.Core.Exceptions;
 
-public class NotFoundException : CustomException
+public class NotFoundException(string resourceCode, object key)
+    : CustomException(CommonErrors.NotFound, new { Resource = new MessageCode(resourceCode), Key = key })
 {
-    public NotFoundException(string resource, object id)
-        : base("not_found", $"Nie znaleziono obiektu „{resource}” o identyfikatorze {id}.")
-    {
-        Resource = resource;
-        ResourceId = id;
-    }
+    /// <summary>Resource name code, e.g. <c>resource.recipe</c>.</summary>
+    public string ResourceCode { get; } = resourceCode;
 
-    public string Resource { get; }
-
-    public object ResourceId { get; }
+    public object Key { get; } = key;
 }

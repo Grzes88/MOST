@@ -4,6 +4,7 @@ using FluentValidation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Most.Core.Errors;
 using Most.Core.Exceptions;
 using Npgsql;
 
@@ -46,25 +47,25 @@ internal sealed partial class ExceptionMiddleware(RequestDelegate next, ILogger<
         {
             ValidationException validation => (
                 StatusCodes.Status400BadRequest,
-                "validation_failed",
-                "Przesłane dane są nieprawidłowe.",
+                CommonErrors.ValidationFailed,
+                CommonErrors.ValidationFailed,
                 validation.Errors
                     .GroupBy(e => JsonNamingPolicy.CamelCase.ConvertName(e.PropertyName))
-                    .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).Distinct().ToArray())),
-            NotFoundException e => (StatusCodes.Status404NotFound, e.Code, e.Message, null),
-            ForbiddenException e => (StatusCodes.Status403Forbidden, e.Code, e.Message, null),
-            UnauthorizedException e => (StatusCodes.Status401Unauthorized, e.Code, e.Message, null),
-            ConflictException e => (StatusCodes.Status409Conflict, e.Code, e.Message, null),
-            CustomException e => (StatusCodes.Status400BadRequest, e.Code, e.Message, null),
+                    .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorCode).Distinct().ToArray())),
+            NotFoundException e => (StatusCodes.Status404NotFound, e.Code, e.Code, null),
+            ForbiddenException e => (StatusCodes.Status403Forbidden, e.Code, e.Code, null),
+            UnauthorizedException e => (StatusCodes.Status401Unauthorized, e.Code, e.Code, null),
+            ConflictException e => (StatusCodes.Status409Conflict, e.Code, e.Code, null),
+            CustomException e => (StatusCodes.Status400BadRequest, e.Code, e.Code, null),
             DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } => (
                 StatusCodes.Status409Conflict,
-                "duplicate",
-                "Obiekt o podanych danych już istnieje.",
+                CommonErrors.Duplicate,
+                CommonErrors.Duplicate,
                 null),
             _ => (
                 StatusCodes.Status500InternalServerError,
-                "server_error",
-                "Wystąpił nieoczekiwany błąd. Spróbuj ponownie później.",
+                CommonErrors.Unexpected,
+                CommonErrors.Unexpected,
                 null)
         };
 
