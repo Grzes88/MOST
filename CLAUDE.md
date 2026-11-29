@@ -177,8 +177,7 @@ public static class GetRecipes
                  .AsNoTracking()
                  .WhereIf(query.Search.IsSet(), r => r.Title.Contains(query.Search!))
                  .OrderByDescending(r => r.CreatedAt)
-                 .Select(RecipeListItemDto.AsDto)
-                 .ToPagedResultAsync(query.Page, query.PageSize, ct);
+                 .ToPagedResultAsync(RecipeListItemDto.AsDto, query.Page, query.PageSize, ct);
     }
 }
 ```
@@ -187,6 +186,8 @@ Zasady zapytań:
 - Zawsze `AsNoTracking()` i projekcja przez `Dto.AsDto` (`Expression<Func<TEntity, TDto>>`). Nigdy nie zwracamy encji.
 - Filtr po przestrzeni **nie** jest pisany w handlerze — działa globalnie w `DbContext`.
 - Lista zawsze stronicowana (`PagedResult<T>`), maksymalnie 100 elementów na stronę.
+- `ToPagedResultAsync(Dto.AsDto, page, pageSize, ct)` działa tylko na posortowanym zapytaniu (`IOrderedQueryable`):
+  najpierw `OrderBy...` na encji, projekcja jest argumentem i obejmuje tylko pobraną stronę.
 
 ### 4. DTO
 
