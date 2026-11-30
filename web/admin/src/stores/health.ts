@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import { ApiError } from '@/api/client'
+import { ApiError } from '@/api/errors'
 import { getHealth, type HealthDto } from '@/api/health'
 
 export const useHealthStore = defineStore('health', () => {
