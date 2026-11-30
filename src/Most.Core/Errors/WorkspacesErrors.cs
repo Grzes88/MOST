@@ -2,6 +2,7 @@ namespace Most.Core.Errors;
 
 public static class WorkspacesErrors
 {
+    public const string NameRequired = "workspaces.name_required";
     public const string NameLength = "workspaces.name_length";
     public const string SlugInvalid = "workspaces.slug_invalid";
     public const string SlugTaken = "workspaces.slug_taken";

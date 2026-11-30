@@ -79,11 +79,14 @@
   <data name="resource.workspace" xml:space="preserve">
     <value>Workspace</value>
   </data>
+  <data name="workspaces.name_required" xml:space="preserve">
+    <value>The workspace name is required.</value>
+  </data>
   <data name="workspaces.name_length" xml:space="preserve">
     <value>The workspace name must be between {MinLength} and {MaxLength} characters long.</value>
   </data>
   <data name="workspaces.slug_invalid" xml:space="preserve">
-    <value>The workspace address may contain only lowercase letters, digits and hyphens (at most {MaxLength} characters).</value>
+    <value>The workspace address may contain only lowercase letters, digits and single hyphens between them (up to 80 characters).</value>
   </data>
   <data name="workspaces.slug_taken" xml:space="preserve">
     <value>A workspace with this address already exists.</value>

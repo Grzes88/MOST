@@ -41,7 +41,7 @@ public sealed partial class Workspace
         var normalizedSlug = NormalizeSlug(slug);
         if (!IsValidSlug(normalizedSlug))
         {
-            throw new DomainException(WorkspacesErrors.SlugInvalid, new { MaxLength = SlugMaxLength });
+            throw new DomainException(WorkspacesErrors.SlugInvalid);
         }
 
         var workspace = new Workspace
