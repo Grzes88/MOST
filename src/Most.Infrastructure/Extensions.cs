@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Most.Application.Abstractions;
 using Most.Application.Common;
+using Most.Infrastructure.Auth;
 using Most.Infrastructure.DAL;
 using Most.Infrastructure.Exceptions;
 using Most.Infrastructure.Localization;
@@ -43,6 +44,12 @@ public static class Extensions
                 .UseNpgsql(sp.GetRequiredService<IOptions<PostgresOptions>>().Value.ConnectionString)
                 .UseSnakeCaseNamingConvention());
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<MostDbContext>());
+
+        // Registered before other hosted services, so the schema exists when they start.
+        services.AddOptions<DatabaseOptions>().Bind(configuration.GetSection(DatabaseOptions.SectionName));
+        services.AddHostedService<DatabaseInitializer>();
+
+        services.AddAccounts();
 
         services.AddAuthorization();
         services.AddEndpointsApiExplorer();

@@ -29,7 +29,8 @@ public sealed class MostApiFactory : WebApplicationFactory<Program>, IAsyncLifet
         builder.UseEnvironment("Testing");
         builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["Postgres:ConnectionString"] = _postgres.GetConnectionString()
+            ["Postgres:ConnectionString"] = _postgres.GetConnectionString(),
+            ["Database:MigrateOnStartup"] = "true"
         }));
 
         builder.ConfigureTestServices(services =>

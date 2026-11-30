@@ -1,3 +1,6 @@
+using Microsoft.EntityFrameworkCore;
+using Most.Core.Entities.Identity;
+
 namespace Most.Application.Abstractions;
 
 /// <summary>
@@ -6,6 +9,10 @@ namespace Most.Application.Abstractions;
 /// </summary>
 public interface IAppDbContext
 {
+    DbSet<User> Users { get; }
+
+    DbSet<RefreshToken> RefreshTokens { get; }
+
     Task<bool> CanConnectAsync(CancellationToken cancellationToken);
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
