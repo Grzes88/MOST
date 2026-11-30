@@ -188,7 +188,9 @@ public sealed class AccountTests(MostApiFactory factory)
 
         var me = await client.GetFromJsonAsync<MeDto>(new Uri("/api/account/me", UriKind.Relative), Ct);
 
-        me.ShouldBe(new MeDto(user.Id, user.Email, user.DisplayName, IsOperator: true, PreferredLanguage: null));
+        me.ShouldNotBeNull();
+        (me.Id, me.Email, me.DisplayName, me.IsOperator, me.PreferredLanguage).ShouldBe((user.Id, user.Email, user.DisplayName, true, (string?)null));
+        me.Workspaces.ShouldBeEmpty();
 
         using var anonymous = factory.CreateClient();
         using var unauthorized = await anonymous.GetAsync(new Uri("/api/account/me", UriKind.Relative), Ct);

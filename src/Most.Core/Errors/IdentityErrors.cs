@@ -8,6 +8,7 @@ public static class IdentityErrors
     public const string EmailRequired = "identity.email_required";
     public const string EmailInvalid = "identity.email_invalid";
     public const string EmailTaken = "identity.email_taken";
+    public const string DisplayNameRequired = "identity.display_name_required";
     public const string DisplayNameLength = "identity.display_name_length";
     public const string PasswordRequired = "identity.password_required";
     public const string PasswordInvalid = "identity.password_invalid";

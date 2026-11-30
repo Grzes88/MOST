@@ -36,7 +36,9 @@ public sealed class CreateUserTests(MostApiFactory factory)
         using var newUser = factory.CreateHttpsClient();
         newUser.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await SignInAsync(newUser, email, "Temporary-Pass-1"));
         var me = await newUser.GetFromJsonAsync<MeDto>(new Uri("/api/account/me", UriKind.Relative), Ct);
-        me.ShouldBe(new MeDto(id, email, "Nowa Osoba", IsOperator: false, PreferredLanguage: null));
+        me.ShouldNotBeNull();
+        (me.Id, me.Email, me.DisplayName, me.IsOperator, me.PreferredLanguage).ShouldBe((id, email, "Nowa Osoba", false, (string?)null));
+        me.Workspaces.ShouldBeEmpty();
     }
 
     [Fact]
@@ -102,6 +104,24 @@ public sealed class CreateUserTests(MostApiFactory factory)
         error.Code.ShouldBe(CommonErrors.ValidationFailed);
         error.Errors.ShouldNotBeNull();
         error.Errors.Keys.ShouldBe(["email", "displayName", "password"], ignoreOrder: true);
+    }
+
+    [Theory]
+    [InlineData("", "Nazwa jest wymagana.")]
+    [InlineData("X", "Nazwa musi mieć od 2 do 80 znaków.")]
+    public async Task DisplayNameErrors_HaveOneCompleteMessage(string displayName, string expected)
+    {
+        using var client = await OperatorClientAsync();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("pl");
+
+        using var response = await client.PostAsJsonAsync(
+            Users,
+            new { email = $"n-{Guid.NewGuid():N}@example.com", displayName, password = "Temporary-Pass-1" },
+            Ct);
+
+        var error = await ErrorAsync(response, HttpStatusCode.BadRequest);
+        error.Errors.ShouldNotBeNull();
+        error.Errors["displayName"].ShouldBe([expected]);
     }
 
     [Fact]

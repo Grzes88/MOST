@@ -59,6 +59,8 @@ public sealed class ValidatorErrorCodeTests
 
     private sealed class AnyLanguage : ISupportedLanguages
     {
+        public string DefaultLanguage => "pl";
+
         public bool IsSupported(string language) => true;
     }
 }

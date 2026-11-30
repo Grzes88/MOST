@@ -11,6 +11,7 @@ public static class ResourceNames
     private const string Prefix = "resource.";
 
     public const string User = Prefix + "user";
+    public const string Workspace = Prefix + "workspace";
 
     /// <summary>Returns the resource code for an entity type, e.g. <c>RecipeIngredient</c> → <c>resource.recipe_ingredient</c>.</summary>
     public static string For(Type type)

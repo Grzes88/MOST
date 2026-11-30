@@ -88,8 +88,13 @@ public static class Extensions
             app.UseSwaggerUI();
         }
 
+        // Explicit, so route values ({workspaceId}) are known to the middleware below.
+        app.UseRouting();
+
         app.UseAuthentication();
         app.UseMiddleware<ExecutionContextMiddleware>();
+        // Needs the actor; before authorization, which checks permissions in the workspace (spec 002c).
+        app.UseMiddleware<WorkspaceContextMiddleware>();
         // After the execution context: the user's profile language comes before Accept-Language.
         app.UseRequestLocalization();
         app.UseRateLimiter();

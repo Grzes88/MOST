@@ -16,12 +16,15 @@ public static class CreateUser
         public Validator()
         {
             RuleFor(x => x.Email)
+                .Cascade(CascadeMode.Stop)
                 .NotEmpty().WithErrorCode(IdentityErrors.EmailRequired)
                 .EmailAddress().WithErrorCode(IdentityErrors.EmailInvalid)
                 .MaximumLength(User.EmailMaxLength).WithErrorCode(IdentityErrors.EmailInvalid);
 
+            // Stop after the first failure: an empty name gets "required", not a length message without its values.
             RuleFor(x => x.DisplayName)
-                .NotEmpty().WithErrorCode(IdentityErrors.DisplayNameLength)
+                .Cascade(CascadeMode.Stop)
+                .NotEmpty().WithErrorCode(IdentityErrors.DisplayNameRequired)
                 .Length(User.DisplayNameMinLength, User.DisplayNameMaxLength).WithErrorCode(IdentityErrors.DisplayNameLength);
 
             RuleFor(x => x.Password)

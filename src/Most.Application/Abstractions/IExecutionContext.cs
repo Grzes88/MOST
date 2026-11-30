@@ -1,8 +1,8 @@
 namespace Most.Application.Abstractions;
 
 /// <summary>
-/// Who is acting in the current request (or background job). Set once, before handlers run.
-/// The workspace scope and permission checks are added with workspaces and role permissions (spec 002b/002c).
+/// Who is acting in the current request (or background job), and in which workspace.
+/// Set once, before handlers run. Permission checks are added with role permissions (spec 002c).
 /// </summary>
 public interface IExecutionContext
 {
@@ -11,6 +11,9 @@ public interface IExecutionContext
 
     /// <summary>The acting user. Throws <see cref="InvalidOperationException"/> when there is none (programming error).</summary>
     Actor Actor { get; }
+
+    /// <summary>The current workspace, or <see cref="WorkspaceScope.None"/> outside workspace routes.</summary>
+    WorkspaceScope Workspace { get; }
 
     /// <summary>The actor's preferred language from the profile, or <c>null</c>.</summary>
     string? PreferredLanguage { get; }

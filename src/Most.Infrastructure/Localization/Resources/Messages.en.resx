@@ -61,6 +61,9 @@
   <data name="identity.email_taken" xml:space="preserve">
     <value>An account with this e-mail address already exists.</value>
   </data>
+  <data name="identity.display_name_required" xml:space="preserve">
+    <value>The name is required.</value>
+  </data>
   <data name="identity.display_name_length" xml:space="preserve">
     <value>The name must be between {MinLength} and {MaxLength} characters long.</value>
   </data>
@@ -75,5 +78,35 @@
   </data>
   <data name="identity.operator_only" xml:space="preserve">
     <value>This operation is available to the operator only.</value>
+  </data>
+  <data name="resource.workspace" xml:space="preserve">
+    <value>Workspace</value>
+  </data>
+  <data name="workspaces.name_required" xml:space="preserve">
+    <value>The workspace name is required.</value>
+  </data>
+  <data name="workspaces.name_length" xml:space="preserve">
+    <value>The workspace name must be between {MinLength} and {MaxLength} characters long.</value>
+  </data>
+  <data name="workspaces.slug_invalid" xml:space="preserve">
+    <value>The workspace address may contain only lowercase letters, digits and single hyphens between them (up to 80 characters).</value>
+  </data>
+  <data name="workspaces.slug_taken" xml:space="preserve">
+    <value>A workspace with this address already exists.</value>
+  </data>
+  <data name="workspaces.industry_too_long" xml:space="preserve">
+    <value>The industry may be at most {MaxLength} characters long.</value>
+  </data>
+  <data name="workspaces.default_language_invalid" xml:space="preserve">
+    <value>The selected workspace language is not supported.</value>
+  </data>
+  <data name="workspaces.owner_required" xml:space="preserve">
+    <value>Choose the owner of the workspace.</value>
+  </data>
+  <data name="workspaces.workspace_access_denied" xml:space="preserve">
+    <value>You do not have access to this workspace.</value>
+  </data>
+  <data name="workspaces.workspace_suspended" xml:space="preserve">
+    <value>This workspace is suspended.</value>
   </data>
 </root>

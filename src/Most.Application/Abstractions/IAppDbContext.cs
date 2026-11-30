@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Most.Core.Entities.Identity;
+using Most.Core.Entities.Workspaces;
 
 namespace Most.Application.Abstractions;
 
@@ -12,6 +13,10 @@ public interface IAppDbContext
     DbSet<User> Users { get; }
 
     DbSet<RefreshToken> RefreshTokens { get; }
+
+    DbSet<Workspace> Workspaces { get; }
+
+    DbSet<WorkspaceMembership> WorkspaceMemberships { get; }
 
     Task<bool> CanConnectAsync(CancellationToken cancellationToken);
 
