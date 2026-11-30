@@ -56,7 +56,7 @@ Most.Api ──► Most.Application ──► Most.Core
 ### Moduły
 
 Nazwy modułów (foldery w `Entities/`, `Features/`, `Configurations/`, `Controllers/`):
-`Workspaces`, `Identity`, `Content`, `Distribution`, `Analytics`, `Videos`, `Reports`, `Partners`, `Integrations`, `Platform`.
+`Workspaces`, `Identity`, `Operator`, `Content`, `Distribution`, `Analytics`, `Videos`, `Reports`, `Partners`, `Integrations`, `Platform`.
 Nowy moduł tylko po dopisaniu go do tej listy.
 
 ## Wzorce — kopiuj je, nie wymyślaj nowych
