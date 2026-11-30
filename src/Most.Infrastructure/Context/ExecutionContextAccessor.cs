@@ -13,7 +13,12 @@ internal sealed class ExecutionContextAccessor : IExecutionContext
     public Actor Actor => _actor
         ?? throw new InvalidOperationException("No actor in the execution context. The endpoint must require a signed-in user.");
 
+    public WorkspaceScope Workspace { get; private set; } = WorkspaceScope.None;
+
     public string? PreferredLanguage { get; private set; }
+
+    /// <summary>The current workspace's default language; used only for choosing the response language.</summary>
+    public string? WorkspaceLanguage { get; private set; }
 
     public void SetUser(UserSnapshot user)
     {
@@ -25,5 +30,11 @@ internal sealed class ExecutionContextAccessor : IExecutionContext
     {
         _actor = new Actor(id, ActorKind.System, displayName);
         PreferredLanguage = null;
+    }
+
+    public void SetWorkspace(WorkspaceScope workspace, string? defaultLanguage)
+    {
+        Workspace = workspace;
+        WorkspaceLanguage = defaultLanguage;
     }
 }
