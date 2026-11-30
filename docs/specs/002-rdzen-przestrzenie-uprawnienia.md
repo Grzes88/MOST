@@ -33,7 +33,11 @@ Wymaga: spec 000 i 001 (lokalizacja). Wszystkie komunikaty jako kody z `Workspac
 - Dane startowe (seed w migracji) zgodnie z tabelą niżej. Edycja przez API jest w zakresie tej specyfikacji; UI później.
 
 ### `User` (moduł `Identity`, schemat `identity`)
-- Rozszerzenie `IdentityUser<Guid>`: `DisplayName` (2–80), `IsOperator`, `PreferredLanguage` (opcjonalny, `pl` / `en`), `CreatedAt`.
+- Encja domenowa w `Most.Core/Entities/Identity/User.cs` (bez zależności od ASP.NET Core Identity):
+  `Id`, `Email`, `DisplayName` (2–80), `IsOperator`, `PreferredLanguage` (opcjonalny, `pl` / `en`), `CreatedAt`.
+- Dane logowania (hasło, blokada konta) w `UserAccount : IdentityUser<Guid>` w `Most.Infrastructure/Auth/`,
+  z tym samym `Id` i kluczem obcym do `identity.users`. `User` i `UserAccount` powstają w jednej transakcji.
+- Application korzysta z kont przez abstrakcję `IIdentityService` (`Most.Application/Abstractions/`).
 
 ### Interfejs `IWorkspaceOwned`
 - `Guid WorkspaceId { get; }`. Każda encja implementująca go automatycznie dostaje globalny filtr
@@ -64,18 +68,18 @@ Operator nie jest rolą w tabeli — ma wszystko zawsze.
 - Implementacja w `Most.Infrastructure/Context/`:
   - `ExecutionContextAccessor` (scoped) przechowuje kontekst dla bieżącego żądania lub zadania.
   - `ExecutionContextMiddleware` po uwierzytelnieniu:
-    1. odczytuje użytkownika z tokenu,
+    1. odczytuje identyfikator użytkownika z tokenu, a `IsOperator`, `DisplayName` i `PreferredLanguage` — z bazy (cache w pamięci, 5 min; **nie** z claimów JWT),
     2. jeśli trasa zawiera `workspaceId` — wczytuje członkostwo i uprawnienia roli (cache w pamięci, 5 min, czyszczony przy zmianie członkostwa lub uprawnień),
     3. brak członkostwa i brak `IsOperator` → 403 `workspace_access_denied`,
     4. przestrzeń zawieszona → 403 `workspace_suspended` (operator ma dostęp).
   - Dla operatora w przestrzeni: `Workspace.Role = Owner`, `Can(...)` zawsze `true`.
   - Poza trasą przestrzeni `Workspace` = `WorkspaceScope.None`; odwołanie do `context.Workspace.Id` wtedy → `InvalidOperationException` (błąd programisty).
-- Filtr Hangfire ustawiający `ActorKind.System` i przestrzeń z parametru zadania — szkielet z testem (pełne użycie w spec od zadań w tle).
+- Filtr Hangfire ustawiający `ActorKind.System` i przestrzeń z parametru zadania — **przeniesiony** do specyfikacji zadań w tle (wymaga paczek Hangfire). Tu tylko `ActorKind.System` w kontekście.
 
 ## Język użytkownika
 
 Rozszerzenie łańcucha ze spec 001 — kolejność ustalania języka:
-1. `User.PreferredLanguage` zalogowanego użytkownika (claim w tokenie),
+1. `User.PreferredLanguage` zalogowanego użytkownika (z kontekstu wykonania, czyli z bazy),
 2. `Accept-Language`,
 3. `Workspace.DefaultLanguage`, gdy żądanie dotyczy przestrzeni,
 4. `pl`.
@@ -86,19 +90,26 @@ Rozszerzenie łańcucha ze spec 001 — kolejność ustalania języka:
 - `[RequiresPermission(Area, PermissionAction)]` — filtr autoryzacji: `context.Can(area, action)`, w przeciwnym razie 403 `permission_denied`.
 - `[RequiresOperator]` — tylko `ActorKind.Operator`, w przeciwnym razie 403 `operator_only`.
 - Polityka awaryjna: każde żądanie wymaga zalogowania, chyba że akcja ma `[AllowAnonymous]`.
+- Akcje dostępne dla każdego zalogowanego (np. `GET me`) mają jawne `[Authorize]`, żeby każda akcja deklarowała dostęp.
 
 ## API
 
 ### Konto (`api/account`)
 | Metoda | Trasa | Dostęp | Opis |
 |---|---|---|---|
-| POST | `sign-in` | `[AllowAnonymous]` | E-mail + hasło → JWT (ważny 60 min) + refresh token (14 dni) |
-| POST | `refresh` | `[AllowAnonymous]` | Nowy JWT na podstawie refresh tokena (rotacja) |
-| POST | `sign-out` | zalogowany | Unieważnia refresh token |
-| GET | `me` | zalogowany | Użytkownik, `IsOperator`, `PreferredLanguage`, lista przestrzeni z rolą |
-| PUT | `preferences` | zalogowany | Zmiana `PreferredLanguage` |
+| POST | `sign-in` | `[AllowAnonymous]` | E-mail + hasło → JWT w treści (ważny 60 min) + refresh token w ciasteczku (14 dni) |
+| POST | `refresh` | `[AllowAnonymous]` | Nowy JWT na podstawie refresh tokena z ciasteczka (rotacja) |
+| POST | `sign-out` | `[Authorize]` | Unieważnia refresh token i usuwa ciasteczko |
+| GET | `me` | `[Authorize]` | Użytkownik, `IsOperator`, `PreferredLanguage`, lista przestrzeni z rolą |
+| PUT | `preferences` | `[Authorize]` | Zmiana `PreferredLanguage` |
 
-Rejestracji publicznej **nie ma**. Pierwszy operator tworzony komendą CLI / seedem z user-secrets.
+Rejestracji publicznej **nie ma**. Pierwszy operator tworzony przy starcie aplikacji z user-secrets (`Bootstrap:Operator:*`), tylko gdy w bazie nie ma żadnego operatora.
+
+Bezpieczeństwo logowania:
+- Refresh token wyłącznie w ciasteczku `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/account`; w bazie tylko jego skrót. Ponowne użycie unieważnionego tokena unieważnia wszystkie tokeny użytkownika.
+- Access token zwracany w treści; panel trzyma go wyłącznie w pamięci. Panel i API działają pod jednym originem (lokalnie proxy Vite).
+- Blokada konta Identity: 5 nieudanych prób → 15 minut. Limit żądań (wbudowany rate limiter ASP.NET Core) na `sign-in` i `refresh`.
+- Każde nieudane logowanie (zły e-mail, złe hasło, blokada) zwraca ten sam kod `identity.invalid_credentials`.
 
 ### Centrum operatora (`api/operator/workspaces`, `[RequiresOperator]`)
 | Metoda | Trasa | Opis |
@@ -127,7 +138,7 @@ Rejestracji publicznej **nie ma**. Pierwszy operator tworzony komendą CLI / see
 - `Features/Workspaces/Members/Queries/GetMembers.cs`
 - `Features/Workspaces/Permissions/Queries/GetRolePermissions.cs`, `Commands/UpdateRolePermissions.cs`
 - `Features/Identity/Account/Commands/SignIn.cs`, `RefreshToken.cs`, `SignOut.cs`; `Queries/GetMe.cs`
-- `Features/Identity/Users/Commands/CreateUser.cs`
+- `Features/Operator/Users/Commands/CreateUser.cs`
 - `Controllers/Identity/AccountController.cs`, `Controllers/Operator/OperatorWorkspacesController.cs`, `Controllers/Workspaces/WorkspaceController.cs`, `Controllers/Workspaces/MembersController.cs`
 
 ## Panel (`web/admin`) — minimum
@@ -148,7 +159,7 @@ Rejestracji publicznej **nie ma**. Pierwszy operator tworzony komendą CLI / see
 - [ ] Nie da się usunąć ani zdegradować ostatniego właściciela przestrzeni.
 - [ ] Zmiana macierzy uprawnień działa bez restartu (cache czyszczony).
 - [ ] Test izolacji: encja testowa `IWorkspaceOwned` zapisana w przestrzeni A nie jest widoczna z kontekstu przestrzeni B.
-- [ ] Testy architektury: każda akcja kontrolera ma `[RequiresPermission]`, `[RequiresOperator]` albo `[AllowAnonymous]`; `IgnoreQueryFilters()` tylko w `Features/Operator/`.
+- [ ] Testy architektury: każda akcja kontrolera ma `[RequiresPermission]`, `[RequiresOperator]`, `[Authorize]` albo `[AllowAnonymous]`; `IgnoreQueryFilters()` tylko w `Features/Operator/`.
 - [ ] Testy integracyjne dla każdej komendy i zapytania, w tym ścieżki 401/403.
 - [ ] Hasła i klucze JWT wyłącznie w user-secrets / zmiennych środowiskowych.
 
@@ -156,3 +167,16 @@ Rejestracji publicznej **nie ma**. Pierwszy operator tworzony komendą CLI / see
 
 2FA dla operatora, zaproszenia e-mailem, reset hasła, dziennik zdarzeń (audit log), moduły przestrzeni (włączanie/wyłączanie),
 UI macierzy uprawnień, reguły dodatkowe ról (limit AI, „tylko własne treści”).
+
+## Odchylenia uzgodnione przy realizacji
+
+Specyfikacja realizowana w czterech PR-ach: 002a (konta i logowanie), 002b (przestrzenie i członkostwa),
+002c (uprawnienia), 002d (panel). Względem pierwotnej wersji:
+
+- `User` jest encją w `Most.Core` bez zależności od ASP.NET Core Identity; logowanie obsługuje `UserAccount : IdentityUser<Guid>`
+  w `Most.Infrastructure` (ten sam `Id`, klucz obcy, jedna transakcja przy tworzeniu).
+- Refresh token w ciasteczku `HttpOnly` zamiast w treści odpowiedzi; access token tylko w pamięci panelu.
+- `IsOperator` i `PreferredLanguage` czytane z bazy (z cache) w kontekście wykonania, nie z claimów JWT.
+- Filtr Hangfire przeniesiony do specyfikacji zadań w tle.
+- Nowy moduł `Operator` (`Features/Operator/`, `Controllers/Operator/`) dla Centrum operatora.
+- Akcje dla każdego zalogowanego oznaczone jawnie `[Authorize]`.
