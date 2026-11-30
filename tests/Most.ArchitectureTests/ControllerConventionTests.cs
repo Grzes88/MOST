@@ -1,32 +1,59 @@
 using System.Reflection;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Most.Infrastructure.Auth;
 
 namespace Most.ArchitectureTests;
 
 public sealed class ControllerConventionTests
 {
-    // Matched by name until the real attribute types are checked (spec 002).
-    // [Authorize] marks actions open to every signed-in user.
-    private static readonly string[] AccessAttributeNames =
-        ["RequiresPermissionAttribute", "RequiresOperatorAttribute", "AllowAnonymousAttribute", "AuthorizeAttribute"];
+    /// <summary>
+    /// The attributes that declare who may call an action. Exact types: a custom [Authorize] subclass
+    /// does not count unless it is listed here. [Authorize] = every signed-in user.
+    /// </summary>
+    private static readonly Type[] AccessAttributes =
+        [typeof(AllowAnonymousAttribute), typeof(AuthorizeAttribute), typeof(RequiresOperatorAttribute)];
+
+    // RequiresPermission arrives with role permissions (spec 002c); until then it is matched by name.
+    private const string RequiresPermissionName = "RequiresPermissionAttribute";
 
     [Fact]
-    public void ControllerActions_ShouldDeclareRequiresPermissionOrAllowAnonymous()
+    public void ControllerActions_ShouldDeclareAccess()
     {
-        var actions = ArchitectureAssemblies.Api
+        var actions = ControllerActions();
+
+        actions.ShouldNotBeEmpty();
+
+        var violations = actions
+            .Where(m => !m.GetCustomAttributes(inherit: true).Any(IsAccessAttribute))
+            .Select(m => $"{m.DeclaringType!.FullName}.{m.Name}")
+            .ToList();
+
+        violations.ShouldBeEmpty(
+            "Every controller action needs [RequiresPermission], [RequiresOperator], [Authorize] or [AllowAnonymous].");
+    }
+
+    [Fact]
+    public void OperatorControllers_ShouldRequireOperator()
+    {
+        var violations = ControllerActions()
+            .Where(m => m.DeclaringType!.Namespace == "Most.Api.Controllers.Operator")
+            .Where(m => m.GetCustomAttribute<RequiresOperatorAttribute>() is null
+                && m.DeclaringType!.GetCustomAttribute<RequiresOperatorAttribute>() is null)
+            .Select(m => $"{m.DeclaringType!.FullName}.{m.Name}")
+            .ToList();
+
+        violations.ShouldBeEmpty("Operator Center actions need [RequiresOperator].");
+    }
+
+    private static List<MethodInfo> ControllerActions()
+        => ArchitectureAssemblies.Api
             .GetTypes()
             .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(ControllerBase).IsAssignableFrom(t))
             .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
             .Where(m => !m.IsSpecialName && m.GetCustomAttribute<NonActionAttribute>() is null)
             .ToList();
 
-        actions.ShouldNotBeEmpty();
-
-        var violations = actions
-            .Where(m => !m.GetCustomAttributes(inherit: true).Any(a => AccessAttributeNames.Contains(a.GetType().Name)))
-            .Select(m => $"{m.DeclaringType!.FullName}.{m.Name}")
-            .ToList();
-
-        violations.ShouldBeEmpty("Every controller action needs [RequiresPermission] or [AllowAnonymous].");
-    }
+    private static bool IsAccessAttribute(object attribute)
+        => AccessAttributes.Contains(attribute.GetType()) || attribute.GetType().Name == RequiresPermissionName;
 }
