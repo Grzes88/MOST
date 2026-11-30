@@ -34,8 +34,14 @@ public static class RefreshSession
 
             if (stored.IsRevoked)
             {
-                // A revoked token was used again: it leaked, so end every session of this user.
-                await RevokeAllAsync(stored.UserId, now, ct);
+                // Just rotated (e.g. two tabs refreshing at once): reject this request only;
+                // the other tab already holds the successor and keeps the session.
+                if (!stored.WasRotatedWithin(now, tokens.RefreshTokenReuseGracePeriod))
+                {
+                    // Reused later, or revoked without a successor: it leaked, so end every session of this user.
+                    await RevokeAllAsync(stored.UserId, now, ct);
+                }
+
                 throw new UnauthorizedException(IdentityErrors.RefreshTokenInvalid);
             }
 
@@ -49,7 +55,16 @@ public static class RefreshSession
 
             stored.Revoke(now, next.Hash);
             db.RefreshTokens.Add(RefreshToken.Create(user.Id, next.Hash, now, tokens.RefreshTokenLifetime));
-            await db.SaveChangesAsync(ct);
+
+            try
+            {
+                await db.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // Another request rotated the same token in the meantime (row version changed): that one wins.
+                throw new UnauthorizedException(IdentityErrors.RefreshTokenInvalid);
+            }
 
             return new AuthSession(tokens.CreateAccessToken(user), next);
         }

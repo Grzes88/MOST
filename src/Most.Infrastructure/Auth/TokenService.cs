@@ -17,6 +17,8 @@ internal sealed class TokenService(IOptions<JwtOptions> options, TimeProvider ti
 
     public TimeSpan RefreshTokenLifetime => options.Value.RefreshTokenLifetime;
 
+    public TimeSpan RefreshTokenReuseGracePeriod => options.Value.RefreshTokenReuseGracePeriod;
+
     public AccessToken CreateAccessToken(User user)
     {
         var jwt = options.Value;

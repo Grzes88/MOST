@@ -6,6 +6,9 @@ public interface ITokenService
 {
     TimeSpan RefreshTokenLifetime { get; }
 
+    /// <summary>How long a rotated refresh token may be presented again without being treated as stolen.</summary>
+    TimeSpan RefreshTokenReuseGracePeriod { get; }
+
     /// <summary>Creates a signed access token identifying <paramref name="user"/> (no permissions or operator flag).</summary>
     AccessToken CreateAccessToken(User user);
 

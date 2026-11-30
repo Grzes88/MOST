@@ -42,6 +42,28 @@ public sealed class RefreshTokenTests
         token.ReplacedByTokenHash.ShouldBe("first");
     }
 
+    [Theory]
+    [InlineData(10, true)]
+    [InlineData(29, true)]
+    [InlineData(30, false)]
+    [InlineData(120, false)]
+    public void WasRotatedWithin_OnlyForRecentRotation(int secondsLater, bool expected)
+    {
+        var token = RefreshToken.Create(UserId, "hash", Now, TimeSpan.FromDays(14));
+        token.Revoke(Now, "next-hash");
+
+        token.WasRotatedWithin(Now.AddSeconds(secondsLater), TimeSpan.FromSeconds(30)).ShouldBe(expected);
+    }
+
+    [Fact]
+    public void WasRotatedWithin_FalseForRevocationWithoutSuccessor()
+    {
+        var token = RefreshToken.Create(UserId, "hash", Now, TimeSpan.FromDays(14));
+        token.Revoke(Now);
+
+        token.WasRotatedWithin(Now.AddSeconds(1), TimeSpan.FromSeconds(30)).ShouldBeFalse();
+    }
+
     [Fact]
     public void Create_WithNonPositiveLifetime_Throws()
         => Should.Throw<ArgumentOutOfRangeException>(() => RefreshToken.Create(UserId, "hash", Now, TimeSpan.Zero));

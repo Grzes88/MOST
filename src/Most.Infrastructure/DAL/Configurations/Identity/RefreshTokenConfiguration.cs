@@ -15,6 +15,10 @@ internal sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refre
         builder.Property(t => t.TokenHash).HasMaxLength(RefreshToken.TokenHashLength).IsFixedLength().IsRequired();
         builder.Property(t => t.ReplacedByTokenHash).HasMaxLength(RefreshToken.TokenHashLength).IsFixedLength();
 
+        // PostgreSQL's xmin system column as an optimistic concurrency token: two requests rotating
+        // the same refresh token at once cannot both succeed.
+        builder.Property<uint>("Version").HasColumnName("xmin").HasColumnType("xid").IsRowVersion();
+
         builder.HasIndex(t => t.TokenHash).IsUnique();
         builder.HasIndex(t => t.UserId);
 

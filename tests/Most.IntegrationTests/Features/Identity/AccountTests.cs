@@ -73,12 +73,12 @@ public sealed class AccountTests(MostApiFactory factory)
     }
 
     [Fact]
-    public async Task Refresh_RotatesToken_AndReuseRevokesAllSessions()
+    public async Task Refresh_RotatesToken_AndReuseWithinGracePeriodKeepsSessions()
     {
         var user = await factory.CreateUserAsync(password: TestUsers.Password);
         using var client = factory.CreateHttpsClient();
-        using var signIn = await SignInAsync(client, user.Email, TestUsers.Password);
-        var first = SetCookie(signIn).Value.Value!;
+        var first = await SignInForCookieAsync(client, user.Email);
+        var otherSession = await SignInForCookieAsync(client, user.Email);
 
         using var refreshed = await RefreshAsync(client, first);
         refreshed.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -86,13 +86,68 @@ public sealed class AccountTests(MostApiFactory factory)
         var second = SetCookie(refreshed).Value.Value!;
         second.ShouldNotBe(first);
 
-        // The old token was rotated away; using it again means it leaked.
+        // Second tab presents the token that was just rotated: rejected, but nothing else is revoked.
         using var reused = await RefreshAsync(client, first);
         (await ErrorAsync(reused, HttpStatusCode.Unauthorized)).Code.ShouldBe(IdentityErrors.RefreshTokenInvalid);
 
-        // ...so the newest token is revoked as well.
-        using var afterReuse = await RefreshAsync(client, second);
-        afterReuse.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        using var successorStillWorks = await RefreshAsync(client, second);
+        successorStillWorks.StatusCode.ShouldBe(HttpStatusCode.OK);
+        using var otherSessionStillWorks = await RefreshAsync(client, otherSession);
+        otherSessionStillWorks.StatusCode.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task Refresh_ReuseAfterGracePeriod_RevokesAllSessions()
+    {
+        // No grace period, so any reuse counts as theft (stands in for "later than 30 s").
+        await using var strict = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(
+                new Dictionary<string, string?> { ["Jwt:RefreshTokenReuseGracePeriod"] = "00:00:00" })));
+        var user = await factory.CreateUserAsync(password: TestUsers.Password);
+        using var client = strict.CreateHttpsClient();
+        var first = await SignInForCookieAsync(client, user.Email);
+        var otherSession = await SignInForCookieAsync(client, user.Email);
+
+        using var refreshed = await RefreshAsync(client, first);
+        var second = SetCookie(refreshed).Value.Value!;
+
+        using var reused = await RefreshAsync(client, first);
+        (await ErrorAsync(reused, HttpStatusCode.Unauthorized)).Code.ShouldBe(IdentityErrors.RefreshTokenInvalid);
+
+        using var successor = await RefreshAsync(client, second);
+        successor.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        using var other = await RefreshAsync(client, otherSession);
+        other.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task Refresh_ConcurrentWithSameToken_OneWinsAndSessionsSurvive()
+    {
+        var user = await factory.CreateUserAsync(password: TestUsers.Password);
+        using var client = factory.CreateHttpsClient();
+        var token = await SignInForCookieAsync(client, user.Email);
+        var otherSession = await SignInForCookieAsync(client, user.Email);
+
+        // Two tabs refresh at the same moment; whether the second one meets the row version check or the
+        // grace period, exactly one gets a new token and nothing else is revoked.
+        var responses = await Task.WhenAll(RefreshAsync(client, token), RefreshAsync(client, token));
+        try
+        {
+            responses.Select(r => r.StatusCode).Order().ShouldBe([HttpStatusCode.OK, HttpStatusCode.Unauthorized]);
+            var winner = SetCookie(responses.Single(r => r.StatusCode == HttpStatusCode.OK)).Value.Value!;
+
+            using var winnerRefresh = await RefreshAsync(client, winner);
+            winnerRefresh.StatusCode.ShouldBe(HttpStatusCode.OK);
+            using var otherRefresh = await RefreshAsync(client, otherSession);
+            otherRefresh.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+        finally
+        {
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
+        }
     }
 
     [Fact]
@@ -177,6 +232,13 @@ public sealed class AccountTests(MostApiFactory factory)
 
     private static Task<HttpResponseMessage> SignInAsync(HttpClient client, string email, string password)
         => client.PostAsJsonAsync(new Uri("/api/account/sign-in", UriKind.Relative), new { email, password }, Ct);
+
+    private static async Task<string> SignInForCookieAsync(HttpClient client, string email)
+    {
+        using var response = await SignInAsync(client, email, TestUsers.Password);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        return SetCookie(response).Value.Value!;
+    }
 
     private static Task<HttpResponseMessage> RefreshAsync(HttpClient client, string refreshToken)
     {

@@ -22,4 +22,11 @@ public sealed class JwtOptions
 
     [Range(typeof(TimeSpan), "01:00:00", "90.00:00:00")]
     public TimeSpan RefreshTokenLifetime { get; init; } = TimeSpan.FromDays(14);
+
+    /// <summary>
+    /// A rotated token used again within this period (e.g. two tabs refreshing at once) is only rejected;
+    /// later reuse is treated as theft and revokes every session of the user.
+    /// </summary>
+    [Range(typeof(TimeSpan), "00:00:00", "00:05:00")]
+    public TimeSpan RefreshTokenReuseGracePeriod { get; init; } = TimeSpan.FromSeconds(30);
 }

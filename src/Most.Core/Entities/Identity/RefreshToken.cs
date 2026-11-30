@@ -37,6 +37,13 @@ public sealed class RefreshToken
 
     public bool IsActive(DateTimeOffset now) => !IsRevoked && now < ExpiresAt;
 
+    /// <summary>
+    /// True when the token was replaced by rotation less than <paramref name="gracePeriod"/> ago,
+    /// so presenting it again is most likely a concurrent refresh rather than theft.
+    /// </summary>
+    public bool WasRotatedWithin(DateTimeOffset now, TimeSpan gracePeriod)
+        => ReplacedByTokenHash is not null && RevokedAt is { } revokedAt && now - revokedAt < gracePeriod;
+
     /// <summary>Revokes the token; a no-op when it is already revoked, so the first revocation is kept.</summary>
     public void Revoke(DateTimeOffset now, string? replacedByTokenHash = null)
     {
