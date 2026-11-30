@@ -124,6 +124,12 @@
   <data name="workspaces.member_required" xml:space="preserve">
     <value>Wskaż osobę, którą chcesz dodać.</value>
   </data>
+  <data name="workspaces.permission_changes_required" xml:space="preserve">
+    <value>Podaj co najmniej jedną zmianę uprawnień.</value>
+  </data>
+  <data name="workspaces.permission_invalid" xml:space="preserve">
+    <value>Nieznany obszar lub akcja uprawnienia.</value>
+  </data>
   <data name="resource.workspace_membership" xml:space="preserve">
     <value>Członkostwo</value>
   </data>
