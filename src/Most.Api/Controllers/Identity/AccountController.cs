@@ -47,6 +47,14 @@ public sealed class AccountController(ISender sender) : ControllerBase
     public Task<MeDto> GetMe(CancellationToken ct)
         => sender.Send(new GetMe.Query(), ct);
 
+    /// <summary>
+    /// The route has {workspaceId}, so the workspace middleware checks membership first (403 for others).
+    /// </summary>
+    [HttpGet("workspaces/{workspaceId:guid}/permissions")]
+    [Authorize]
+    public Task<MyWorkspacePermissionsDto> GetMyWorkspacePermissions(CancellationToken ct)
+        => sender.Send(new GetMyWorkspacePermissions.Query(), ct);
+
     [HttpPut("preferences")]
     [Authorize]
     public async Task<IActionResult> UpdatePreferences(UpdatePreferences.Command command, CancellationToken ct)
