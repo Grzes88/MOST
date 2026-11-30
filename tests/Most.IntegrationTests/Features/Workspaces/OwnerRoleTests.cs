@@ -44,7 +44,7 @@ public sealed class OwnerRoleTests(MostApiFactory factory) : IAsyncLifetime
         var outsider = await factory.CreateUserAsync();
         using var client = factory.CreateClientFor(editor.User);
 
-        using var addOwner = await client.PostAsJsonAsync(Members(workspace), new { userId = outsider.Id, role = "Owner" }, Ct);
+        using var addOwner = await client.PostAsJsonAsync(Members(workspace), new { email = outsider.Email, role = "Owner" }, Ct);
         using var promoteOther = await client.PutAsJsonAsync(Member(workspace, viewer.MembershipId), new { role = "Owner" }, Ct);
         using var promoteSelf = await client.PutAsJsonAsync(Member(workspace, editor.MembershipId), new { role = "Owner" }, Ct);
 
@@ -72,7 +72,7 @@ public sealed class OwnerRoleTests(MostApiFactory factory) : IAsyncLifetime
         var (workspace, _, editor, viewer) = await CreateWorkspaceAsync();
         using var client = factory.CreateClientFor(editor.User);
 
-        using var added = await client.PostAsJsonAsync(Members(workspace), new { userId = (await factory.CreateUserAsync()).Id, role = "Viewer" }, Ct);
+        using var added = await client.PostAsJsonAsync(Members(workspace), new { email = (await factory.CreateUserAsync()).Email, role = "Viewer" }, Ct);
         using var changed = await client.PutAsJsonAsync(Member(workspace, viewer.MembershipId), new { role = "Editor" }, Ct);
         using var removed = await client.DeleteAsync(Member(workspace, viewer.MembershipId), Ct);
 
@@ -87,7 +87,7 @@ public sealed class OwnerRoleTests(MostApiFactory factory) : IAsyncLifetime
         var (workspace, owner, _, viewer) = await CreateWorkspaceAsync();
         using var client = factory.CreateClientFor(owner.User);
 
-        using var added = await client.PostAsJsonAsync(Members(workspace), new { userId = (await factory.CreateUserAsync()).Id, role = "Owner" }, Ct);
+        using var added = await client.PostAsJsonAsync(Members(workspace), new { email = (await factory.CreateUserAsync()).Email, role = "Owner" }, Ct);
         using var promoted = await client.PutAsJsonAsync(Member(workspace, viewer.MembershipId), new { role = "Owner" }, Ct);
         using var demoted = await client.PutAsJsonAsync(Member(workspace, viewer.MembershipId), new { role = "Viewer" }, Ct);
 
@@ -101,7 +101,7 @@ public sealed class OwnerRoleTests(MostApiFactory factory) : IAsyncLifetime
     {
         var (workspace, owner, _, _) = await CreateWorkspaceAsync(secondOwner: true);
 
-        using var added = await _operator.PostAsJsonAsync(Members(workspace), new { userId = (await factory.CreateUserAsync()).Id, role = "Owner" }, Ct);
+        using var added = await _operator.PostAsJsonAsync(Members(workspace), new { email = (await factory.CreateUserAsync()).Email, role = "Owner" }, Ct);
         using var removed = await _operator.DeleteAsync(Member(workspace, owner.MembershipId), Ct);
 
         added.StatusCode.ShouldBe(HttpStatusCode.Created);

@@ -25,7 +25,7 @@ public sealed class AccountController(ISender sender) : ControllerBase
 
     [HttpPost("refresh")]
     [AllowAnonymous]
-    [EnableRateLimiting(RateLimitPolicies.SignIn)]
+    [EnableRateLimiting(RateLimitPolicies.Refresh)]
     public async Task<AccessTokenDto> Refresh(CancellationToken ct)
     {
         var session = await sender.Send(new RefreshSession.Command(RefreshTokenCookie.Read(Request)), ct);
@@ -46,6 +46,14 @@ public sealed class AccountController(ISender sender) : ControllerBase
     [Authorize]
     public Task<MeDto> GetMe(CancellationToken ct)
         => sender.Send(new GetMe.Query(), ct);
+
+    /// <summary>
+    /// The route has {workspaceId}, so the workspace middleware checks membership first (403 for others).
+    /// </summary>
+    [HttpGet("workspaces/{workspaceId:guid}/permissions")]
+    [Authorize]
+    public Task<MyWorkspacePermissionsDto> GetMyWorkspacePermissions(CancellationToken ct)
+        => sender.Send(new GetMyWorkspacePermissions.Query(), ct);
 
     [HttpPut("preferences")]
     [Authorize]

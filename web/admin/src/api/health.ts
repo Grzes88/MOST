@@ -1,4 +1,4 @@
-import { apiGet } from './client'
+import { api } from './http'
 
 export interface HealthDto {
   name: string
@@ -6,6 +6,6 @@ export interface HealthDto {
   database: string
 }
 
-export function getHealth(signal?: AbortSignal): Promise<HealthDto> {
-  return apiGet<HealthDto>('/api/health', signal)
+export function getHealth(): Promise<HealthDto> {
+  return api.get<HealthDto>('/api/health')
 }

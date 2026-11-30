@@ -54,6 +54,7 @@ function polishPluralRule(choice: number, choicesLength: number): number {
 }
 
 const timeFormat = { hour: '2-digit', minute: '2-digit', second: '2-digit' } as const
+const dateFormat = { year: 'numeric', month: 'short', day: 'numeric' } as const
 const integerFormat = { maximumFractionDigits: 0 } as const
 
 export const i18n = createI18n<[MessageSchema], Locale, false>({
@@ -63,8 +64,8 @@ export const i18n = createI18n<[MessageSchema], Locale, false>({
   messages: { pl, en },
   pluralRules: { pl: polishPluralRule },
   datetimeFormats: {
-    pl: { time: timeFormat },
-    en: { time: timeFormat },
+    pl: { time: timeFormat, date: dateFormat },
+    en: { time: timeFormat, date: dateFormat },
   },
   numberFormats: {
     pl: { integer: integerFormat },

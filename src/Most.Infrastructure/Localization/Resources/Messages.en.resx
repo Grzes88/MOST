@@ -121,8 +121,8 @@
   <data name="workspaces.role_invalid" xml:space="preserve">
     <value>Choose a valid role.</value>
   </data>
-  <data name="workspaces.member_required" xml:space="preserve">
-    <value>Choose the person you want to add.</value>
+  <data name="workspaces.account_not_found" xml:space="preserve">
+    <value>There is no account with the address {Key}. Ask the operator to create it.</value>
   </data>
   <data name="workspaces.permission_changes_required" xml:space="preserve">
     <value>Provide at least one permission change.</value>
