@@ -180,3 +180,4 @@ Specyfikacja realizowana w czterech PR-ach: 002a (konta i logowanie), 002b (prze
 - Filtr Hangfire przeniesiony do specyfikacji zadań w tle.
 - Nowy moduł `Operator` (`Features/Operator/`, `Controllers/Operator/`) dla Centrum operatora.
 - Akcje dla każdego zalogowanego oznaczone jawnie `[Authorize]`.
+- Język przestrzeni (`Workspace.DefaultLanguage`) jest w łańcuchu po `Accept-Language`, więc w panelu zwykle wygrywa język przeglądarki; język przestrzeni jest dla miejsc bez przeglądarki (e-maile, raporty, zadania w tle) i klientów bez tego nagłówka.

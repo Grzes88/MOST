@@ -27,11 +27,12 @@ internal static class LocalizationExtensions
                 localization.SupportedCultures = cultures;
                 localization.SupportedUICultures = cultures;
                 localization.ApplyCurrentCultureToResponseHeaders = true;
-                // Order: user profile, then Accept-Language; otherwise DefaultRequestCulture.
+                // Order: user profile, Accept-Language, workspace default; otherwise DefaultRequestCulture.
                 localization.RequestCultureProviders =
                 [
                     new ProfileLanguageCultureProvider(options),
-                    new AcceptLanguageCultureProvider(options)
+                    new AcceptLanguageCultureProvider(options),
+                    new WorkspaceLanguageCultureProvider(options)
                 ];
             });
 
