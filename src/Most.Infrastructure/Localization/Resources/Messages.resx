@@ -40,4 +40,40 @@
   <data name="common.page_size_invalid" xml:space="preserve">
     <value>Rozmiar strony musi mieścić się w zakresie {From}–{To}.</value>
   </data>
+  <data name="common.too_many_requests" xml:space="preserve">
+    <value>Zbyt wiele prób. Spróbuj ponownie za chwilę.</value>
+  </data>
+  <data name="resource.user" xml:space="preserve">
+    <value>Użytkownik</value>
+  </data>
+  <data name="identity.invalid_credentials" xml:space="preserve">
+    <value>Nieprawidłowy e-mail lub hasło.</value>
+  </data>
+  <data name="identity.refresh_token_invalid" xml:space="preserve">
+    <value>Sesja wygasła. Zaloguj się ponownie.</value>
+  </data>
+  <data name="identity.email_required" xml:space="preserve">
+    <value>Adres e-mail jest wymagany.</value>
+  </data>
+  <data name="identity.email_invalid" xml:space="preserve">
+    <value>Adres e-mail jest nieprawidłowy.</value>
+  </data>
+  <data name="identity.email_taken" xml:space="preserve">
+    <value>Konto z tym adresem e-mail już istnieje.</value>
+  </data>
+  <data name="identity.display_name_length" xml:space="preserve">
+    <value>Nazwa musi mieć od {MinLength} do {MaxLength} znaków.</value>
+  </data>
+  <data name="identity.password_required" xml:space="preserve">
+    <value>Hasło jest wymagane.</value>
+  </data>
+  <data name="identity.password_invalid" xml:space="preserve">
+    <value>Hasło musi mieć co najmniej {RequiredLength} znaków, w tym małą i wielką literę, cyfrę oraz znak specjalny.</value>
+  </data>
+  <data name="identity.preferred_language_invalid" xml:space="preserve">
+    <value>Wybrany język nie jest obsługiwany.</value>
+  </data>
+  <data name="identity.operator_only" xml:space="preserve">
+    <value>Ta operacja jest dostępna tylko dla operatora.</value>
+  </data>
 </root>
