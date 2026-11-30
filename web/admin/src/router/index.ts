@@ -47,6 +47,12 @@ const router = createRouter({
       ],
     },
     {
+      path: '/operator/workspaces',
+      name: 'operator-workspaces',
+      component: () => import('@/views/OperatorWorkspacesView.vue'),
+      meta: { operator: true },
+    },
+    {
       path: '/forbidden',
       name: 'forbidden',
       component: () => import('@/views/MessageView.vue'),
@@ -79,7 +85,10 @@ router.beforeEach(async (to) => {
   // Start: straight into the user's first workspace.
   if (to.name === 'start') {
     const first = session.me?.workspaces[0]
-    return first ? { name: 'workspace', params: { workspaceId: first.id } } : true
+    if (first) {
+      return { name: 'workspace', params: { workspaceId: first.id } }
+    }
+    return session.isOperator ? { name: 'operator-workspaces' } : true
   }
 
   const workspace = useWorkspaceStore()

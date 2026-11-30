@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { watch } from 'vue'
-import { RouterView, useRoute, useRouter } from 'vue-router'
+import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
@@ -11,7 +11,7 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const session = useSessionStore()
-const { status, me } = storeToRefs(session)
+const { status, me, isOperator } = storeToRefs(session)
 
 // Session ended (expired, or signed out here or in another tab): back to signing in.
 watch(status, (now, before) => {
@@ -26,6 +26,9 @@ watch(status, (now, before) => {
     <div class="top-bar__start">
       <strong>{{ t('app.title') }}</strong>
       <WorkspaceSwitcher />
+      <RouterLink v-if="isOperator" :to="{ name: 'operator-workspaces' }">
+        {{ t('operator.center') }}
+      </RouterLink>
     </div>
     <div class="top-bar__end">
       <LanguageSwitcher />
