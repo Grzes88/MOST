@@ -78,8 +78,7 @@ public static class Extensions
 
     public static WebApplication UseInfrastructure(this WebApplication app)
     {
-        // Before ExceptionMiddleware, so the user's language is set while errors are translated.
-        app.UseRequestLocalization();
+        // First, so every later failure becomes the standard error response (it resolves the language itself).
         app.UseMiddleware<ExceptionMiddleware>();
         app.UseSerilogRequestLogging();
 
@@ -91,6 +90,8 @@ public static class Extensions
 
         app.UseAuthentication();
         app.UseMiddleware<ExecutionContextMiddleware>();
+        // After the execution context: the user's profile language comes before Accept-Language.
+        app.UseRequestLocalization();
         app.UseRateLimiter();
         app.UseAuthorization();
 

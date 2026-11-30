@@ -2,9 +2,12 @@ using System.Globalization;
 using System.Text.Json;
 using FluentValidation;
 using FluentValidation.Results;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Most.Core.Errors;
 using Most.Core.Exceptions;
 using Most.Infrastructure.Exceptions;
@@ -98,22 +101,33 @@ public sealed class ExceptionMiddlewareTests
             FormattedMessagePlaceholderValues = placeholders.ToDictionary(p => p.Name, p => p.Value)
         };
 
+    /// <summary>The middleware picks the language itself (here from Accept-Language), as it runs first in the pipeline.</summary>
     private static async Task<(HttpContext Context, ErrorResponse Body)> InvokeAsync(Exception exception, string culture)
     {
         var originalCulture = CultureInfo.CurrentCulture;
         var originalUiCulture = CultureInfo.CurrentUICulture;
-        CultureInfo.CurrentCulture = CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
 
         try
         {
             var context = new DefaultHttpContext();
+            context.Request.Headers.AcceptLanguage = culture;
             context.Response.Body = new MemoryStream();
+
+            var languages = new LanguageOptions { SupportedCultures = ["pl", "en"], DefaultCulture = "pl", FallbackCulture = "en" };
+            var cultures = new RequestCultureResolver(Options.Create(new RequestLocalizationOptions
+            {
+                DefaultRequestCulture = new RequestCulture("pl"),
+                SupportedCultures = [CultureInfo.GetCultureInfo("pl"), CultureInfo.GetCultureInfo("en")],
+                SupportedUICultures = [CultureInfo.GetCultureInfo("pl"), CultureInfo.GetCultureInfo("en")],
+                RequestCultureProviders = [new AcceptLanguageCultureProvider(languages)]
+            }));
 
             var localizer = new MessageLocalizer(NullLogger<MessageLocalizer>.Instance);
             var middleware = new ExceptionMiddleware(
                 _ => throw exception,
                 localizer,
-                new ErrorResponseWriter(localizer),
+                new ErrorResponseWriter(localizer, cultures),
+                cultures,
                 NullLogger<ExceptionMiddleware>.Instance);
             await middleware.InvokeAsync(context);
 

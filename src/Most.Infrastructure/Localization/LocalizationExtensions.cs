@@ -27,11 +27,17 @@ internal static class LocalizationExtensions
                 localization.SupportedCultures = cultures;
                 localization.SupportedUICultures = cultures;
                 localization.ApplyCurrentCultureToResponseHeaders = true;
-                localization.RequestCultureProviders = [new AcceptLanguageCultureProvider(options)];
+                // Order: user profile, then Accept-Language; otherwise DefaultRequestCulture.
+                localization.RequestCultureProviders =
+                [
+                    new ProfileLanguageCultureProvider(options),
+                    new AcceptLanguageCultureProvider(options)
+                ];
             });
 
         services.AddSingleton<IMessageLocalizer, MessageLocalizer>();
         services.AddSingleton<ISupportedLanguages, SupportedLanguages>();
+        services.AddSingleton<RequestCultureResolver>();
 
         return services;
     }

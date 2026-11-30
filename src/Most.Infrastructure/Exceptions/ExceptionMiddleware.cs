@@ -7,18 +7,20 @@ using Microsoft.Extensions.Logging;
 using Most.Application.Abstractions;
 using Most.Core.Errors;
 using Most.Core.Exceptions;
+using Most.Infrastructure.Localization;
 using Npgsql;
 
 namespace Most.Infrastructure.Exceptions;
 
 /// <summary>
 /// Turns exceptions into the error response and is the only place where message codes are translated
-/// into the user's language (set earlier by request localization).
+/// into the user's language. It runs first in the pipeline, so it picks the culture itself.
 /// </summary>
 internal sealed partial class ExceptionMiddleware(
     RequestDelegate next,
     IMessageLocalizer localizer,
     ErrorResponseWriter writer,
+    RequestCultureResolver cultures,
     ILogger<ExceptionMiddleware> logger)
 {
     public async Task InvokeAsync(HttpContext context)
@@ -33,6 +35,8 @@ internal sealed partial class ExceptionMiddleware(
         }
         catch (Exception exception) when (!context.Response.HasStarted)
         {
+            // Validation messages are translated while mapping, so the culture must be set first.
+            RequestCultureResolver.Apply(await cultures.ResolveAsync(context));
             var error = Map(exception);
 
             if (error.StatusCode >= StatusCodes.Status500InternalServerError)
