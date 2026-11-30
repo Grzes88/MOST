@@ -15,6 +15,12 @@ const { current } = storeToRefs(workspace)
       <RouterLink :to="{ name: 'workspace', params: { workspaceId: current.workspaceId } }">
         {{ t('nav.overview') }}
       </RouterLink>
+      <RouterLink
+        v-if="workspace.can('Members', 'View')"
+        :to="{ name: 'members', params: { workspaceId: current.workspaceId } }"
+      >
+        {{ t('nav.members') }}
+      </RouterLink>
     </nav>
     <RouterView class="workspace__content" />
   </div>

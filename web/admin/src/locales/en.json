@@ -45,6 +45,19 @@
   },
   "nav": {
     "label": "Workspace menu",
-    "overview": "Overview"
+    "overview": "Overview",
+    "members": "Members"
+  },
+  "members": {
+    "title": "Members",
+    "count": "{count} member | {count} members",
+    "email": "E-mail",
+    "role": "Role",
+    "name": "Name",
+    "publishApproval": "Requires publish approval",
+    "since": "Since",
+    "add": "Add member",
+    "remove": "Remove",
+    "confirmRemove": "Remove {name} from the workspace?"
   }
 }

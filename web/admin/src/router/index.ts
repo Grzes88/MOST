@@ -38,6 +38,12 @@ const router = createRouter({
           name: 'workspace',
           component: () => import('@/views/WorkspaceHomeView.vue'),
         },
+        {
+          path: 'members',
+          name: 'members',
+          component: () => import('@/views/MembersView.vue'),
+          meta: { permission: { area: 'Members', action: 'View' } },
+        },
       ],
     },
     {

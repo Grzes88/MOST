@@ -45,6 +45,19 @@
   },
   "nav": {
     "label": "Menu przestrzeni",
-    "overview": "Przegląd"
+    "overview": "Przegląd",
+    "members": "Członkowie"
+  },
+  "members": {
+    "title": "Członkowie",
+    "count": "{count} członek | {count} członków | {count} członków",
+    "email": "E-mail",
+    "role": "Rola",
+    "name": "Imię i nazwisko",
+    "publishApproval": "Wymaga akceptacji publikacji",
+    "since": "Od",
+    "add": "Dodaj członka",
+    "remove": "Usuń",
+    "confirmRemove": "Usunąć {name} z przestrzeni?"
   }
 }
