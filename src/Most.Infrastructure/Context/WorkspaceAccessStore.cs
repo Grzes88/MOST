@@ -60,9 +60,34 @@ internal sealed class WorkspaceAccessStore(MostDbContext db, IMemoryCache cache,
         return role;
     }
 
+    /// <summary>What <paramref name="role"/> may do, from the permission matrix (cached for all workspaces).</summary>
+    public async Task<IReadOnlySet<(Area, PermissionAction)>> GetAllowedAsync(WorkspaceRole role, CancellationToken cancellationToken)
+    {
+        var key = RolePermissionsKey(role);
+        if (cache.TryGetValue(key, out IReadOnlySet<(Area, PermissionAction)>? cached) && cached is not null)
+        {
+            return cached;
+        }
+
+        var allowed = await db.RolePermissions
+            .AsNoTracking()
+            .Where(p => p.Role == role && p.IsAllowed)
+            .Select(p => new { p.Area, p.Action })
+            .ToListAsync(cancellationToken);
+
+        IReadOnlySet<(Area, PermissionAction)> permissions = allowed.Select(p => (p.Area, p.Action)).ToHashSet();
+        cache.Set(key, permissions, new MemoryCacheEntryOptions()
+            .SetAbsoluteExpiration(CacheDuration)
+            .AddExpirationToken(tokens.ForRolePermissions()));
+
+        return permissions;
+    }
+
     public void InvalidateWorkspace(Guid workspaceId) => tokens.Invalidate(workspaceId);
 
     public void InvalidateMembership(Guid workspaceId, Guid userId) => cache.Remove(MembershipKey(workspaceId, userId));
+
+    public void InvalidateRolePermissions() => tokens.InvalidateRolePermissions();
 
     private MemoryCacheEntryOptions Options(Guid workspaceId)
         => new MemoryCacheEntryOptions()
@@ -70,6 +95,8 @@ internal sealed class WorkspaceAccessStore(MostDbContext db, IMemoryCache cache,
             .AddExpirationToken(tokens.For(workspaceId));
 
     private static string WorkspaceKey(Guid workspaceId) => $"execution-context:workspace:{workspaceId}";
+
+    private static string RolePermissionsKey(WorkspaceRole role) => $"execution-context:role-permissions:{role}";
 
     private static string MembershipKey(Guid workspaceId, Guid userId)
         => $"execution-context:membership:{workspaceId}:{userId}";

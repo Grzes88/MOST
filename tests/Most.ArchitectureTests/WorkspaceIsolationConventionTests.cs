@@ -84,5 +84,7 @@ public sealed class WorkspaceIsolationConventionTests
         public WorkspaceScope Workspace => WorkspaceScope.None;
 
         public string? PreferredLanguage => null;
+
+        public bool Can(Most.Core.Enums.Area area, Most.Core.Enums.PermissionAction action) => false;
     }
 }

@@ -6,7 +6,10 @@ namespace Most.Infrastructure.Context;
 /// <summary>Scoped holder of the execution context for the current request or job.</summary>
 internal sealed class ExecutionContextAccessor : IExecutionContext
 {
+    private static readonly IReadOnlySet<(Area, PermissionAction)> NoPermissions = new HashSet<(Area, PermissionAction)>();
+
     private Actor? _actor;
+    private IReadOnlySet<(Area, PermissionAction)> _permissions = NoPermissions;
 
     public bool HasActor => _actor is not null;
 
@@ -20,6 +23,21 @@ internal sealed class ExecutionContextAccessor : IExecutionContext
     /// <summary>The current workspace's default language; used only for choosing the response language.</summary>
     public string? WorkspaceLanguage { get; private set; }
 
+    public bool Can(Area area, PermissionAction action)
+    {
+        if (_actor is null)
+        {
+            return false;
+        }
+
+        if (_actor.Kind == ActorKind.Operator)
+        {
+            return true;
+        }
+
+        return Workspace.IsSet && _permissions.Contains((area, action));
+    }
+
     public void SetUser(UserSnapshot user)
     {
         _actor = new Actor(user.Id, user.IsOperator ? ActorKind.Operator : ActorKind.User, user.DisplayName);
@@ -32,9 +50,14 @@ internal sealed class ExecutionContextAccessor : IExecutionContext
         PreferredLanguage = null;
     }
 
-    public void SetWorkspace(WorkspaceScope workspace, string? defaultLanguage)
+    /// <param name="permissions">What the actor's role allows here (empty for the operator, who may do everything).</param>
+    public void SetWorkspace(
+        WorkspaceScope workspace,
+        string? defaultLanguage,
+        IReadOnlySet<(Area, PermissionAction)>? permissions = null)
     {
         Workspace = workspace;
         WorkspaceLanguage = defaultLanguage;
+        _permissions = permissions ?? NoPermissions;
     }
 }
