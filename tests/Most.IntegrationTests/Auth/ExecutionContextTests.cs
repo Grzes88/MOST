@@ -20,6 +20,7 @@ public sealed class ExecutionContextTests(MostApiFactory factory)
 
         var actor = await client.GetFromJsonAsync<Actor>(
             new Uri("/api/test/whoami", UriKind.Relative),
+            TestJson.Options,
             TestContext.Current.CancellationToken);
 
         actor.ShouldBe(new Actor(user.Id, ActorKind.User, user.DisplayName));
@@ -31,7 +32,7 @@ public sealed class ExecutionContextTests(MostApiFactory factory)
         var ct = TestContext.Current.CancellationToken;
         var user = await factory.CreateUserAsync(isOperator: false);
         using var client = factory.CreateClientFor(user);
-        (await client.GetFromJsonAsync<Actor>(new Uri("/api/test/whoami", UriKind.Relative), ct))!.Kind.ShouldBe(ActorKind.User);
+        (await client.GetFromJsonAsync<Actor>(new Uri("/api/test/whoami", UriKind.Relative), TestJson.Options, ct))!.Kind.ShouldBe(ActorKind.User);
 
         // Same token, flag changed in the database and cache invalidated: the actor follows the database.
         await using (var scope = factory.Services.CreateAsyncScope())
@@ -43,7 +44,7 @@ public sealed class ExecutionContextTests(MostApiFactory factory)
             scope.ServiceProvider.GetRequiredService<IUserContextCache>().Invalidate(user.Id);
         }
 
-        (await client.GetFromJsonAsync<Actor>(new Uri("/api/test/whoami", UriKind.Relative), ct))!.Kind.ShouldBe(ActorKind.Operator);
+        (await client.GetFromJsonAsync<Actor>(new Uri("/api/test/whoami", UriKind.Relative), TestJson.Options, ct))!.Kind.ShouldBe(ActorKind.Operator);
     }
 
     [Fact]
