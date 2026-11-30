@@ -1,11 +1,19 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Most.Application.Abstractions;
 using Most.Core.Common;
 using Most.Core.Entities.Identity;
+using Most.Core.Errors;
+using Most.Core.Exceptions;
+using Most.Infrastructure.DAL;
 
 namespace Most.Infrastructure.Auth;
 
-internal sealed class IdentityService(UserManager<UserAccount> users, IPasswordHasher<UserAccount> hasher) : IIdentityService
+internal sealed class IdentityService(
+    MostDbContext db,
+    UserManager<UserAccount> accounts,
+    IPasswordHasher<UserAccount> hasher,
+    TimeProvider time) : IIdentityService
 {
     // Hashing a password for an unknown e-mail keeps the response time similar to a real check.
     private static readonly UserAccount DummyAccount = new() { UserName = "dummy" };
@@ -18,7 +26,7 @@ internal sealed class IdentityService(UserManager<UserAccount> users, IPasswordH
             return null;
         }
 
-        var account = await users.FindByEmailAsync(User.NormalizeEmail(email));
+        var account = await accounts.FindByEmailAsync(User.NormalizeEmail(email));
         if (account is null)
         {
             _dummyHash ??= hasher.HashPassword(DummyAccount, Guid.NewGuid().ToString());
@@ -26,18 +34,68 @@ internal sealed class IdentityService(UserManager<UserAccount> users, IPasswordH
             return null;
         }
 
-        if (await users.IsLockedOutAsync(account))
+        if (await accounts.IsLockedOutAsync(account))
         {
             return null;
         }
 
-        if (!await users.CheckPasswordAsync(account, password))
+        if (!await accounts.CheckPasswordAsync(account, password))
         {
-            await users.AccessFailedAsync(account);
+            await accounts.AccessFailedAsync(account);
             return null;
         }
 
-        await users.ResetAccessFailedCountAsync(account);
+        await accounts.ResetAccessFailedCountAsync(account);
         return account.Id;
+    }
+
+    public async Task<Guid> CreateUserAsync(
+        string email,
+        string displayName,
+        string password,
+        bool isOperator,
+        CancellationToken cancellationToken)
+    {
+        var user = User.Create(email, displayName, isOperator, time.GetUtcNow());
+        var users = ((IAppDbContext)db).Users;
+
+        if (await users.AnyAsync(u => u.Email == user.Email, cancellationToken))
+        {
+            throw new ConflictException(IdentityErrors.EmailTaken);
+        }
+
+        // The account references the user with a foreign key; both are written or neither.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        users.Add(user);
+        await db.SaveChangesAsync(cancellationToken);
+
+        var account = new UserAccount { Id = user.Id, UserName = user.Email, Email = user.Email };
+        var result = await accounts.CreateAsync(account, password);
+        if (!result.Succeeded)
+        {
+            db.ChangeTracker.Clear();
+            throw ToException(result.Errors, accounts.Options.Password.RequiredLength);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        return user.Id;
+    }
+
+    private static CustomException ToException(IEnumerable<IdentityError> errors, int requiredLength)
+    {
+        var codes = errors.Select(e => e.Code).ToList();
+
+        if (codes.Exists(c => c is nameof(IdentityErrorDescriber.DuplicateEmail) or nameof(IdentityErrorDescriber.DuplicateUserName)))
+        {
+            return new ConflictException(IdentityErrors.EmailTaken);
+        }
+
+        if (codes.Exists(c => c is nameof(IdentityErrorDescriber.InvalidEmail) or nameof(IdentityErrorDescriber.InvalidUserName)))
+        {
+            return new DomainException(IdentityErrors.EmailInvalid);
+        }
+
+        return new DomainException(IdentityErrors.PasswordInvalid, new { RequiredLength = requiredLength });
     }
 }

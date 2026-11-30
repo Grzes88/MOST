@@ -45,6 +45,9 @@ internal static class AuthExtensions
 
         services.AddScoped<IIdentityService, IdentityService>();
 
+        services.AddOptions<BootstrapOperatorOptions>().BindConfiguration(BootstrapOperatorOptions.SectionName);
+        services.AddHostedService<BootstrapOperator>();
+
         return services;
     }
 
@@ -118,7 +121,12 @@ internal static class AuthExtensions
 
         // Every endpoint requires a signed-in user unless it says [AllowAnonymous].
         services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+            .AddPolicy(RequiresOperatorAttribute.PolicyName, policy => policy
+                .RequireAuthenticatedUser()
+                .AddRequirements(new OperatorRequirement()));
+
+        services.AddScoped<IAuthorizationHandler, OperatorRequirementHandler>();
 
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, LocalizedAuthorizationResultHandler>();
 

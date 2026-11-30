@@ -14,6 +14,9 @@ namespace Most.IntegrationTests;
 /// </summary>
 public sealed class MostApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    public const string BootstrapOperatorEmail = "operator@most.test";
+    public const string BootstrapOperatorPassword = "Operator-Password-1";
+
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
     public async ValueTask InitializeAsync() => await _postgres.StartAsync();
@@ -33,7 +36,10 @@ public sealed class MostApiFactory : WebApplicationFactory<Program>, IAsyncLifet
             ["Database:MigrateOnStartup"] = "true",
             ["Jwt:SigningKey"] = "integration-tests-signing-key-0123456789",
             // Many tests sign in from the same (unknown) client address; the limit itself is tested separately.
-            ["RateLimiting:SignIn:PermitLimit"] = "10000"
+            ["RateLimiting:SignIn:PermitLimit"] = "10000",
+            ["Bootstrap:Operator:Email"] = BootstrapOperatorEmail,
+            ["Bootstrap:Operator:DisplayName"] = "Test Operator",
+            ["Bootstrap:Operator:Password"] = BootstrapOperatorPassword
         }));
 
         builder.ConfigureTestServices(services =>
