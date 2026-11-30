@@ -7,16 +7,26 @@
     "pl": "Polski",
     "en": "English"
   },
+  "common": {
+    "signOut": "Sign out",
+    "backToStart": "Back to start"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "email": "E-mail",
+    "password": "Password",
+    "submit": "Sign in"
+  },
+  "start": {
+    "greeting": "Welcome, {name}",
+    "noWorkspaces": "You do not have access to any workspace yet."
+  },
   "health": {
-    "checking": "Checking API status…",
-    "application": "Application",
-    "version": "Version",
-    "database": "Database",
-    "checkedAt": "Checked at {time}",
-    "checks": "{count} check | {count} checks",
-    "refresh": "Refresh"
+    "summary": "API {version} · database: {database}"
   },
   "errors": {
-    "network": "Could not connect to the API."
+    "network": "Could not connect to the API.",
+    "forbidden": "You do not have access to this page.",
+    "notFound": "Page not found."
   }
 }

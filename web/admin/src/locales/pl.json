@@ -7,16 +7,26 @@
     "pl": "Polski",
     "en": "English"
   },
+  "common": {
+    "signOut": "Wyloguj",
+    "backToStart": "Wróć na start"
+  },
+  "signIn": {
+    "title": "Logowanie",
+    "email": "E-mail",
+    "password": "Hasło",
+    "submit": "Zaloguj"
+  },
+  "start": {
+    "greeting": "Witaj, {name}",
+    "noWorkspaces": "Nie masz jeszcze dostępu do żadnej przestrzeni."
+  },
   "health": {
-    "checking": "Sprawdzanie stanu API…",
-    "application": "Aplikacja",
-    "version": "Wersja",
-    "database": "Baza danych",
-    "checkedAt": "Sprawdzono o {time}",
-    "checks": "{count} sprawdzenie | {count} sprawdzenia | {count} sprawdzeń",
-    "refresh": "Odśwież"
+    "summary": "API {version} · baza danych: {database}"
   },
   "errors": {
-    "network": "Nie udało się połączyć z API."
+    "network": "Nie udało się połączyć z API.",
+    "forbidden": "Nie masz dostępu do tej strony.",
+    "notFound": "Nie znaleziono strony."
   }
 }
