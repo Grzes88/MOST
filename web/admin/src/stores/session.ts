@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { getMe, type Me } from '@/api/account'
 import { session } from '@/api/http'
 import { setLocale, supportedLocales, type Locale } from '@/i18n'
+import { useWorkspaceStore } from '@/stores/workspace'
 
 export type SessionStatus = 'unknown' | 'signedIn' | 'signedOut'
 
@@ -14,8 +15,10 @@ export const useSessionStore = defineStore('session', () => {
 
   const isOperator = computed(() => me.value?.isOperator === true)
 
-  // Expired or signed out (also in another tab): forget the user.
+  // Any change of who is signed in (sign-in, sign-out, expiry, also in another tab):
+  // forget the previous user's workspace permissions, so they never apply to the next user.
   session.onChange((event) => {
+    useWorkspaceStore().close()
     if (event !== 'signed-in') {
       status.value = 'signedOut'
       me.value = null
