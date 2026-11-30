@@ -27,7 +27,7 @@ public sealed class MembersTests(MostApiFactory factory)
         var workspace = await factory.CreateWorkspaceAsync(members: (owner, WorkspaceRole.Owner));
         using var client = factory.CreateClientFor(owner);
 
-        using var added = await client.PostAsJsonAsync(MembersUri(workspace.Id), new { userId = newcomer.Id, role = "Viewer" }, Ct);
+        using var added = await client.PostAsJsonAsync(MembersUri(workspace.Id), new { email = newcomer.Email, role = "Viewer" }, Ct);
         added.StatusCode.ShouldBe(HttpStatusCode.Created);
         var membershipId = await added.Content.ReadFromJsonAsync<Guid>(Ct);
 
@@ -158,12 +158,15 @@ public sealed class MembersTests(MostApiFactory factory)
         var owner = await factory.CreateUserAsync();
         var workspace = await factory.CreateWorkspaceAsync(members: (owner, WorkspaceRole.Owner));
         using var client = factory.CreateClientFor(owner);
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("pl");
 
-        using var duplicate = await client.PostAsJsonAsync(MembersUri(workspace.Id), new { userId = owner.Id, role = "Editor" }, Ct);
-        using var unknown = await client.PostAsJsonAsync(MembersUri(workspace.Id), new { userId = Guid.CreateVersion7(), role = "Editor" }, Ct);
+        using var duplicate = await client.PostAsJsonAsync(MembersUri(workspace.Id), new { email = owner.Email.ToUpperInvariant(), role = "Editor" }, Ct);
+        using var unknown = await client.PostAsJsonAsync(MembersUri(workspace.Id), new { email = "nobody-here@example.com", role = "Editor" }, Ct);
 
         (await ErrorAsync(duplicate, HttpStatusCode.Conflict)).Code.ShouldBe(WorkspacesErrors.AlreadyMember);
-        (await ErrorAsync(unknown, HttpStatusCode.NotFound)).Code.ShouldBe(CommonErrors.NotFound);
+        var notFound = await ErrorAsync(unknown, HttpStatusCode.NotFound);
+        notFound.Code.ShouldBe(WorkspacesErrors.AccountNotFound);
+        notFound.Reason.ShouldBe("Nie ma konta z adresem nobody-here@example.com. Poproś operatora o jego założenie.");
     }
 
     [Fact]

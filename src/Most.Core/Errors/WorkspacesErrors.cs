@@ -15,7 +15,7 @@ public static class WorkspacesErrors
     public const string LastOwner = "workspaces.last_owner";
     public const string AlreadyMember = "workspaces.already_member";
     public const string RoleInvalid = "workspaces.role_invalid";
-    public const string MemberRequired = "workspaces.member_required";
+    public const string AccountNotFound = "workspaces.account_not_found";
     public const string PermissionChangesRequired = "workspaces.permission_changes_required";
     public const string PermissionInvalid = "workspaces.permission_invalid";
     public const string OwnerRoleRequired = "workspaces.owner_role_required";

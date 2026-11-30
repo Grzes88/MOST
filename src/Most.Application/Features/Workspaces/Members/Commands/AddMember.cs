@@ -10,17 +10,23 @@ using Most.Core.Exceptions;
 
 namespace Most.Application.Features.Workspaces.Members.Commands;
 
-/// <summary>Adds an existing user to the current workspace with a role. Returns the membership id.</summary>
+/// <summary>
+/// Adds an existing account, found by e-mail, to the current workspace with a role. Returns the membership id.
+/// Accounts are created by the operator; until e-mail invitations exist, an owner can tell whether an address
+/// has an account (404 <c>workspaces.account_not_found</c>).
+/// </summary>
 public static class AddMember
 {
-    public sealed record Command(Guid UserId, WorkspaceRole Role) : IRequest<Guid>;
+    public sealed record Command(string Email, WorkspaceRole Role) : IRequest<Guid>;
 
     public sealed class Validator : AbstractValidator<Command>
     {
         public Validator()
         {
-            RuleFor(x => x.UserId)
-                .NotEmpty().WithErrorCode(WorkspacesErrors.MemberRequired);
+            RuleFor(x => x.Email)
+                .Cascade(CascadeMode.Stop)
+                .NotEmpty().WithErrorCode(IdentityErrors.EmailRequired)
+                .EmailAddress().WithErrorCode(IdentityErrors.EmailInvalid);
             RuleFor(x => x.Role)
                 .IsInEnum().WithErrorCode(WorkspacesErrors.RoleInvalid);
         }
@@ -38,17 +44,19 @@ public static class AddMember
                 OwnerRoleGuard.EnsureActorIsOwner(context);
             }
 
-            if (!await db.Users.AnyAsync(u => u.Id == command.UserId, ct))
-            {
-                throw new NotFoundException<User>(command.UserId);
-            }
+            var email = User.NormalizeEmail(command.Email);
+            var userId = await db.Users
+                .Where(u => u.Email == email)
+                .Select(u => (Guid?)u.Id)
+                .FirstOrDefaultAsync(ct)
+                ?? throw new NotFoundException(WorkspacesErrors.AccountNotFound, ResourceNames.User, email);
 
-            if (await db.WorkspaceMemberships.AnyAsync(m => m.WorkspaceId == workspaceId && m.UserId == command.UserId, ct))
+            if (await db.WorkspaceMemberships.AnyAsync(m => m.WorkspaceId == workspaceId && m.UserId == userId, ct))
             {
                 throw new ConflictException(WorkspacesErrors.AlreadyMember);
             }
 
-            var membership = WorkspaceMembership.Create(workspaceId, command.UserId, command.Role, time.GetUtcNow());
+            var membership = WorkspaceMembership.Create(workspaceId, userId, command.Role, time.GetUtcNow());
             db.WorkspaceMemberships.Add(membership);
             await db.SaveChangesAsync(ct);
 
