@@ -1,0 +1,197 @@
+﻿using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+#pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
+
+namespace Most.Infrastructure.DAL.Migrations
+{
+    /// <inheritdoc />
+    public partial class AddRolePermissions : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.CreateTable(
+                name: "role_permissions",
+                schema: "workspaces",
+                columns: table => new
+                {
+                    role = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    area = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    action = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    is_allowed = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_role_permissions", x => new { x.role, x.area, x.action });
+                });
+
+            migrationBuilder.InsertData(
+                schema: "workspaces",
+                table: "role_permissions",
+                columns: new[] { "action", "area", "role", "is_allowed" },
+                values: new object[,]
+                {
+                    { "Create", "Analytics", "Editor", false },
+                    { "Delete", "Analytics", "Editor", false },
+                    { "Edit", "Analytics", "Editor", false },
+                    { "Publish", "Analytics", "Editor", false },
+                    { "View", "Analytics", "Editor", true },
+                    { "Create", "Channels", "Editor", false },
+                    { "Delete", "Channels", "Editor", false },
+                    { "Edit", "Channels", "Editor", false },
+                    { "Publish", "Channels", "Editor", false },
+                    { "View", "Channels", "Editor", false },
+                    { "Create", "Content", "Editor", true },
+                    { "Delete", "Content", "Editor", false },
+                    { "Edit", "Content", "Editor", true },
+                    { "Publish", "Content", "Editor", false },
+                    { "View", "Content", "Editor", true },
+                    { "Create", "Members", "Editor", false },
+                    { "Delete", "Members", "Editor", false },
+                    { "Edit", "Members", "Editor", false },
+                    { "Publish", "Members", "Editor", false },
+                    { "View", "Members", "Editor", false },
+                    { "Create", "Partners", "Editor", false },
+                    { "Delete", "Partners", "Editor", false },
+                    { "Edit", "Partners", "Editor", false },
+                    { "Publish", "Partners", "Editor", false },
+                    { "View", "Partners", "Editor", false },
+                    { "Create", "Publications", "Editor", true },
+                    { "Delete", "Publications", "Editor", false },
+                    { "Edit", "Publications", "Editor", true },
+                    { "Publish", "Publications", "Editor", false },
+                    { "View", "Publications", "Editor", true },
+                    { "Create", "Reports", "Editor", false },
+                    { "Delete", "Reports", "Editor", false },
+                    { "Edit", "Reports", "Editor", false },
+                    { "Publish", "Reports", "Editor", false },
+                    { "View", "Reports", "Editor", false },
+                    { "Create", "Settings", "Editor", false },
+                    { "Delete", "Settings", "Editor", false },
+                    { "Edit", "Settings", "Editor", false },
+                    { "Publish", "Settings", "Editor", false },
+                    { "View", "Settings", "Editor", false },
+                    { "Create", "Site", "Editor", false },
+                    { "Delete", "Site", "Editor", false },
+                    { "Edit", "Site", "Editor", true },
+                    { "Publish", "Site", "Editor", false },
+                    { "View", "Site", "Editor", true },
+                    { "Create", "Videos", "Editor", true },
+                    { "Delete", "Videos", "Editor", false },
+                    { "Edit", "Videos", "Editor", true },
+                    { "Publish", "Videos", "Editor", false },
+                    { "View", "Videos", "Editor", true },
+                    { "Create", "Analytics", "Owner", false },
+                    { "Delete", "Analytics", "Owner", false },
+                    { "Edit", "Analytics", "Owner", false },
+                    { "Publish", "Analytics", "Owner", false },
+                    { "View", "Analytics", "Owner", true },
+                    { "Create", "Channels", "Owner", false },
+                    { "Delete", "Channels", "Owner", false },
+                    { "Edit", "Channels", "Owner", true },
+                    { "Publish", "Channels", "Owner", false },
+                    { "View", "Channels", "Owner", true },
+                    { "Create", "Content", "Owner", true },
+                    { "Delete", "Content", "Owner", true },
+                    { "Edit", "Content", "Owner", true },
+                    { "Publish", "Content", "Owner", true },
+                    { "View", "Content", "Owner", true },
+                    { "Create", "Members", "Owner", true },
+                    { "Delete", "Members", "Owner", true },
+                    { "Edit", "Members", "Owner", true },
+                    { "Publish", "Members", "Owner", false },
+                    { "View", "Members", "Owner", true },
+                    { "Create", "Partners", "Owner", true },
+                    { "Delete", "Partners", "Owner", true },
+                    { "Edit", "Partners", "Owner", true },
+                    { "Publish", "Partners", "Owner", false },
+                    { "View", "Partners", "Owner", true },
+                    { "Create", "Publications", "Owner", true },
+                    { "Delete", "Publications", "Owner", true },
+                    { "Edit", "Publications", "Owner", true },
+                    { "Publish", "Publications", "Owner", true },
+                    { "View", "Publications", "Owner", true },
+                    { "Create", "Reports", "Owner", true },
+                    { "Delete", "Reports", "Owner", false },
+                    { "Edit", "Reports", "Owner", false },
+                    { "Publish", "Reports", "Owner", true },
+                    { "View", "Reports", "Owner", true },
+                    { "Create", "Settings", "Owner", false },
+                    { "Delete", "Settings", "Owner", false },
+                    { "Edit", "Settings", "Owner", true },
+                    { "Publish", "Settings", "Owner", false },
+                    { "View", "Settings", "Owner", true },
+                    { "Create", "Site", "Owner", true },
+                    { "Delete", "Site", "Owner", false },
+                    { "Edit", "Site", "Owner", true },
+                    { "Publish", "Site", "Owner", true },
+                    { "View", "Site", "Owner", true },
+                    { "Create", "Videos", "Owner", true },
+                    { "Delete", "Videos", "Owner", true },
+                    { "Edit", "Videos", "Owner", true },
+                    { "Publish", "Videos", "Owner", true },
+                    { "View", "Videos", "Owner", true },
+                    { "Create", "Analytics", "Viewer", false },
+                    { "Delete", "Analytics", "Viewer", false },
+                    { "Edit", "Analytics", "Viewer", false },
+                    { "Publish", "Analytics", "Viewer", false },
+                    { "View", "Analytics", "Viewer", true },
+                    { "Create", "Channels", "Viewer", false },
+                    { "Delete", "Channels", "Viewer", false },
+                    { "Edit", "Channels", "Viewer", false },
+                    { "Publish", "Channels", "Viewer", false },
+                    { "View", "Channels", "Viewer", false },
+                    { "Create", "Content", "Viewer", false },
+                    { "Delete", "Content", "Viewer", false },
+                    { "Edit", "Content", "Viewer", false },
+                    { "Publish", "Content", "Viewer", false },
+                    { "View", "Content", "Viewer", true },
+                    { "Create", "Members", "Viewer", false },
+                    { "Delete", "Members", "Viewer", false },
+                    { "Edit", "Members", "Viewer", false },
+                    { "Publish", "Members", "Viewer", false },
+                    { "View", "Members", "Viewer", false },
+                    { "Create", "Partners", "Viewer", false },
+                    { "Delete", "Partners", "Viewer", false },
+                    { "Edit", "Partners", "Viewer", false },
+                    { "Publish", "Partners", "Viewer", false },
+                    { "View", "Partners", "Viewer", false },
+                    { "Create", "Publications", "Viewer", false },
+                    { "Delete", "Publications", "Viewer", false },
+                    { "Edit", "Publications", "Viewer", false },
+                    { "Publish", "Publications", "Viewer", false },
+                    { "View", "Publications", "Viewer", true },
+                    { "Create", "Reports", "Viewer", false },
+                    { "Delete", "Reports", "Viewer", false },
+                    { "Edit", "Reports", "Viewer", false },
+                    { "Publish", "Reports", "Viewer", false },
+                    { "View", "Reports", "Viewer", true },
+                    { "Create", "Settings", "Viewer", false },
+                    { "Delete", "Settings", "Viewer", false },
+                    { "Edit", "Settings", "Viewer", false },
+                    { "Publish", "Settings", "Viewer", false },
+                    { "View", "Settings", "Viewer", false },
+                    { "Create", "Site", "Viewer", false },
+                    { "Delete", "Site", "Viewer", false },
+                    { "Edit", "Site", "Viewer", false },
+                    { "Publish", "Site", "Viewer", false },
+                    { "View", "Site", "Viewer", false },
+                    { "Create", "Videos", "Viewer", false },
+                    { "Delete", "Videos", "Viewer", false },
+                    { "Edit", "Videos", "Viewer", false },
+                    { "Publish", "Videos", "Viewer", false },
+                    { "View", "Videos", "Viewer", false }
+                });
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropTable(
+                name: "role_permissions",
+                schema: "workspaces");
+        }
+    }
+}
