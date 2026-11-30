@@ -3,6 +3,7 @@ import { ApiError } from './errors'
 import {
   REFRESH_AHEAD_MS,
   REFRESH_LOCK,
+  REFRESH_RETRY_MS,
   SessionManager,
   type SessionChannel,
   type SessionDeps,
@@ -116,6 +117,70 @@ describe('SessionManager', () => {
 
     expect(fetchMock.mock.calls.filter(([u]) => u === '/api/account/refresh')).toHaveLength(1)
     expect(calls).toBe(3)
+  })
+
+  it.each([
+    ['429', () => error(429, 'common.too_many_requests')],
+    ['500', () => error(500, 'common.unexpected')],
+    [
+      'network error',
+      () => {
+        throw new TypeError('Failed to fetch')
+      },
+    ],
+  ])('keeps the session when the refresh fails temporarily (%s)', async (_, refreshResult) => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/account/sign-in') return json(200, token('old'))
+      if (url === '/api/account/refresh') return refreshResult()
+      return error(401, 'common.unauthorized')
+    })
+    const session = create()
+    const events: string[] = []
+    session.onChange((event) => events.push(event))
+    await session.signIn('anna@example.com', 'secret')
+
+    const failure = session.request('/api/a')
+
+    await expect(failure).rejects.toThrow()
+    expect(session.isSignedIn).toBe(true)
+    expect(events).toEqual(['signed-in'])
+  })
+
+  it('shows the API reason when the refresh is rate limited', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/account/sign-in') return json(200, token('old'))
+      if (url === '/api/account/refresh') return error(429, 'common.too_many_requests')
+      return error(401, 'common.unauthorized')
+    })
+    const session = create()
+    await session.signIn('anna@example.com', 'secret')
+
+    const failure = await session.request('/api/a').catch((e: unknown) => e)
+
+    expect(failure).toBeInstanceOf(ApiError)
+    expect((failure as ApiError).response.code).toBe('common.too_many_requests')
+  })
+
+  it('tries the refresh again after a temporary failure', async () => {
+    let refreshes = 0
+    fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
+      const auth = (init.headers as Record<string, string>).Authorization
+      if (url === '/api/account/sign-in') return json(200, token('old'))
+      if (url === '/api/account/refresh') {
+        refreshes++
+        return refreshes === 1 ? error(503, 'common.unexpected') : json(200, token('new'))
+      }
+      return auth === 'Bearer new' ? json(200, 'ok') : error(401, 'common.unauthorized')
+    })
+    const session = create()
+    await session.signIn('anna@example.com', 'secret')
+    await expect(session.request('/api/a')).rejects.toBeInstanceOf(ApiError)
+
+    await vi.advanceTimersByTimeAsync(REFRESH_RETRY_MS)
+
+    expect(refreshes).toBe(2)
+    expect(await session.request('/api/a')).toBe('ok')
+    expect(session.isSignedIn).toBe(true)
   })
 
   it('ends the session when the refresh fails, and the request fails', async () => {

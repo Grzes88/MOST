@@ -29,6 +29,8 @@ export interface SessionChannel {
 export const REFRESH_LOCK = 'most-session-refresh'
 /** Refresh this long before the access token expires. */
 export const REFRESH_AHEAD_MS = 60_000
+/** After a temporary refresh failure (429, 5xx, network), try again after this long. */
+export const REFRESH_RETRY_MS = 30_000
 
 const AUTH_PATHS = ['/api/account/sign-in', '/api/account/refresh']
 const SIGNED_OUT_MESSAGE = 'most-signed-out'
@@ -135,15 +137,29 @@ export class SessionManager {
     return (await response.json()) as T
   }
 
+  /**
+   * Only 401 means the refresh token is no longer valid and ends the session. A temporary failure
+   * (429, 5xx, network) keeps the session, fails the waiting requests and tries again later.
+   */
   private async refreshNow(): Promise<boolean> {
-    const response = await this.deps.fetch('/api/account/refresh', {
-      method: 'POST',
-      headers: this.headers(),
-      credentials: 'same-origin',
-    })
-    if (!response.ok) {
+    let response: Response
+    try {
+      response = await this.deps.fetch('/api/account/refresh', {
+        method: 'POST',
+        headers: this.headers(),
+        credentials: 'same-origin',
+      })
+    } catch (error) {
+      this.retryLater()
+      throw error
+    }
+    if (response.status === 401) {
       this.end('expired')
       return false
+    }
+    if (!response.ok) {
+      this.retryLater()
+      throw await toApiError(response)
     }
     const wasSignedIn = this.isSignedIn
     this.accept((await response.json()) as AccessTokenResponse)
@@ -183,12 +199,24 @@ export class SessionManager {
   }
 
   private schedule(): void {
+    const delay = Math.max(0, this.expiresAt - this.deps.now() - REFRESH_AHEAD_MS)
+    this.setRefreshTimer(delay)
+  }
+
+  /** After a temporary failure: try again in a while (a 401 on a request also triggers a refresh). */
+  private retryLater(): void {
+    if (this.isSignedIn) {
+      this.setRefreshTimer(REFRESH_RETRY_MS)
+    }
+  }
+
+  private setRefreshTimer(delay: number): void {
     if (this.timer !== null) {
       this.deps.clearTimer(this.timer)
     }
-    const delay = Math.max(0, this.expiresAt - this.deps.now() - REFRESH_AHEAD_MS)
     this.timer = this.deps.setTimer(() => {
-      void this.refresh()
+      // Failures here are handled inside: temporary ones schedule another try, 401 ends the session.
+      this.refresh().catch(() => undefined)
     }, delay)
   }
 
