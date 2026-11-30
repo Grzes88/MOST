@@ -39,7 +39,9 @@ public static class Extensions
             .ValidateOnStart();
 
         services.AddDbContext<MostDbContext>((sp, options) =>
-            options.UseNpgsql(sp.GetRequiredService<IOptions<PostgresOptions>>().Value.ConnectionString));
+            options
+                .UseNpgsql(sp.GetRequiredService<IOptions<PostgresOptions>>().Value.ConnectionString)
+                .UseSnakeCaseNamingConvention());
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<MostDbContext>());
 
         services.AddAuthorization();
