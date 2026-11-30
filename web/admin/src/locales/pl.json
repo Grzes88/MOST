@@ -28,5 +28,23 @@
     "network": "Nie udało się połączyć z API.",
     "forbidden": "Nie masz dostępu do tej strony.",
     "notFound": "Nie znaleziono strony."
+  },
+  "roles": {
+    "owner": "Właściciel",
+    "editor": "Redaktor",
+    "viewer": "Podgląd"
+  },
+  "workspace": {
+    "switcher": "Przestrzeń",
+    "choose": "Wybierz przestrzeń",
+    "option": "{name} ({role})",
+    "optionSuspended": "{name} ({role}, zawieszona)",
+    "yourRole": "Twoja rola: {role}",
+    "operatorView": "Przeglądasz jako operator (pełny dostęp).",
+    "suspended": "Ta przestrzeń jest zawieszona. Członkowie nie mają do niej dostępu."
+  },
+  "nav": {
+    "label": "Menu przestrzeni",
+    "overview": "Przegląd"
   }
 }

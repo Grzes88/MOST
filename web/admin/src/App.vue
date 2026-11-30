@@ -4,6 +4,7 @@ import { RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue'
+import WorkspaceSwitcher from '@/components/WorkspaceSwitcher.vue'
 import { useSessionStore } from '@/stores/session'
 
 const { t } = useI18n()
@@ -22,7 +23,10 @@ watch(status, (now, before) => {
 
 <template>
   <header class="top-bar">
-    <strong>{{ t('app.title') }}</strong>
+    <div class="top-bar__start">
+      <strong>{{ t('app.title') }}</strong>
+      <WorkspaceSwitcher />
+    </div>
     <div class="top-bar__end">
       <LanguageSwitcher />
       <template v-if="me">
@@ -45,6 +49,7 @@ watch(status, (now, before) => {
   font-family: system-ui, sans-serif;
 }
 
+.top-bar__start,
 .top-bar__end {
   display: flex;
   align-items: center;

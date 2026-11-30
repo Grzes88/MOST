@@ -1,17 +1,31 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { savePreferredLanguage } from '@/api/account'
 import { setLocale, supportedLocales, type Locale } from '@/i18n'
+import { useSessionStore } from '@/stores/session'
 
 const { t, locale } = useI18n()
+const session = useSessionStore()
 
 const names = computed<Record<Locale, string>>(() => ({
   pl: t('language.pl'),
   en: t('language.en'),
 }))
 
-function onChange(event: Event): void {
-  setLocale((event.target as HTMLSelectElement).value as Locale)
+async function onChange(event: Event): Promise<void> {
+  const chosen = (event.target as HTMLSelectElement).value as Locale
+  setLocale(chosen)
+
+  // Signed in: remember the choice on the account, so e-mails and other devices follow it too.
+  if (session.me) {
+    try {
+      await savePreferredLanguage(chosen)
+      session.me.preferredLanguage = chosen
+    } catch {
+      // The panel already switched; saving can be retried with the next change.
+    }
+  }
 }
 </script>
 

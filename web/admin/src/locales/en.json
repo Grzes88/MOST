@@ -28,5 +28,23 @@
     "network": "Could not connect to the API.",
     "forbidden": "You do not have access to this page.",
     "notFound": "Page not found."
+  },
+  "roles": {
+    "owner": "Owner",
+    "editor": "Editor",
+    "viewer": "Viewer"
+  },
+  "workspace": {
+    "switcher": "Workspace",
+    "choose": "Choose a workspace",
+    "option": "{name} ({role})",
+    "optionSuspended": "{name} ({role}, suspended)",
+    "yourRole": "Your role: {role}",
+    "operatorView": "You are viewing as the operator (full access).",
+    "suspended": "This workspace is suspended. Members have no access to it."
+  },
+  "nav": {
+    "label": "Workspace menu",
+    "overview": "Overview"
   }
 }

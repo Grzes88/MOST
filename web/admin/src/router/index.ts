@@ -1,5 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { ApiError } from '@/api/errors'
 import { useSessionStore } from '@/stores/session'
+import { useWorkspaceStore, type Area, type PermissionAction } from '@/stores/workspace'
 import { safeRedirect } from './redirect'
 
 declare module 'vue-router' {
@@ -8,6 +10,8 @@ declare module 'vue-router' {
     public?: boolean
     /** Only for the operator. */
     operator?: boolean
+    /** Needed in the workspace from the route (checked with the permissions the API reports). */
+    permission?: { area: Area; action: PermissionAction }
   }
 }
 
@@ -24,6 +28,17 @@ const router = createRouter({
       path: '/',
       name: 'start',
       component: () => import('@/views/StartView.vue'),
+    },
+    {
+      path: '/w/:workspaceId',
+      component: () => import('@/views/WorkspaceLayout.vue'),
+      children: [
+        {
+          path: '',
+          name: 'workspace',
+          component: () => import('@/views/WorkspaceHomeView.vue'),
+        },
+      ],
     },
     {
       path: '/forbidden',
@@ -52,6 +67,33 @@ router.beforeEach(async (to) => {
     return { name: 'sign-in', query: { redirect: to.fullPath } }
   }
   if (to.meta.operator && !session.isOperator) {
+    return { name: 'forbidden' }
+  }
+
+  // Start: straight into the user's first workspace.
+  if (to.name === 'start') {
+    const first = session.me?.workspaces[0]
+    return first ? { name: 'workspace', params: { workspaceId: first.id } } : true
+  }
+
+  const workspace = useWorkspaceStore()
+  const workspaceId = to.params.workspaceId
+  if (typeof workspaceId !== 'string') {
+    workspace.close()
+    return true
+  }
+
+  try {
+    await workspace.open(workspaceId)
+  } catch (error) {
+    if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {
+      return { name: 'forbidden' }
+    }
+    throw error
+  }
+
+  const permission = to.meta.permission
+  if (permission && !workspace.can(permission.area, permission.action)) {
     return { name: 'forbidden' }
   }
   return true
