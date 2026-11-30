@@ -7,6 +7,8 @@ using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Most.Application.Abstractions;
 using Most.Application.Common;
+using Most.Infrastructure.Auth;
+using Most.Infrastructure.Context;
 using Most.Infrastructure.DAL;
 using Most.Infrastructure.Exceptions;
 using Most.Infrastructure.Localization;
@@ -39,10 +41,21 @@ public static class Extensions
             .ValidateOnStart();
 
         services.AddDbContext<MostDbContext>((sp, options) =>
-            options.UseNpgsql(sp.GetRequiredService<IOptions<PostgresOptions>>().Value.ConnectionString));
+            options
+                .UseNpgsql(sp.GetRequiredService<IOptions<PostgresOptions>>().Value.ConnectionString)
+                .UseSnakeCaseNamingConvention());
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<MostDbContext>());
 
-        services.AddAuthorization();
+        // Registered before other hosted services, so the schema exists when they start.
+        services.AddOptions<DatabaseOptions>().Bind(configuration.GetSection(DatabaseOptions.SectionName));
+        services.AddHostedService<DatabaseInitializer>();
+
+        services.AddAccounts();
+        services.AddJwtAuthentication(configuration);
+        services.AddExecutionContext();
+        services.AddSignInRateLimiting(configuration);
+        services.AddSingleton<ErrorResponseWriter>();
+
         services.AddEndpointsApiExplorer();
         services.AddSwaggerGen(swagger =>
         {
@@ -65,8 +78,7 @@ public static class Extensions
 
     public static WebApplication UseInfrastructure(this WebApplication app)
     {
-        // Before ExceptionMiddleware, so the user's language is set while errors are translated.
-        app.UseRequestLocalization();
+        // First, so every later failure becomes the standard error response (it resolves the language itself).
         app.UseMiddleware<ExceptionMiddleware>();
         app.UseSerilogRequestLogging();
 
@@ -76,6 +88,11 @@ public static class Extensions
             app.UseSwaggerUI();
         }
 
+        app.UseAuthentication();
+        app.UseMiddleware<ExecutionContextMiddleware>();
+        // After the execution context: the user's profile language comes before Accept-Language.
+        app.UseRequestLocalization();
+        app.UseRateLimiter();
         app.UseAuthorization();
 
         return app;

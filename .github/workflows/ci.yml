@@ -30,10 +30,18 @@ jobs:
           global-json-file: global.json
 
       - name: Restore
-        run: dotnet restore
+        run: |
+          dotnet restore
+          dotnet tool restore
 
       - name: Build
         run: dotnet build --no-restore --configuration Release
+
+      # Fails when the EF Core model changed without a new migration.
+      - name: Check migrations
+        run: >-
+          dotnet ef migrations has-pending-model-changes --no-build --configuration Release
+          --project src/Most.Infrastructure --startup-project src/Most.Api
 
       - name: Unit tests
         run: >-

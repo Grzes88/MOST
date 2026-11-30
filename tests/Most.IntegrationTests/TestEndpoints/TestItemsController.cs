@@ -18,4 +18,8 @@ public sealed class TestItemsController(ISender sender) : ControllerBase
     [AllowAnonymous]
     public Task<Guid> GetTestItem(Guid id, CancellationToken ct)
         => sender.Send(new GetTestItem.Query(id), ct);
+
+    /// <summary>No attribute on purpose: the fallback policy must require a signed-in user.</summary>
+    [HttpGet("protected")]
+    public string GetProtected() => "ok";
 }

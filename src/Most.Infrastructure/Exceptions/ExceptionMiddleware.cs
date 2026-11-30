@@ -1,5 +1,3 @@
-using System.Diagnostics;
-using System.Globalization;
 using System.Text.Json;
 using FluentValidation;
 using FluentValidation.Results;
@@ -9,17 +7,20 @@ using Microsoft.Extensions.Logging;
 using Most.Application.Abstractions;
 using Most.Core.Errors;
 using Most.Core.Exceptions;
+using Most.Infrastructure.Localization;
 using Npgsql;
 
 namespace Most.Infrastructure.Exceptions;
 
 /// <summary>
 /// Turns exceptions into the error response and is the only place where message codes are translated
-/// into the user's language (set earlier by request localization).
+/// into the user's language. It runs first in the pipeline, so it picks the culture itself.
 /// </summary>
 internal sealed partial class ExceptionMiddleware(
     RequestDelegate next,
     IMessageLocalizer localizer,
+    ErrorResponseWriter writer,
+    RequestCultureResolver cultures,
     ILogger<ExceptionMiddleware> logger)
 {
     public async Task InvokeAsync(HttpContext context)
@@ -34,6 +35,8 @@ internal sealed partial class ExceptionMiddleware(
         }
         catch (Exception exception) when (!context.Response.HasStarted)
         {
+            // Validation messages are translated while mapping, so the culture must be set first.
+            RequestCultureResolver.Apply(await cultures.ResolveAsync(context));
             var error = Map(exception);
 
             if (error.StatusCode >= StatusCodes.Status500InternalServerError)
@@ -41,20 +44,9 @@ internal sealed partial class ExceptionMiddleware(
                 LogUnhandledException(logger, exception);
             }
 
-            var traceId = Activity.Current?.Id ?? context.TraceIdentifier;
-
-            // Clear() also drops headers, so the language header is set again.
+            // Clear() also drops headers; the writer sets Content-Language again.
             context.Response.Clear();
-            context.Response.Headers.ContentLanguage = CultureInfo.CurrentUICulture.Name;
-            context.Response.StatusCode = error.StatusCode;
-            await context.Response.WriteAsJsonAsync(
-                new ErrorResponse(
-                    error.Code,
-                    localizer.Localize(error.Code, error.Arguments),
-                    error.Errors,
-                    traceId,
-                    error.StatusCode),
-                context.RequestAborted);
+            await writer.WriteAsync(context, error.StatusCode, error.Code, error.Arguments, error.Errors);
         }
     }
 

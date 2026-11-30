@@ -11,4 +11,5 @@ public static class CommonErrors
     public const string Unexpected = "common.unexpected";
     public const string PageInvalid = "common.page_invalid";
     public const string PageSizeInvalid = "common.page_size_invalid";
+    public const string TooManyRequests = "common.too_many_requests";
 }

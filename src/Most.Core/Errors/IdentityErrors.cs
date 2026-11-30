@@ -1,0 +1,16 @@
+namespace Most.Core.Errors;
+
+public static class IdentityErrors
+{
+    /// <summary>Wrong e-mail, wrong password or locked account — deliberately indistinguishable.</summary>
+    public const string InvalidCredentials = "identity.invalid_credentials";
+    public const string RefreshTokenInvalid = "identity.refresh_token_invalid";
+    public const string EmailRequired = "identity.email_required";
+    public const string EmailInvalid = "identity.email_invalid";
+    public const string EmailTaken = "identity.email_taken";
+    public const string DisplayNameLength = "identity.display_name_length";
+    public const string PasswordRequired = "identity.password_required";
+    public const string PasswordInvalid = "identity.password_invalid";
+    public const string PreferredLanguageInvalid = "identity.preferred_language_invalid";
+    public const string OperatorOnly = "identity.operator_only";
+}
