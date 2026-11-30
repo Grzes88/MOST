@@ -25,7 +25,7 @@ public sealed class AccountController(ISender sender) : ControllerBase
 
     [HttpPost("refresh")]
     [AllowAnonymous]
-    [EnableRateLimiting(RateLimitPolicies.SignIn)]
+    [EnableRateLimiting(RateLimitPolicies.Refresh)]
     public async Task<AccessTokenDto> Refresh(CancellationToken ct)
     {
         var session = await sender.Send(new RefreshSession.Command(RefreshTokenCookie.Read(Request)), ct);

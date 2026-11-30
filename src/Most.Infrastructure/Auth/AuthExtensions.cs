@@ -53,25 +53,13 @@ internal static class AuthExtensions
 
     public static IServiceCollection AddSignInRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddOptions<SignInRateLimitOptions>()
-            .Bind(configuration.GetSection(SignInRateLimitOptions.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
+        AddPolicyOptions(RateLimitPolicies.SignIn, RateLimitPolicies.SignInDefaultLimit);
+        AddPolicyOptions(RateLimitPolicies.Refresh, RateLimitPolicies.RefreshDefaultLimit);
 
         services.AddRateLimiter(limiter =>
         {
-            limiter.AddPolicy(RateLimitPolicies.SignIn, context =>
-            {
-                var options = context.RequestServices.GetRequiredService<IOptions<SignInRateLimitOptions>>().Value;
-                var client = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-
-                return RateLimitPartition.GetFixedWindowLimiter(client, _ => new FixedWindowRateLimiterOptions
-                {
-                    PermitLimit = options.PermitLimit,
-                    Window = options.Window,
-                    QueueLimit = 0
-                });
-            });
+            AddFixedWindowPerClient(limiter, RateLimitPolicies.SignIn);
+            AddFixedWindowPerClient(limiter, RateLimitPolicies.Refresh);
 
             limiter.OnRejected = async (rejected, cancellationToken) =>
             {
@@ -87,7 +75,29 @@ internal static class AuthExtensions
         });
 
         return services;
+
+        // Each policy has its own options (RateLimiting:<Policy>) with its own default limit.
+        void AddPolicyOptions(string policy, int defaultLimit)
+            => services.AddOptions<RateLimitPolicyOptions>(policy)
+                .Configure(options => options.PermitLimit = defaultLimit)
+                .Bind(configuration.GetSection($"{RateLimitPolicyOptions.SectionPrefix}:{policy}"))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
     }
+
+    private static void AddFixedWindowPerClient(RateLimiterOptions limiter, string policy)
+        => limiter.AddPolicy(policy, context =>
+        {
+            var options = context.RequestServices.GetRequiredService<IOptionsMonitor<RateLimitPolicyOptions>>().Get(policy);
+            var client = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+            return RateLimitPartition.GetFixedWindowLimiter(client, _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = options.PermitLimit,
+                Window = options.Window,
+                QueueLimit = 0
+            });
+        });
 
     public static IServiceCollection AddJwtAuthentication(this IServiceCollection services, IConfiguration configuration)
     {

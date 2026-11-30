@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -229,6 +230,41 @@ public sealed class AccountTests(MostApiFactory factory)
 
         using var rejected = await SignInAsync(client, "nobody@example.com", "Wrong-Password-1");
 
+        (await ErrorAsync(rejected, HttpStatusCode.TooManyRequests)).Code.ShouldBe(CommonErrors.TooManyRequests);
+    }
+
+    [Fact]
+    public async Task Refresh_HasItsOwnLimit_SeparateFromSignIn()
+    {
+        // The default limits (10 sign-ins, 60 refreshes per minute); the shared factory raises both for other tests.
+        RateLimitPolicies.SignInDefaultLimit.ShouldBe(10);
+        RateLimitPolicies.RefreshDefaultLimit.ShouldBe(60);
+        await using var limited = factory.WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["RateLimiting:SignIn:PermitLimit"] = RateLimitPolicies.SignInDefaultLimit.ToString(CultureInfo.InvariantCulture),
+                ["RateLimiting:Refresh:PermitLimit"] = RateLimitPolicies.RefreshDefaultLimit.ToString(CultureInfo.InvariantCulture)
+            })));
+        var user = await factory.CreateUserAsync(password: TestUsers.Password);
+        using var client = limited.CreateHttpsClient();
+
+        // Sign-in 1 of 10, then 11 refreshes (rotating the cookie): none is limited.
+        var cookie = await SignInForCookieAsync(client, user.Email);
+        for (var refresh = 0; refresh < 11; refresh++)
+        {
+            using var refreshed = await RefreshAsync(client, cookie);
+            refreshed.StatusCode.ShouldBe(HttpStatusCode.OK);
+            cookie = SetCookie(refreshed).Value.Value!;
+        }
+
+        // Sign-ins 2-10 are allowed; the 11th is rejected.
+        for (var signIn = 2; signIn <= RateLimitPolicies.SignInDefaultLimit; signIn++)
+        {
+            using var allowed = await SignInAsync(client, user.Email, TestUsers.Password);
+            allowed.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        using var rejected = await SignInAsync(client, user.Email, TestUsers.Password);
         (await ErrorAsync(rejected, HttpStatusCode.TooManyRequests)).Code.ShouldBe(CommonErrors.TooManyRequests);
     }
 
