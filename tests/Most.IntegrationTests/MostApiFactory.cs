@@ -30,7 +30,8 @@ public sealed class MostApiFactory : WebApplicationFactory<Program>, IAsyncLifet
         builder.ConfigureAppConfiguration(config => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Postgres:ConnectionString"] = _postgres.GetConnectionString(),
-            ["Database:MigrateOnStartup"] = "true"
+            ["Database:MigrateOnStartup"] = "true",
+            ["Jwt:SigningKey"] = "integration-tests-signing-key-0123456789"
         }));
 
         builder.ConfigureTestServices(services =>

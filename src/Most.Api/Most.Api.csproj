@@ -1,4 +1,8 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <!-- Local secrets (Jwt:SigningKey, Bootstrap:Operator:*) live in dotnet user-secrets, never in the repo. -->
+    <UserSecretsId>cb31ffe0-6430-45d1-acdd-1a208a154606</UserSecretsId>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>

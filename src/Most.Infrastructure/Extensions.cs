@@ -50,8 +50,9 @@ public static class Extensions
         services.AddHostedService<DatabaseInitializer>();
 
         services.AddAccounts();
+        services.AddJwtAuthentication(configuration);
+        services.AddSingleton<ErrorResponseWriter>();
 
-        services.AddAuthorization();
         services.AddEndpointsApiExplorer();
         services.AddSwaggerGen(swagger =>
         {
@@ -85,6 +86,7 @@ public static class Extensions
             app.UseSwaggerUI();
         }
 
+        app.UseAuthentication();
         app.UseAuthorization();
 
         return app;

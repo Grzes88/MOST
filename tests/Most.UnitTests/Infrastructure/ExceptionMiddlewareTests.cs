@@ -109,9 +109,11 @@ public sealed class ExceptionMiddlewareTests
             var context = new DefaultHttpContext();
             context.Response.Body = new MemoryStream();
 
+            var localizer = new MessageLocalizer(NullLogger<MessageLocalizer>.Instance);
             var middleware = new ExceptionMiddleware(
                 _ => throw exception,
-                new MessageLocalizer(NullLogger<MessageLocalizer>.Instance),
+                localizer,
+                new ErrorResponseWriter(localizer),
                 NullLogger<ExceptionMiddleware>.Instance);
             await middleware.InvokeAsync(context);
 
