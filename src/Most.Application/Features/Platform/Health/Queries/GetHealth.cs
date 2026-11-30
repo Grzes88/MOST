@@ -22,7 +22,7 @@ public static class GetHealth
 
         public async Task<HealthDto> Handle(Query query, CancellationToken ct)
         {
-            var canConnect = await db.Database.CanConnectAsync(ct);
+            var canConnect = await db.CanConnectAsync(ct);
 
             return new HealthDto(options.Value.Name, Version, canConnect ? DatabaseOk : DatabaseUnavailable);
         }
