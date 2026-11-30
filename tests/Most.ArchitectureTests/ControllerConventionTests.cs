@@ -17,6 +17,8 @@ public sealed class ControllerConventionTests
     // RequiresPermission arrives with role permissions (spec 002c); until then it is matched by name.
     private const string RequiresPermissionName = "RequiresPermissionAttribute";
 
+    private const string IdentityControllersNamespace = "Most.Api.Controllers.Identity";
+
     [Fact]
     public void ControllerActions_ShouldDeclareAccess()
     {
@@ -31,6 +33,21 @@ public sealed class ControllerConventionTests
 
         violations.ShouldBeEmpty(
             "Every controller action needs [RequiresPermission], [RequiresOperator], [Authorize] or [AllowAnonymous].");
+    }
+
+    [Fact]
+    public void PlainAuthorize_ShouldBeUsedOnlyInIdentityControllers()
+    {
+        // [Authorize] means "any signed-in user". Outside the account endpoints every action must state
+        // a permission, the operator, or anonymous access.
+        var violations = ControllerActions()
+            .Where(m => m.DeclaringType!.Namespace != IdentityControllersNamespace)
+            .Where(m => HasExactAuthorize(m) || HasExactAuthorize(m.DeclaringType!))
+            .Select(m => $"{m.DeclaringType!.FullName}.{m.Name}")
+            .ToList();
+
+        violations.ShouldBeEmpty(
+            "Outside Controllers/Identity use [RequiresPermission], [RequiresOperator] or [AllowAnonymous] instead of [Authorize].");
     }
 
     [Fact]
@@ -53,6 +70,9 @@ public sealed class ControllerConventionTests
             .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
             .Where(m => !m.IsSpecialName && m.GetCustomAttribute<NonActionAttribute>() is null)
             .ToList();
+
+    private static bool HasExactAuthorize(MemberInfo member)
+        => member.GetCustomAttributes(inherit: true).Any(a => a.GetType() == typeof(AuthorizeAttribute));
 
     private static bool IsAccessAttribute(object attribute)
         => AccessAttributes.Contains(attribute.GetType()) || attribute.GetType().Name == RequiresPermissionName;
