@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Most.Application.Abstractions;
 using Most.Core.Entities.Identity;
+using Most.Core.Entities.Workspaces;
 using Most.Infrastructure.Auth;
 
 namespace Most.Infrastructure.DAL;
@@ -13,6 +14,10 @@ public sealed class MostDbContext(DbContextOptions<MostDbContext> options)
     DbSet<User> IAppDbContext.Users => Set<User>();
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    public DbSet<Workspace> Workspaces => Set<Workspace>();
+
+    public DbSet<WorkspaceMembership> WorkspaceMemberships => Set<WorkspaceMembership>();
 
     Task<bool> IAppDbContext.CanConnectAsync(CancellationToken cancellationToken)
         => Database.CanConnectAsync(cancellationToken);
