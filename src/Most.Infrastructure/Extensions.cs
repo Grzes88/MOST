@@ -8,6 +8,7 @@ using Microsoft.OpenApi;
 using Most.Application.Abstractions;
 using Most.Application.Common;
 using Most.Infrastructure.Auth;
+using Most.Infrastructure.Context;
 using Most.Infrastructure.DAL;
 using Most.Infrastructure.Exceptions;
 using Most.Infrastructure.Localization;
@@ -51,6 +52,7 @@ public static class Extensions
 
         services.AddAccounts();
         services.AddJwtAuthentication(configuration);
+        services.AddExecutionContext();
         services.AddSingleton<ErrorResponseWriter>();
 
         services.AddEndpointsApiExplorer();
@@ -87,6 +89,7 @@ public static class Extensions
         }
 
         app.UseAuthentication();
+        app.UseMiddleware<ExecutionContextMiddleware>();
         app.UseAuthorization();
 
         return app;
