@@ -15,7 +15,8 @@ internal sealed class IdentityService(
     IPasswordHasher<UserAccount> hasher,
     TimeProvider time) : IIdentityService
 {
-    // Hashing a password for an unknown e-mail keeps the response time similar to a real check.
+    // Every rejected sign-in hashes the password once, like a real check, so the response time
+    // does not reveal whether the e-mail exists or the account is locked.
     private static readonly UserAccount DummyAccount = new() { UserName = "dummy" };
     private static string? _dummyHash;
 
@@ -29,13 +30,14 @@ internal sealed class IdentityService(
         var account = await accounts.FindByEmailAsync(User.NormalizeEmail(email));
         if (account is null)
         {
-            _dummyHash ??= hasher.HashPassword(DummyAccount, Guid.NewGuid().ToString());
-            hasher.VerifyHashedPassword(DummyAccount, _dummyHash, password);
+            HashWithoutChecking(password);
             return null;
         }
 
         if (await accounts.IsLockedOutAsync(account))
         {
+            // The result is ignored: a locked account is rejected even with the right password.
+            HashWithoutChecking(password);
             return null;
         }
 
@@ -80,6 +82,12 @@ internal sealed class IdentityService(
 
         await transaction.CommitAsync(cancellationToken);
         return user.Id;
+    }
+
+    private void HashWithoutChecking(string password)
+    {
+        _dummyHash ??= hasher.HashPassword(DummyAccount, Guid.NewGuid().ToString());
+        hasher.VerifyHashedPassword(DummyAccount, _dummyHash, password);
     }
 
     private static CustomException ToException(IEnumerable<IdentityError> errors, int requiredLength)
