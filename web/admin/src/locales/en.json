@@ -88,6 +88,14 @@
     "change": "Change",
     "searchUsers": "Search a person by e-mail or name",
     "userOption": "{name} ({email})",
-    "noUsers": "No people found."
+    "noUsers": "No people found.",
+    "newUser": "New user",
+    "newUserHint": "An account with a temporary password. Hand the password over through a secure channel, not through the panel.",
+    "userEmail": "E-mail",
+    "displayName": "Display name",
+    "temporaryPassword": "Temporary password",
+    "createUser": "Create account",
+    "userCreated": "Account {email} created. You can now add it to a workspace.",
+    "backToWorkspaces": "Back to workspaces"
   }
 }

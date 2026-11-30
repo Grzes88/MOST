@@ -88,6 +88,7 @@ onMounted(load)
         <button type="submit" :disabled="busy">{{ t('operator.search') }}</button>
       </form>
       <button type="button" @click="showForm = !showForm">{{ t('operator.newWorkspace') }}</button>
+      <RouterLink :to="{ name: 'operator-new-user' }">{{ t('operator.newUser') }}</RouterLink>
     </div>
 
     <NewWorkspaceForm v-if="showForm" @created="created" />

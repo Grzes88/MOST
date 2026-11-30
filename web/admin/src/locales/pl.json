@@ -88,6 +88,14 @@
     "change": "Zmień",
     "searchUsers": "Szukaj osoby po e-mailu lub nazwie",
     "userOption": "{name} ({email})",
-    "noUsers": "Nie znaleziono osób."
+    "noUsers": "Nie znaleziono osób.",
+    "newUser": "Nowy użytkownik",
+    "newUserHint": "Konto z hasłem tymczasowym. Przekaż hasło osobie bezpiecznym kanałem, nie przez panel.",
+    "userEmail": "E-mail",
+    "displayName": "Nazwa wyświetlana",
+    "temporaryPassword": "Hasło tymczasowe",
+    "createUser": "Utwórz konto",
+    "userCreated": "Utworzono konto {email}. Możesz je teraz dodać do przestrzeni.",
+    "backToWorkspaces": "Wróć do przestrzeni"
   }
 }

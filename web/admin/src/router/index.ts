@@ -53,6 +53,12 @@ const router = createRouter({
       meta: { operator: true },
     },
     {
+      path: '/operator/users/new',
+      name: 'operator-new-user',
+      component: () => import('@/views/OperatorNewUserView.vue'),
+      meta: { operator: true },
+    },
+    {
       path: '/forbidden',
       name: 'forbidden',
       component: () => import('@/views/MessageView.vue'),
