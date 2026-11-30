@@ -27,7 +27,7 @@ public sealed class WorkspaceContextTests(MostApiFactory factory)
         var workspace = await factory.CreateWorkspaceAsync(members: (user, role));
         using var client = factory.CreateClientFor(user);
 
-        var scope = await client.GetFromJsonAsync<WorkspaceScopeController.ScopeDto>(ScopeUri(workspace.Id), Ct);
+        var scope = await client.GetFromJsonAsync<WorkspaceScopeController.ScopeDto>(ScopeUri(workspace.Id), TestJson.Options, Ct);
 
         scope.ShouldBe(new WorkspaceScopeController.ScopeDto(workspace.Id, workspace.Name, role));
     }
@@ -68,7 +68,7 @@ public sealed class WorkspaceContextTests(MostApiFactory factory)
         using var operatorClient = factory.CreateClientFor(await factory.CreateUserAsync(isOperator: true));
 
         using var forMember = await memberClient.GetAsync(ScopeUri(workspace.Id), Ct);
-        var forOperator = await operatorClient.GetFromJsonAsync<WorkspaceScopeController.ScopeDto>(ScopeUri(workspace.Id), Ct);
+        var forOperator = await operatorClient.GetFromJsonAsync<WorkspaceScopeController.ScopeDto>(ScopeUri(workspace.Id), TestJson.Options, Ct);
 
         (await ErrorAsync(forMember, HttpStatusCode.Forbidden)).Code.ShouldBe(WorkspacesErrors.WorkspaceSuspended);
         forOperator!.Role.ShouldBe(WorkspaceRole.Owner);
@@ -91,7 +91,7 @@ public sealed class WorkspaceContextTests(MostApiFactory factory)
         var @operator = await factory.CreateUserAsync(isOperator: true);
         var workspace = await factory.CreateWorkspaceAsync();
         using var client = factory.CreateClientFor(@operator);
-        (await client.GetFromJsonAsync<WorkspaceScopeController.ScopeDto>(ScopeUri(workspace.Id), Ct))!.Role.ShouldBe(WorkspaceRole.Owner);
+        (await client.GetFromJsonAsync<WorkspaceScopeController.ScopeDto>(ScopeUri(workspace.Id), TestJson.Options, Ct))!.Role.ShouldBe(WorkspaceRole.Owner);
 
         // The flag is removed (the user cache is invalidated as a real change would do); workspace data stays cached.
         await using (var scope = factory.Services.CreateAsyncScope())
@@ -132,18 +132,18 @@ public sealed class WorkspaceContextTests(MostApiFactory factory)
         var member = await factory.CreateUserAsync();
         var workspace = await factory.CreateWorkspaceAsync(members: (member, WorkspaceRole.Viewer));
         using var client = factory.CreateClientFor(member);
-        (await client.GetFromJsonAsync<WorkspaceScopeController.ScopeDto>(ScopeUri(workspace.Id), Ct))!.Role.ShouldBe(WorkspaceRole.Viewer);
+        (await client.GetFromJsonAsync<WorkspaceScopeController.ScopeDto>(ScopeUri(workspace.Id), TestJson.Options, Ct))!.Role.ShouldBe(WorkspaceRole.Viewer);
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
             var membership = await db.WorkspaceMemberships.SingleAsync(m => m.WorkspaceId == workspace.Id && m.UserId == member.Id, Ct);
-            membership.ChangeRole(WorkspaceRole.Editor);
+            membership.ChangeRole(WorkspaceRole.Editor, ownersInWorkspace: 1);
             await db.SaveChangesAsync(Ct);
             scope.ServiceProvider.GetRequiredService<IWorkspaceAccessCache>().InvalidateMembership(workspace.Id, member.Id);
         }
 
-        (await client.GetFromJsonAsync<WorkspaceScopeController.ScopeDto>(ScopeUri(workspace.Id), Ct))!.Role.ShouldBe(WorkspaceRole.Editor);
+        (await client.GetFromJsonAsync<WorkspaceScopeController.ScopeDto>(ScopeUri(workspace.Id), TestJson.Options, Ct))!.Role.ShouldBe(WorkspaceRole.Editor);
     }
 
     [Fact]

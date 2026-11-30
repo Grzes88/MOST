@@ -109,4 +109,31 @@
   <data name="workspaces.workspace_suspended" xml:space="preserve">
     <value>This workspace is suspended.</value>
   </data>
+  <data name="workspaces.permission_denied" xml:space="preserve">
+    <value>Your role in this workspace does not allow this operation.</value>
+  </data>
+  <data name="workspaces.last_owner" xml:space="preserve">
+    <value>A workspace must have at least one owner. Give this role to someone else first.</value>
+  </data>
+  <data name="workspaces.already_member" xml:space="preserve">
+    <value>This person is already a member of the workspace.</value>
+  </data>
+  <data name="workspaces.role_invalid" xml:space="preserve">
+    <value>Choose a valid role.</value>
+  </data>
+  <data name="workspaces.member_required" xml:space="preserve">
+    <value>Choose the person you want to add.</value>
+  </data>
+  <data name="workspaces.permission_changes_required" xml:space="preserve">
+    <value>Provide at least one permission change.</value>
+  </data>
+  <data name="workspaces.permission_invalid" xml:space="preserve">
+    <value>Unknown permission area or action.</value>
+  </data>
+  <data name="workspaces.owner_role_required" xml:space="preserve">
+    <value>Only an owner of the workspace can grant, take away or remove the owner role.</value>
+  </data>
+  <data name="resource.workspace_membership" xml:space="preserve">
+    <value>Membership</value>
+  </data>
 </root>

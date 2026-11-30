@@ -35,7 +35,7 @@ public sealed class CreateUserTests(MostApiFactory factory)
 
         using var newUser = factory.CreateHttpsClient();
         newUser.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await SignInAsync(newUser, email, "Temporary-Pass-1"));
-        var me = await newUser.GetFromJsonAsync<MeDto>(new Uri("/api/account/me", UriKind.Relative), Ct);
+        var me = await newUser.GetFromJsonAsync<MeDto>(new Uri("/api/account/me", UriKind.Relative), TestJson.Options, Ct);
         me.ShouldNotBeNull();
         (me.Id, me.Email, me.DisplayName, me.IsOperator, me.PreferredLanguage).ShouldBe((id, email, "Nowa Osoba", false, (string?)null));
         me.Workspaces.ShouldBeEmpty();

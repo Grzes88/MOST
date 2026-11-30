@@ -127,6 +127,7 @@ internal static class AuthExtensions
                 .AddRequirements(new OperatorRequirement()));
 
         services.AddScoped<IAuthorizationHandler, OperatorRequirementHandler>();
+        services.AddScoped<IAuthorizationHandler, PermissionRequirementHandler>();
 
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, LocalizedAuthorizationResultHandler>();
 

@@ -1,4 +1,6 @@
 using Most.Core.Enums;
+using Most.Core.Errors;
+using Most.Core.Exceptions;
 
 namespace Most.Core.Entities.Workspaces;
 
@@ -34,14 +36,35 @@ public sealed class WorkspaceMembership
         };
     }
 
-    /// <summary>The "at least one owner" rule needs all members and is checked by the caller (spec 002c).</summary>
-    public void ChangeRole(WorkspaceRole role)
+    /// <summary>
+    /// Changes the role. <paramref name="ownersInWorkspace"/> is the current number of owners in the workspace
+    /// (including this member): the last owner cannot be demoted, a workspace always keeps one.
+    /// </summary>
+    public void ChangeRole(WorkspaceRole role, int ownersInWorkspace)
     {
         if (!Enum.IsDefined(role))
         {
             throw new ArgumentOutOfRangeException(nameof(role));
         }
 
+        if (role != WorkspaceRole.Owner)
+        {
+            EnsureNotLastOwner(ownersInWorkspace);
+        }
+
         Role = role;
+    }
+
+    /// <summary>Call before removing the membership; the last owner cannot be removed.</summary>
+    public void EnsureCanBeRemoved(int ownersInWorkspace) => EnsureNotLastOwner(ownersInWorkspace);
+
+    public void SetRequiresPublishApproval(bool requiresApproval) => RequiresPublishApproval = requiresApproval;
+
+    private void EnsureNotLastOwner(int ownersInWorkspace)
+    {
+        if (Role == WorkspaceRole.Owner && ownersInWorkspace <= 1)
+        {
+            throw new DomainException(WorkspacesErrors.LastOwner);
+        }
     }
 }

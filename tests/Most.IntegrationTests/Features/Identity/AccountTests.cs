@@ -186,7 +186,7 @@ public sealed class AccountTests(MostApiFactory factory)
         var user = await factory.CreateUserAsync(isOperator: true);
         using var client = factory.CreateClientFor(user);
 
-        var me = await client.GetFromJsonAsync<MeDto>(new Uri("/api/account/me", UriKind.Relative), Ct);
+        var me = await client.GetFromJsonAsync<MeDto>(new Uri("/api/account/me", UriKind.Relative), TestJson.Options, Ct);
 
         me.ShouldNotBeNull();
         (me.Id, me.Email, me.DisplayName, me.IsOperator, me.PreferredLanguage).ShouldBe((user.Id, user.Email, user.DisplayName, true, (string?)null));
@@ -205,7 +205,7 @@ public sealed class AccountTests(MostApiFactory factory)
 
         using var saved = await client.PutAsJsonAsync(new Uri("/api/account/preferences", UriKind.Relative), new { preferredLanguage = "en" }, Ct);
         saved.StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        (await client.GetFromJsonAsync<MeDto>(new Uri("/api/account/me", UriKind.Relative), Ct))!.PreferredLanguage.ShouldBe("en");
+        (await client.GetFromJsonAsync<MeDto>(new Uri("/api/account/me", UriKind.Relative), TestJson.Options, Ct))!.PreferredLanguage.ShouldBe("en");
 
         using var rejected = await client.PutAsJsonAsync(new Uri("/api/account/preferences", UriKind.Relative), new { preferredLanguage = "de" }, Ct);
         var error = await ErrorAsync(rejected, HttpStatusCode.BadRequest);

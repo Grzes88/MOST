@@ -18,6 +18,8 @@ public interface IAppDbContext
 
     DbSet<WorkspaceMembership> WorkspaceMemberships { get; }
 
+    DbSet<RolePermission> RolePermissions { get; }
+
     Task<bool> CanConnectAsync(CancellationToken cancellationToken);
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

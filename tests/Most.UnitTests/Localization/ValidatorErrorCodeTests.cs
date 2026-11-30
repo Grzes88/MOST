@@ -1,5 +1,6 @@
 using System.Reflection;
 using FluentValidation;
+using FluentValidation.Validators;
 using Microsoft.Extensions.DependencyInjection;
 using Most.Application;
 using Most.Application.Abstractions;
@@ -45,6 +46,20 @@ public sealed class ValidatorErrorCodeTests
             {
                 foreach (var component in rule.Components)
                 {
+                    // A nested validator (SetValidator) reports with its own rules; it is a validator
+                    // type in the assembly too, so it is checked on its own. Inline ChildRules are not allowed.
+                    if (component.Validator is IChildValidatorAdaptor adaptor)
+                    {
+                        // ChildRules builds an internal ChildRulesContainer<T>; its inline rules are not checked here.
+                        if (adaptor.ValidatorType.IsGenericType
+                            && adaptor.ValidatorType.GetGenericTypeDefinition().Name == "ChildRulesContainer`1")
+                        {
+                            violations.Add($"{type.FullName}: {rule.PropertyName} uses ChildRules; use a named validator class.");
+                        }
+
+                        continue;
+                    }
+
                     if (component.ErrorCode is null || !codes.Contains(component.ErrorCode))
                     {
                         violations.Add(

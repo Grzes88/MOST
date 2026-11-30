@@ -89,10 +89,10 @@ public sealed class WorkspaceTests
     {
         var membership = WorkspaceMembership.Create(Guid.CreateVersion7(), Guid.CreateVersion7(), WorkspaceRole.Owner, Now);
 
-        membership.ChangeRole(WorkspaceRole.Viewer);
+        membership.ChangeRole(WorkspaceRole.Viewer, ownersInWorkspace: 2);
 
         membership.Role.ShouldBe(WorkspaceRole.Viewer);
         membership.RequiresPublishApproval.ShouldBeFalse();
-        Should.Throw<ArgumentOutOfRangeException>(() => membership.ChangeRole((WorkspaceRole)99));
+        Should.Throw<ArgumentOutOfRangeException>(() => membership.ChangeRole((WorkspaceRole)99, ownersInWorkspace: 2));
     }
 }

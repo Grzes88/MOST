@@ -198,6 +198,1085 @@ namespace Most.Infrastructure.DAL.Migrations
                     b.ToTable("users", "identity");
                 });
 
+            modelBuilder.Entity("Most.Core.Entities.Workspaces.RolePermission", b =>
+                {
+                    b.Property<string>("Role")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("role");
+
+                    b.Property<string>("Area")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("area");
+
+                    b.Property<string>("Action")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("action");
+
+                    b.Property<bool>("IsAllowed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_allowed");
+
+                    b.HasKey("Role", "Area", "Action")
+                        .HasName("pk_role_permissions");
+
+                    b.ToTable("role_permissions", "workspaces");
+
+                    b.HasData(
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Content",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Content",
+                            Action = "Create",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Content",
+                            Action = "Edit",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Content",
+                            Action = "Publish",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Content",
+                            Action = "Delete",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Publications",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Publications",
+                            Action = "Create",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Publications",
+                            Action = "Edit",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Publications",
+                            Action = "Publish",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Publications",
+                            Action = "Delete",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Channels",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Channels",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Channels",
+                            Action = "Edit",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Channels",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Channels",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Videos",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Videos",
+                            Action = "Create",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Videos",
+                            Action = "Edit",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Videos",
+                            Action = "Publish",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Videos",
+                            Action = "Delete",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Analytics",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Analytics",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Analytics",
+                            Action = "Edit",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Analytics",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Analytics",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Reports",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Reports",
+                            Action = "Create",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Reports",
+                            Action = "Edit",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Reports",
+                            Action = "Publish",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Reports",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Partners",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Partners",
+                            Action = "Create",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Partners",
+                            Action = "Edit",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Partners",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Partners",
+                            Action = "Delete",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Members",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Members",
+                            Action = "Create",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Members",
+                            Action = "Edit",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Members",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Members",
+                            Action = "Delete",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Settings",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Settings",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Settings",
+                            Action = "Edit",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Settings",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Settings",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Site",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Site",
+                            Action = "Create",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Site",
+                            Action = "Edit",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Site",
+                            Action = "Publish",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Owner",
+                            Area = "Site",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Content",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Content",
+                            Action = "Create",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Content",
+                            Action = "Edit",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Content",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Content",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Publications",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Publications",
+                            Action = "Create",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Publications",
+                            Action = "Edit",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Publications",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Publications",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Channels",
+                            Action = "View",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Channels",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Channels",
+                            Action = "Edit",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Channels",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Channels",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Videos",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Videos",
+                            Action = "Create",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Videos",
+                            Action = "Edit",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Videos",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Videos",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Analytics",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Analytics",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Analytics",
+                            Action = "Edit",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Analytics",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Analytics",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Reports",
+                            Action = "View",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Reports",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Reports",
+                            Action = "Edit",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Reports",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Reports",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Partners",
+                            Action = "View",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Partners",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Partners",
+                            Action = "Edit",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Partners",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Partners",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Members",
+                            Action = "View",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Members",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Members",
+                            Action = "Edit",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Members",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Members",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Settings",
+                            Action = "View",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Settings",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Settings",
+                            Action = "Edit",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Settings",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Settings",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Site",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Site",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Site",
+                            Action = "Edit",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Site",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Editor",
+                            Area = "Site",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Content",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Content",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Content",
+                            Action = "Edit",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Content",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Content",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Publications",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Publications",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Publications",
+                            Action = "Edit",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Publications",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Publications",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Channels",
+                            Action = "View",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Channels",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Channels",
+                            Action = "Edit",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Channels",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Channels",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Videos",
+                            Action = "View",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Videos",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Videos",
+                            Action = "Edit",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Videos",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Videos",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Analytics",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Analytics",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Analytics",
+                            Action = "Edit",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Analytics",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Analytics",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Reports",
+                            Action = "View",
+                            IsAllowed = true
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Reports",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Reports",
+                            Action = "Edit",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Reports",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Reports",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Partners",
+                            Action = "View",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Partners",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Partners",
+                            Action = "Edit",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Partners",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Partners",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Members",
+                            Action = "View",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Members",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Members",
+                            Action = "Edit",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Members",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Members",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Settings",
+                            Action = "View",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Settings",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Settings",
+                            Action = "Edit",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Settings",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Settings",
+                            Action = "Delete",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Site",
+                            Action = "View",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Site",
+                            Action = "Create",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Site",
+                            Action = "Edit",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Site",
+                            Action = "Publish",
+                            IsAllowed = false
+                        },
+                        new
+                        {
+                            Role = "Viewer",
+                            Area = "Site",
+                            Action = "Delete",
+                            IsAllowed = false
+                        });
+                });
+
             modelBuilder.Entity("Most.Core.Entities.Workspaces.Workspace", b =>
                 {
                     b.Property<Guid>("Id")

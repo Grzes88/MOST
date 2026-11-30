@@ -1,8 +1,10 @@
+using Most.Core.Enums;
+
 namespace Most.Application.Abstractions;
 
 /// <summary>
-/// Who is acting in the current request (or background job), and in which workspace.
-/// Set once, before handlers run. Permission checks are added with role permissions (spec 002c).
+/// Who is acting in the current request (or background job), in which workspace, and what they may do there.
+/// Set once, before handlers run.
 /// </summary>
 public interface IExecutionContext
 {
@@ -17,4 +19,10 @@ public interface IExecutionContext
 
     /// <summary>The actor's preferred language from the profile, or <c>null</c>.</summary>
     string? PreferredLanguage { get; }
+
+    /// <summary>
+    /// Whether the actor may do <paramref name="action"/> in <paramref name="area"/> of the current workspace.
+    /// The operator may do everything; anyone else needs a workspace and their role's permission.
+    /// </summary>
+    bool Can(Area area, PermissionAction action);
 }

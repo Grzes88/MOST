@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -55,6 +56,11 @@ public static class Extensions
         services.AddExecutionContext();
         services.AddSignInRateLimiting(configuration);
         services.AddSingleton<ErrorResponseWriter>();
+
+        // Enums as text in every JSON response and request (e.g. "Owner", not 1), for controllers and direct writes.
+        services.ConfigureHttpJsonOptions(json => json.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+        services.Configure<Microsoft.AspNetCore.Mvc.JsonOptions>(json =>
+            json.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
         services.AddEndpointsApiExplorer();
         services.AddSwaggerGen(swagger =>

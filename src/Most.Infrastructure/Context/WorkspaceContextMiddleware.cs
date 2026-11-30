@@ -67,7 +67,10 @@ internal sealed class WorkspaceContextMiddleware(RequestDelegate next)
             role = memberRole.Value;
         }
 
-        execution.SetWorkspace(new WorkspaceScope(workspace.Id, workspace.Name, role), workspace.DefaultLanguage);
+        // The operator may do everything, so only members need their role's permissions.
+        var permissions = isOperator ? null : await store.GetAllowedAsync(role, ct);
+
+        execution.SetWorkspace(new WorkspaceScope(workspace.Id, workspace.Name, role), workspace.DefaultLanguage, permissions);
         await next(context);
     }
 

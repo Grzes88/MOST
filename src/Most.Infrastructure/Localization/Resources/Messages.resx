@@ -109,4 +109,31 @@
   <data name="workspaces.workspace_suspended" xml:space="preserve">
     <value>Ta przestrzeń jest zawieszona.</value>
   </data>
+  <data name="workspaces.permission_denied" xml:space="preserve">
+    <value>Twoja rola w tej przestrzeni nie pozwala na tę operację.</value>
+  </data>
+  <data name="workspaces.last_owner" xml:space="preserve">
+    <value>Przestrzeń musi mieć co najmniej jednego właściciela. Najpierw nadaj tę rolę innej osobie.</value>
+  </data>
+  <data name="workspaces.already_member" xml:space="preserve">
+    <value>Ta osoba jest już członkiem przestrzeni.</value>
+  </data>
+  <data name="workspaces.role_invalid" xml:space="preserve">
+    <value>Wybierz poprawną rolę.</value>
+  </data>
+  <data name="workspaces.member_required" xml:space="preserve">
+    <value>Wskaż osobę, którą chcesz dodać.</value>
+  </data>
+  <data name="workspaces.permission_changes_required" xml:space="preserve">
+    <value>Podaj co najmniej jedną zmianę uprawnień.</value>
+  </data>
+  <data name="workspaces.permission_invalid" xml:space="preserve">
+    <value>Nieznany obszar lub akcja uprawnienia.</value>
+  </data>
+  <data name="workspaces.owner_role_required" xml:space="preserve">
+    <value>Tylko właściciel przestrzeni może nadawać, odbierać i usuwać rolę właściciela.</value>
+  </data>
+  <data name="resource.workspace_membership" xml:space="preserve">
+    <value>Członkostwo</value>
+  </data>
 </root>

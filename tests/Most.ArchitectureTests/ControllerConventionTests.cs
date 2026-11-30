@@ -12,10 +12,12 @@ public sealed class ControllerConventionTests
     /// does not count unless it is listed here. [Authorize] = every signed-in user.
     /// </summary>
     private static readonly Type[] AccessAttributes =
-        [typeof(AllowAnonymousAttribute), typeof(AuthorizeAttribute), typeof(RequiresOperatorAttribute)];
-
-    // RequiresPermission arrives with role permissions (spec 002c); until then it is matched by name.
-    private const string RequiresPermissionName = "RequiresPermissionAttribute";
+        [
+            typeof(AllowAnonymousAttribute),
+            typeof(AuthorizeAttribute),
+            typeof(RequiresOperatorAttribute),
+            typeof(RequiresPermissionAttribute)
+        ];
 
     private const string IdentityControllersNamespace = "Most.Api.Controllers.Identity";
 
@@ -71,9 +73,21 @@ public sealed class ControllerConventionTests
             .Where(m => !m.IsSpecialName && m.GetCustomAttribute<NonActionAttribute>() is null)
             .ToList();
 
+    [Fact]
+    public void WorkspaceControllers_ShouldRequirePermission()
+    {
+        var violations = ControllerActions()
+            .Where(m => m.DeclaringType!.Namespace == "Most.Api.Controllers.Workspaces")
+            .Where(m => m.GetCustomAttributes<RequiresPermissionAttribute>().Any() is false)
+            .Select(m => $"{m.DeclaringType!.FullName}.{m.Name}")
+            .ToList();
+
+        violations.ShouldBeEmpty("Workspace actions need [RequiresPermission(Area, PermissionAction)].");
+    }
+
     private static bool HasExactAuthorize(MemberInfo member)
         => member.GetCustomAttributes(inherit: true).Any(a => a.GetType() == typeof(AuthorizeAttribute));
 
     private static bool IsAccessAttribute(object attribute)
-        => AccessAttributes.Contains(attribute.GetType()) || attribute.GetType().Name == RequiresPermissionName;
+        => AccessAttributes.Contains(attribute.GetType());
 }

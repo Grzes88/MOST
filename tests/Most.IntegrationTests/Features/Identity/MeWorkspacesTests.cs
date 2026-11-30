@@ -22,7 +22,7 @@ public sealed class MeWorkspacesTests(MostApiFactory factory)
         var piotrsOwn = await factory.CreateWorkspaceAsync(members: (piotr, WorkspaceRole.Owner));
         using var client = factory.CreateClientFor(anna);
 
-        var me = await client.GetFromJsonAsync<MeDto>(Me, ct);
+        var me = await client.GetFromJsonAsync<MeDto>(Me, TestJson.Options, ct);
 
         me!.Workspaces.ShouldBe(
             [
@@ -31,5 +31,20 @@ public sealed class MeWorkspacesTests(MostApiFactory factory)
             ],
             ignoreOrder: true);
         me.Workspaces.ShouldNotContain(w => w.Id == piotrsOwn.Id);
+    }
+
+    [Fact]
+    public async Task Role_IsWrittenAsText()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var user = await factory.CreateUserAsync();
+        await factory.CreateWorkspaceAsync(members: (user, WorkspaceRole.Owner));
+        using var client = factory.CreateClientFor(user);
+
+        using var json = System.Text.Json.JsonDocument.Parse(await client.GetStringAsync(Me, ct));
+
+        var role = json.RootElement.GetProperty("workspaces")[0].GetProperty("role");
+        role.ValueKind.ShouldBe(System.Text.Json.JsonValueKind.String);
+        role.GetString().ShouldBe("Owner");
     }
 }
