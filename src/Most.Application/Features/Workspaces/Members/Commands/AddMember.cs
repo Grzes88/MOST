@@ -33,6 +33,11 @@ public static class AddMember
         {
             var workspaceId = context.Workspace.Id;
 
+            if (command.Role == WorkspaceRole.Owner)
+            {
+                OwnerRoleGuard.EnsureActorIsOwner(context);
+            }
+
             if (!await db.Users.AnyAsync(u => u.Id == command.UserId, ct))
             {
                 throw new NotFoundException<User>(command.UserId);

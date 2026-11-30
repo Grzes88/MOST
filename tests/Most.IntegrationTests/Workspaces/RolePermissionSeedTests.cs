@@ -19,7 +19,8 @@ public sealed class RolePermissionSeedTests(MostApiFactory factory)
 
         stored.Count.ShouldBe(DefaultRolePermissions.All.Count);
 
-        // Other tests may flip cells they own; Members and Settings are only read, so they match the spec exactly.
+        // Tests that change cells (OwnerRoleTests, RolePermissionManagementTests) restore them when they finish;
+        // the shared collection runs tests one at a time, so here Members and Settings match the spec exactly.
         foreach (var permission in stored.Where(p => p.Area is Area.Members or Area.Settings))
         {
             permission.IsAllowed.ShouldBe(

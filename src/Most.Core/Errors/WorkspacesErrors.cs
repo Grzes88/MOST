@@ -18,4 +18,5 @@ public static class WorkspacesErrors
     public const string MemberRequired = "workspaces.member_required";
     public const string PermissionChangesRequired = "workspaces.permission_changes_required";
     public const string PermissionInvalid = "workspaces.permission_invalid";
+    public const string OwnerRoleRequired = "workspaces.owner_role_required";
 }

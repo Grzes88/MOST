@@ -130,6 +130,9 @@
   <data name="workspaces.permission_invalid" xml:space="preserve">
     <value>Unknown permission area or action.</value>
   </data>
+  <data name="workspaces.owner_role_required" xml:space="preserve">
+    <value>Only an owner of the workspace can grant, take away or remove the owner role.</value>
+  </data>
   <data name="resource.workspace_membership" xml:space="preserve">
     <value>Membership</value>
   </data>

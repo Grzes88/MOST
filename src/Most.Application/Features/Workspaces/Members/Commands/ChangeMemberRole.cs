@@ -36,6 +36,12 @@ public static class ChangeMemberRole
                 .FirstOrDefaultAsync(m => m.Id == command.MembershipId && m.WorkspaceId == workspaceId, ct)
                 ?? throw new NotFoundException<WorkspaceMembership>(command.MembershipId);
 
+            // Granting the Owner role or changing an owner (also oneself) is for owners only.
+            if (command.Role == WorkspaceRole.Owner || membership.Role == WorkspaceRole.Owner)
+            {
+                OwnerRoleGuard.EnsureActorIsOwner(context);
+            }
+
             var owners = await db.WorkspaceMemberships
                 .CountAsync(m => m.WorkspaceId == workspaceId && m.Role == WorkspaceRole.Owner, ct);
 

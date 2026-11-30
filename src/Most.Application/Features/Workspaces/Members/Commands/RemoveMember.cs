@@ -23,6 +23,11 @@ public static class RemoveMember
                 .FirstOrDefaultAsync(m => m.Id == command.MembershipId && m.WorkspaceId == workspaceId, ct)
                 ?? throw new NotFoundException<WorkspaceMembership>(command.MembershipId);
 
+            if (membership.Role == WorkspaceRole.Owner)
+            {
+                OwnerRoleGuard.EnsureActorIsOwner(context);
+            }
+
             var owners = await db.WorkspaceMemberships
                 .CountAsync(m => m.WorkspaceId == workspaceId && m.Role == WorkspaceRole.Owner, ct);
 
