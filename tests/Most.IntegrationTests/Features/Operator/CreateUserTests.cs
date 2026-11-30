@@ -104,6 +104,24 @@ public sealed class CreateUserTests(MostApiFactory factory)
         error.Errors.Keys.ShouldBe(["email", "displayName", "password"], ignoreOrder: true);
     }
 
+    [Theory]
+    [InlineData("", "Nazwa jest wymagana.")]
+    [InlineData("X", "Nazwa musi mieć od 2 do 80 znaków.")]
+    public async Task DisplayNameErrors_HaveOneCompleteMessage(string displayName, string expected)
+    {
+        using var client = await OperatorClientAsync();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("pl");
+
+        using var response = await client.PostAsJsonAsync(
+            Users,
+            new { email = $"n-{Guid.NewGuid():N}@example.com", displayName, password = "Temporary-Pass-1" },
+            Ct);
+
+        var error = await ErrorAsync(response, HttpStatusCode.BadRequest);
+        error.Errors.ShouldNotBeNull();
+        error.Errors["displayName"].ShouldBe([expected]);
+    }
+
     [Fact]
     public async Task BootstrapOperator_IsCreatedOnce()
     {
