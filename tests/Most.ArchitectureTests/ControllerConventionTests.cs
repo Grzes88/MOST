@@ -5,8 +5,10 @@ namespace Most.ArchitectureTests;
 
 public sealed class ControllerConventionTests
 {
-    // Matched by name until the real RequiresPermission attribute arrives in spec 001.
-    private static readonly string[] AccessAttributeNames = ["RequiresPermissionAttribute", "AllowAnonymousAttribute"];
+    // Matched by name until the real attribute types are checked (spec 002).
+    // [Authorize] marks actions open to every signed-in user.
+    private static readonly string[] AccessAttributeNames =
+        ["RequiresPermissionAttribute", "AllowAnonymousAttribute", "AuthorizeAttribute"];
 
     [Fact]
     public void ControllerActions_ShouldDeclareRequiresPermissionOrAllowAnonymous()

@@ -31,7 +31,9 @@ public sealed class MostApiFactory : WebApplicationFactory<Program>, IAsyncLifet
         {
             ["Postgres:ConnectionString"] = _postgres.GetConnectionString(),
             ["Database:MigrateOnStartup"] = "true",
-            ["Jwt:SigningKey"] = "integration-tests-signing-key-0123456789"
+            ["Jwt:SigningKey"] = "integration-tests-signing-key-0123456789",
+            // Many tests sign in from the same (unknown) client address; the limit itself is tested separately.
+            ["RateLimiting:SignIn:PermitLimit"] = "10000"
         }));
 
         builder.ConfigureTestServices(services =>

@@ -31,6 +31,7 @@ internal static class LocalizationExtensions
             });
 
         services.AddSingleton<IMessageLocalizer, MessageLocalizer>();
+        services.AddSingleton<ISupportedLanguages, SupportedLanguages>();
 
         return services;
     }

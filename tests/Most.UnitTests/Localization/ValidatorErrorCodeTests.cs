@@ -1,6 +1,8 @@
 using System.Reflection;
 using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
 using Most.Application;
+using Most.Application.Abstractions;
 using Most.Core.Errors;
 
 namespace Most.UnitTests.Localization;
@@ -27,12 +29,17 @@ public sealed class ValidatorErrorCodeTests
             .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IValidator).IsAssignableFrom(t))
             .ToList();
 
-        // Most.Application has no validators yet, so this passes trivially; it starts checking
-        // real rules with the first commands and queries in spec 002.
+        validatorTypes.ShouldNotBeEmpty();
+
+        // Validators may depend on services (e.g. supported languages); stubs are enough to read their rules.
+        using var services = new ServiceCollection()
+            .AddSingleton<ISupportedLanguages, AnyLanguage>()
+            .BuildServiceProvider();
+
         var violations = new List<string>();
         foreach (var type in validatorTypes)
         {
-            var validator = (IValidator)Activator.CreateInstance(type, nonPublic: true)!;
+            var validator = (IValidator)ActivatorUtilities.CreateInstance(services, type);
 
             foreach (var rule in validator.CreateDescriptor().Rules)
             {
@@ -48,5 +55,10 @@ public sealed class ValidatorErrorCodeTests
         }
 
         violations.ShouldBeEmpty("Every validation rule needs .WithErrorCode(<Module>Errors.X).");
+    }
+
+    private sealed class AnyLanguage : ISupportedLanguages
+    {
+        public bool IsSupported(string language) => true;
     }
 }

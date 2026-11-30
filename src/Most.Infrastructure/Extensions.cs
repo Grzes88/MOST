@@ -53,6 +53,7 @@ public static class Extensions
         services.AddAccounts();
         services.AddJwtAuthentication(configuration);
         services.AddExecutionContext();
+        services.AddSignInRateLimiting(configuration);
         services.AddSingleton<ErrorResponseWriter>();
 
         services.AddEndpointsApiExplorer();
@@ -90,6 +91,7 @@ public static class Extensions
 
         app.UseAuthentication();
         app.UseMiddleware<ExecutionContextMiddleware>();
+        app.UseRateLimiter();
         app.UseAuthorization();
 
         return app;

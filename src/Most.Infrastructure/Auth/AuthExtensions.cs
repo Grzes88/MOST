@@ -1,13 +1,20 @@
+using System.Globalization;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Most.Application.Abstractions;
+using Most.Core.Errors;
 using Most.Infrastructure.DAL;
+using Most.Infrastructure.Exceptions;
 
 namespace Most.Infrastructure.Auth;
 
@@ -35,6 +42,46 @@ internal static class AuthExtensions
                 options.Lockout.DefaultLockoutTimeSpan = LockoutDuration;
             })
             .AddEntityFrameworkStores<MostDbContext>();
+
+        services.AddScoped<IIdentityService, IdentityService>();
+
+        return services;
+    }
+
+    public static IServiceCollection AddSignInRateLimiting(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<SignInRateLimitOptions>()
+            .Bind(configuration.GetSection(SignInRateLimitOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.AddRateLimiter(limiter =>
+        {
+            limiter.AddPolicy(RateLimitPolicies.SignIn, context =>
+            {
+                var options = context.RequestServices.GetRequiredService<IOptions<SignInRateLimitOptions>>().Value;
+                var client = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+                return RateLimitPartition.GetFixedWindowLimiter(client, _ => new FixedWindowRateLimiterOptions
+                {
+                    PermitLimit = options.PermitLimit,
+                    Window = options.Window,
+                    QueueLimit = 0
+                });
+            });
+
+            limiter.OnRejected = async (rejected, cancellationToken) =>
+            {
+                if (rejected.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+                {
+                    rejected.HttpContext.Response.Headers.RetryAfter =
+                        ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
+                }
+
+                var writer = rejected.HttpContext.RequestServices.GetRequiredService<ErrorResponseWriter>();
+                await writer.WriteAsync(rejected.HttpContext, StatusCodes.Status429TooManyRequests, CommonErrors.TooManyRequests);
+            };
+        });
 
         return services;
     }
