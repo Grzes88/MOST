@@ -1,0 +1,13 @@
+namespace Most.Core.Errors;
+
+public static class WorkspacesErrors
+{
+    public const string NameLength = "workspaces.name_length";
+    public const string SlugInvalid = "workspaces.slug_invalid";
+    public const string SlugTaken = "workspaces.slug_taken";
+    public const string IndustryTooLong = "workspaces.industry_too_long";
+    public const string DefaultLanguageInvalid = "workspaces.default_language_invalid";
+    public const string OwnerRequired = "workspaces.owner_required";
+    public const string WorkspaceAccessDenied = "workspaces.workspace_access_denied";
+    public const string WorkspaceSuspended = "workspaces.workspace_suspended";
+}
