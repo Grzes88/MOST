@@ -15,6 +15,10 @@ internal static class ContextExtensions
         services.AddScoped<UserContextStore>();
         services.AddScoped<IUserContextCache>(sp => sp.GetRequiredService<UserContextStore>());
 
+        services.AddSingleton<WorkspaceCacheTokens>();
+        services.AddScoped<WorkspaceAccessStore>();
+        services.AddScoped<IWorkspaceAccessCache>(sp => sp.GetRequiredService<WorkspaceAccessStore>());
+
         return services;
     }
 }
