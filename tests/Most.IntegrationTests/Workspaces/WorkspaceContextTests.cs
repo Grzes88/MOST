@@ -138,7 +138,7 @@ public sealed class WorkspaceContextTests(MostApiFactory factory)
         {
             var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
             var membership = await db.WorkspaceMemberships.SingleAsync(m => m.WorkspaceId == workspace.Id && m.UserId == member.Id, Ct);
-            membership.ChangeRole(WorkspaceRole.Editor);
+            membership.ChangeRole(WorkspaceRole.Editor, ownersInWorkspace: 1);
             await db.SaveChangesAsync(Ct);
             scope.ServiceProvider.GetRequiredService<IWorkspaceAccessCache>().InvalidateMembership(workspace.Id, member.Id);
         }

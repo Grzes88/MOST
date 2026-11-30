@@ -11,4 +11,9 @@ public static class WorkspacesErrors
     public const string OwnerRequired = "workspaces.owner_required";
     public const string WorkspaceAccessDenied = "workspaces.workspace_access_denied";
     public const string WorkspaceSuspended = "workspaces.workspace_suspended";
+    public const string PermissionDenied = "workspaces.permission_denied";
+    public const string LastOwner = "workspaces.last_owner";
+    public const string AlreadyMember = "workspaces.already_member";
+    public const string RoleInvalid = "workspaces.role_invalid";
+    public const string MemberRequired = "workspaces.member_required";
 }

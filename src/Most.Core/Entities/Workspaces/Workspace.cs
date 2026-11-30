@@ -75,6 +75,17 @@ public sealed partial class Workspace
         Industry = trimmedIndustry;
     }
 
+    /// <summary>The language for texts without a browser behind them (e-mails, reports, background jobs).</summary>
+    public void ChangeDefaultLanguage(string language)
+    {
+        if (language.IsNotSet())
+        {
+            throw new DomainException(WorkspacesErrors.DefaultLanguageInvalid);
+        }
+
+        DefaultLanguage = language.Trim().ToLowerInvariant();
+    }
+
     /// <summary>Members lose access until <see cref="Resume"/>; the operator keeps it. Idempotent.</summary>
     public void Suspend() => IsSuspended = true;
 
