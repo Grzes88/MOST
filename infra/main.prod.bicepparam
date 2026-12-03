@@ -26,4 +26,4 @@ param postgresBackupRetentionDays = 7
 param backupContainerName = 'pg-backups'
 param backupRetentionDays = 84
 
-param staticWebAppLocation = 'westeurope'
+param staticWebAppLocation = 'eastus2'
