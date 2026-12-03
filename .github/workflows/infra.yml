@@ -1,0 +1,98 @@
+name: Infra
+
+# The only way infrastructure is deployed (spec 003a). See infra/README.md and docs/deploy.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: infra-production
+  cancel-in-progress: false
+
+env:
+  RESOURCE_GROUP: rg-most-prod
+  CONTAINER_APP_NAME: ca-most-api
+  PARAMETERS_FILE: infra/main.prod.bicepparam
+
+# Explicit "shell: bash" runs steps as "bash --noprofile --norc -eo pipefail"; the default is "bash -e" without
+# pipefail, which infra/scripts/prepare-deployment.sh relies on.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  validate:
+    name: Validate (what-if)
+    runs-on: ubuntu-latest
+    # The federated credential trusts only the "production" environment, so this job uses it too
+    # (it needs an Azure token for what-if). Approving it runs only the read-only what-if.
+    environment: production
+    env:
+      DEPLOYER_PRINCIPAL_ID: ${{ vars.DEPLOYER_PRINCIPAL_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build and lint
+        run: |
+          az bicep install
+          az bicep build --file infra/main.bicep --stdout > /dev/null
+          az bicep lint --file infra/main.bicep
+
+      - name: What-if
+        run: |
+          . infra/scripts/prepare-deployment.sh
+          az deployment group what-if \
+            --resource-group "$RESOURCE_GROUP" \
+            --parameters "$PARAMETERS_FILE" \
+            > what-if.txt 2>&1 || { cat what-if.txt; exit 1; }
+          cat what-if.txt
+          {
+            echo "## What-if: $RESOURCE_GROUP"
+            echo '```text'
+            sed 's/\x1b\[[0-9;]*m//g' what-if.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      DEPLOYER_PRINCIPAL_ID: ${{ vars.DEPLOYER_PRINCIPAL_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy
+        run: |
+          . infra/scripts/prepare-deployment.sh
+          az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "most-infra-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" \
+            --parameters "$PARAMETERS_FILE" \
+            --query properties.outputs \
+            --output json > outputs.json
+          {
+            echo "## Outputs"
+            echo '| Output | Value |'
+            echo '|---|---|'
+            jq -r 'to_entries[] | "| \(.key) | `\(.value.value)` |"' outputs.json
+          } >> "$GITHUB_STEP_SUMMARY"
+          jq -r 'to_entries[] | "\(.key) = \(.value.value)"' outputs.json

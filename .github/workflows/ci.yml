@@ -112,3 +112,39 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  infra:
+    name: Infra (Bicep)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Path filters on the whole workflow would skip the required checks, so the filter is a step.
+      - name: Detect infra changes
+        id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then base="$PR_BASE_SHA"; else base="$PUSH_BEFORE_SHA"; fi
+          if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            changed=true
+          elif git diff --quiet "$base" HEAD -- infra/; then
+            changed=false
+          else
+            changed=true
+          fi
+          echo "Infra changed: $changed"
+          echo "infra=$changed" >> "$GITHUB_OUTPUT"
+
+      - name: Build Bicep
+        if: steps.changes.outputs.infra == 'true'
+        run: |
+          az bicep install
+          az bicep build --file infra/main.bicep --stdout > /dev/null 2> build.txt || { cat build.txt; exit 1; }
+          cat build.txt
+          # Linter warnings fail the build (rule exceptions belong in infra/bicepconfig.json with a reason).
+          if grep -qE ': (Warning|Error) ' build.txt; then exit 1; fi
