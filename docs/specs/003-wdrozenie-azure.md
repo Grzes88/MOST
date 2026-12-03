@@ -77,10 +77,15 @@ Domena kupiona; DNS ustawiamy dopiero w 003d. Do tego czasu 003a–c sprawdzamy 
 ## Podział na PR-y
 
 ### 003a — Infrastruktura jako kod
-- `infra/main.bicep` + moduły: grupa zasobów `rg-most-prod`, Log Analytics (z limitem), środowisko Container Apps,
-  Container App `most-api` (na razie obraz zastępczy), PostgreSQL Flexible (B1MS, PG 17, 32 GB, auto-grow off,
+- `infra/main.bicep` + moduły, wdrażane na poziomie grupy zasobów: Log Analytics (z limitem), środowisko Container Apps,
+  Container App `ca-most-api` (na razie obraz zastępczy), PostgreSQL Flexible (B1MS, PG 17, 32 GB, auto-grow off,
   retencja kopii 7 dni, `require_secure_transport=on`), baza `most`, Key Vault (RBAC), managed identity API
-  z rolą *Key Vault Secrets User*, konto Storage na kopie logiczne (003d), alert budżetowy.
+  z rolą *Key Vault Secrets User*, konto Storage na kopie logiczne (003d).
+- Poza Bicepem (ręcznie, raz — zob. `docs/deploy.md`): grupa zasobów `rg-most-prod` i alert budżetowy.
+- Bicep jest właścicielem całej konfiguracji Container App i Static Web App **poza obrazem** API: port, zmienne
+  środowiskowe, zasoby i skalowanie zmieniamy w `infra/main.prod.bicepparam`, a nie poleceniami `az` (kolejne
+  uruchomienie `infra.yml` by je cofnęło). Obraz ustawia wdrożenie aplikacji (003c); `infra.yml` przejmuje obraz
+  bieżącej rewizji (zob. `infra/README.md`).
 - Parametry w `infra/main.prod.bicepparam`, **bez sekretów** (hasło admina bazy generowane i od razu zapisywane w Key Vault).
 - Workflow `infra.yml`: `workflow_dispatch`, logowanie OIDC, `az deployment group what-if`, potem `create` po ręcznym zatwierdzeniu (environment `production` z wymaganym recenzentem).
 - `docs/deploy.md`: jednorazowe kroki ręczne (aplikacja w Entra ID, federated credentials, zmienne `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`).

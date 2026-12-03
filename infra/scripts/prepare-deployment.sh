@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Resolves the run-time inputs of infra/main.prod.bicepparam and exports them for the current shell.
 # Source it (". infra/scripts/prepare-deployment.sh") in the same step that runs `az deployment group ...`,
-# so the password never leaves that step. Relies on the caller's "set -eo pipefail" (GitHub Actions bash default).
+# so the password never leaves that step. Relies on the caller's "set -eo pipefail" (infra.yml: "shell: bash").
 # Requires: az (logged in), openssl, RESOURCE_GROUP, CONTAINER_APP_NAME, DEPLOYER_PRINCIPAL_ID.
 #
 # POSTGRES_ADMIN_PASSWORD: read from Key Vault secret "postgres-admin-password" when the vault and secret exist,

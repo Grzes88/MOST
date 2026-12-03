@@ -17,6 +17,12 @@ env:
   CONTAINER_APP_NAME: ca-most-api
   PARAMETERS_FILE: infra/main.prod.bicepparam
 
+# Explicit "shell: bash" runs steps as "bash --noprofile --norc -eo pipefail"; the default is "bash -e" without
+# pipefail, which infra/scripts/prepare-deployment.sh relies on.
+defaults:
+  run:
+    shell: bash
+
 jobs:
   validate:
     name: Validate (what-if)
