@@ -1,15 +1,21 @@
 # infra — infrastruktura Azure (Bicep)
 
-Realizuje sekcje 003a i 003b (konfiguracja aplikacji) z [`docs/specs/003-wdrozenie-azure.md`](../docs/specs/003-wdrozenie-azure.md).
+Realizuje sekcje 003a, 003b (konfiguracja aplikacji) i 003c (wdrożenie aplikacji) z
+[`docs/specs/003-wdrozenie-azure.md`](../docs/specs/003-wdrozenie-azure.md).
 Kroki ręczne (jednorazowe) i uruchomienie: [`docs/deploy.md`](../docs/deploy.md).
 
-Infrastrukturę wdraża **wyłącznie** workflow [`.github/workflows/infra.yml`](../.github/workflows/infra.yml)
-(ręcznie, `workflow_dispatch`), na poziomie grupy zasobów `rg-most-prod`.
+Bicep stosują dwa workflowy, oba na poziomie grupy zasobów `rg-most-prod`, z tymi samymi plikami i skryptem
+`scripts/prepare-deployment.sh`:
 
-> **Nie uruchamiaj `infra.yml` przed 003c.** Od 003b Container App ma port 8080, sondy `/health/*` i referencje
-> do sekretów Key Vault. Obraz zastępczy (`quickstart`, port 80) takich sond nie przejdzie, więc nowa rewizja byłaby
-> niezdrowa. Pierwsze uruchomienie po 003b — razem z pierwszym obrazem aplikacji z 003c, po dodaniu sekretów
-> (`docs/deploy.md`, krok 7).
+- [`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) — **wdrożenie aplikacji** (push do `master`
+  i `workflow_dispatch`): najpierw Bicep, potem migracje i nowy obraz API, na końcu panel
+  (niżej, „Wdrożenie aplikacji”);
+- [`.github/workflows/infra.yml`](../.github/workflows/infra.yml) — **zmiany samej infrastruktury** (ręcznie,
+  `workflow_dispatch`), z what-if przed wdrożeniem; obrazów nie zmienia.
+
+> **Pierwsze wdrożenie po 003b robi `deploy.yml`**, nie `infra.yml`. Od 003b Container App ma port 8080, sondy
+> `/health/*` i referencje do sekretów Key Vault; obraz zastępczy (`quickstart`, port 80) takich sond nie przejdzie.
+> `deploy.yml` stosuje tę konfigurację razem z pierwszym prawdziwym obrazem (`docs/deploy.md`, krok 8).
 
 ## Zasada: wszystko poza obrazem jest w Bicepie
 
@@ -17,8 +23,8 @@ Bicep jest właścicielem całej konfiguracji Container App, joba migracji i Sta
 port, zmienne środowiskowe, **sekrety** (referencje Key Vault), **sondy**, zasoby, skalowanie, a w przyszłości
 **domeny i certyfikaty** (003d). Zmieniamy je w `main.bicep` / `main.prod.bicepparam`, nigdy przez
 `az containerapp update --set-env-vars` / `az containerapp secret set` ani w portalu — kolejne uruchomienie
-`infra.yml` by je cofnęło. Obrazy ustawia wdrożenie aplikacji (003c), a `infra.yml` przejmuje obrazy bieżące
-(niżej).
+uruchomienie Bicepa (`infra.yml` albo `deploy.yml`) by je cofnęło. Obrazy ustawia wdrożenie aplikacji (003c),
+a `infra.yml` przejmuje obrazy bieżące (niżej).
 
 ## Pliki
 
@@ -35,6 +41,9 @@ port, zmienne środowiskowe, **sekrety** (referencje Key Vault), **sondy**, zaso
 | `modules/backup-storage.bicep` | Konto Storage na kopie logiczne, kontener `pg-backups`, lifecycle 84 dni |
 | `modules/static-web-app.bicep` | Static Web App `swa-most-panel` (Free, `eastus2`) |
 | `scripts/prepare-deployment.sh` | Ustala hasło administratora bazy oraz bieżące obrazy API i joba migracji przed what-if/deploy |
+| `scripts/run-migrations.sh` | Uruchamia job migracji, czeka na wynik, pobiera jego log z Log Analytics (`deploy.yml`) |
+| `scripts/deploy-api-image.sh` | Zmienia obraz API, czeka na rewizję, test dymny `/health/ready`, w razie porażki powrót do poprzedniego obrazu (`deploy.yml`) |
+| `scripts/redact-azure-ids.sh` | Filtr: id subskrypcji i tenanta → `<subscription>` / `<tenant>` przed zapisem do podsumowania joba |
 
 ## Zasoby i nazwy
 
@@ -48,7 +57,7 @@ port, zmienne środowiskowe, **sekrety** (referencje Key Vault), **sondy**, zaso
 | PostgreSQL Flexible Server | `psql-most-<sufiks>` | Login `mostadmin`, PITR 7 dni, bez HA i geo-redundancji, auto-grow wyłączony |
 | Key Vault | `kv-most-<sufiks>` | 21 znaków (limit 24) |
 | Konto Storage | `stmost<sufiks>` | 19 znaków (limit 24, tylko małe litery i cyfry), bez kluczy współdzielonych |
-| Static Web App | `swa-most-panel` | Region `eastus2` (`westeurope` odrzuca nowe subskrypcje: `RequestDisallowedByAzure`); bez wdrażania kodu (003c) |
+| Static Web App | `swa-most-panel` | Region `eastus2` (`westeurope` odrzuca nowe subskrypcje: `RequestDisallowedByAzure`); kod panelu wdraża `deploy.yml` |
 
 `<sufiks>` = `uniqueString(resourceGroup().id)` — 13 znaków, stały dla tej grupy zasobów.
 
@@ -112,7 +121,7 @@ Obraz z `src/Most.Api/Dockerfile.migrations`: samodzielny bundle EF Core (`efbun
 nie-root. Connection string dostaje z Key Vault (`ConnectionStrings--Default` → `Postgres__ConnectionString`)
 i nie wypisuje go w logach. API w produkcji **nie** migruje bazy przy starcie (`Database:MigrateOnStartup: false`).
 
-Uruchomienie ręczne (od 003c robi to workflow wdrożenia przed nową rewizją API):
+Uruchomienie ręczne (przy każdym wdrożeniu robi to `deploy.yml` przed zmianą obrazu API):
 
 ```powershell
 az containerapp job start --name caj-most-migrate --resource-group rg-most-prod
@@ -125,7 +134,78 @@ Obrazy `ghcr.io/grzes88/most-api` i `ghcr.io/grzes88/most-migrate` (od 003c) są
 publiczne, a w obrazach nie ma sekretów ani `appsettings.Development.json` (`.dockerignore`). Dlatego Container App
 i job **nie mają skonfigurowanego rejestru** (`registries`) ani poświadczeń do niego.
 
-## Jak to działa w workflow
+Budowane i wypychane przez `deploy.yml` (job **Images**) z tagiem **pełnego sha commita** — wdrażamy zawsze po sha,
+nigdy `latest`. Etykiety OCI: `org.opencontainers.image.source` (repozytorium — GHCR łączy z nim pakiet),
+`revision` (sha), `version` (`git describe --tags --always`). Pakiety po pierwszym pushu są prywatne: widoczność
+**Public** ustawia się raz ręcznie (`docs/deploy.md`, krok 8.3). CI buduje oba obrazy bez push (job
+„Docker images”, tylko przy zmianach w `src/`, `Directory.*.props`, `global.json`, `dotnet-tools.json`,
+`.dockerignore`); cache warstw (`type=gha`) jest wspólny.
+
+## Wdrożenie aplikacji (`deploy.yml`)
+
+Wyzwalacze: push do `master` (scalenie wydania) i `workflow_dispatch` (np. z `develop` przed pierwszym wydaniem).
+`concurrency: deploy-production` (ta sama grupa co `infra.yml`): jedna zmiana `rg-most-prod` naraz, trwające
+wdrożenie nigdy nie jest anulowane.
+
+| Job | Environment | Co |
+|---|---|---|
+| **Test** | — | `ci.yml` wywołany jako workflow wielokrotnego użytku (`workflow_call`) — te same checki co w PR |
+| **Images** | — | Build i push `most-api:<sha>` i `most-migrate:<sha>` do GHCR (`packages: write` tylko tu) |
+| **Deploy API** | `production` (zatwierdzenie) | Kroki 1–5 niżej |
+| **Deploy panel** | `production` (zatwierdzenie) | Krok 6 niżej, tylko po udanym **Deploy API** |
+
+**Deploy API**:
+
+1. Maskowanie id subskrypcji i tenanta, logowanie OIDC.
+2. **Bicep**: `prepare-deployment.sh` (hasło z Key Vault, bieżące obrazy), potem `MIGRATIONS_IMAGE` nadpisany nowym
+   obrazem migracji (`<sha>`), `CONTAINER_IMAGE` zostaje bieżący → `az deployment group create`. Dzięki temu
+   konfiguracja Container App (port, sondy, sekrety) zawsze odpowiada wdrażanemu kodowi.
+3. **Migracje**: `scripts/run-migrations.sh` — `az containerapp job start`, odpytywanie statusu wykonania
+   (limit 25 min = dwie próby po 600 s + start), log wykonania z Log Analytics do podsumowania. Porażka kończy
+   wdrożenie; **API pozostaje nietknięte**.
+4. **Obraz API**: `scripts/deploy-api-image.sh` — zapamiętuje bieżący obraz, `az containerapp update --image
+   ghcr.io/grzes88/most-api:<sha>`, czeka, aż nowa rewizja będzie `latestReadyRevisionName` (do 5 min; tryb
+   `Single` trzyma ruch na starej rewizji, dopóki nowa nie jest gotowa).
+5. **Test dymny**: `GET https://<fqdn>/health/ready` = 200, ponawiany do 3 min (zimny start przy `minReplicas: 0`).
+   Porażka (rewizja niegotowa albo test dymny) → **powrót do zapamiętanego obrazu** i job kończy się błędem.
+
+**Deploy panel** (krok 6): `npm ci` + `npm run build` z `VITE_API_BASE_URL` = zmienna `API_BASE_URL`
+environmentu `production`; token wdrożeniowy Static Web App **pobierany w locie**
+(`az staticwebapp secrets list … --query properties.apiKey`), maskowany, nigdzie nie zapisywany (ani w sekretach
+GitHuba, ani w Key Vault); upload gotowego `dist/` akcją `Azure/static-web-apps-deploy` (bez budowania Oryx);
+test dymny: `/` i `/sign-in` (fallback SPA) na domyślnym hoście = 200.
+
+**Wycofanie.** Migracje nie są cofane automatycznie — dlatego muszą być zgodne wstecz z poprzednią wersją API
+(dodawanie kolumn/tabel; usuwanie dopiero w kolejnym wydaniu). Przy nieudanym teście dymnym wraca poprzedni obraz
+API, a schemat bazy zostaje nowy. Ręczny powrót do starszej wersji: `az containerapp update --name ca-most-api
+--resource-group rg-most-prod --image ghcr.io/grzes88/most-api:<starszy sha>` (konfiguracja z Bicepa się nie
+zmienia; przy niezgodności konfiguracji — nowy przebieg `deploy.yml` ze starszego commita).
+
+**Pierwsze wdrożenie po 003b.** Krok 2 stosuje konfigurację z 003b (port 8080, sondy, sekrety) jeszcze z obrazem
+zastępczym `quickstart` (port 80), więc przez kilka minut Container App ma niezdrową rewizję. Krok 4 to naprawia.
+Jeśli wdrożenie zatrzyma się wcześniej (np. migracje, prywatne pakiety GHCR), API zostaje niezdrowe do czasu
+kolejnego udanego przebiegu — przed pierwszym wdrożeniem i tak nie działało.
+
+**Relacja do `infra.yml`.** `deploy.yml` stosuje Bicep przy każdym wdrożeniu, więc zmiany infrastruktury scalone
+razem z kodem wchodzą z wydaniem. `infra.yml` służy do zmian samej infrastruktury między wydaniami (z what-if
+przed wdrożeniem) i nie zmienia obrazów. `deploy.yml` nie ma kroku what-if — większe zmiany infrastruktury
+najpierw przez `infra.yml`.
+
+**Publiczne logi.** Repozytorium jest publiczne, więc logi i podsumowania Actions też. Joby z logowaniem do Azure
+(w obu workflowach) zaczynają od `::add-mask::` dla id subskrypcji i tenanta, a wszystko, co trafia do
+`$GITHUB_STEP_SUMMARY`, przechodzi przez `scripts/redact-azure-ids.sh` (maskowanie nie obejmuje podsumowań).
+
+### Panel: `web/admin/public/staticwebapp.config.json`
+
+- `navigationFallback` → `/index.html` (trasy Vue Routera), z wyjątkiem `/assets/*` i plików statycznych.
+- Nagłówki: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
+  `X-Frame-Options: DENY` oraz CSP (`default-src 'self'`, bez `unsafe-inline`/`unsafe-eval`,
+  `frame-ancestors 'none'`).
+- `connect-src 'self' __API_ORIGIN__`: placeholder zamieniany w `deploy.yml` na origin z `API_BASE_URL` — tej samej
+  zmiennej, z której budowany jest panel, więc CSP nie rozjedzie się z adresem API (także po zmianie adresu w 003d:
+  zmiana zmiennej + nowe wdrożenie). Lokalnie plik nie ma znaczenia (serwer Vite go nie używa).
+
+## Jak działa `infra.yml`
 
 1. **validate** — `az bicep build` + `az bicep lint`, potem `az deployment group what-if`; wynik trafia
    do podsumowania joba.
@@ -164,7 +244,7 @@ job `deploy` generuje własne i to ono trafia do Key Vault.
 
 ### Obrazy API i joba nie są nadpisywane
 
-Obrazy ustawia od 003c wdrożenie aplikacji (`az containerapp update --image …`, `az containerapp job update --image …`).
+Obrazy ustawia wdrożenie aplikacji (`deploy.yml`: obraz joba przez Bicep, obraz API przez `az containerapp update --image …`).
 Żeby ponowne uruchomienie `infra.yml` nie cofnęło ich do obrazów zastępczych, skrypt odczytuje obraz bieżącej
 rewizji API i joba (`properties.template.containers[0].image` przez `az resource show`) i przekazuje je jako
 `containerImage` i `migrationsImage`. Gdy zasób jeszcze nie istnieje, używane są domyślne
