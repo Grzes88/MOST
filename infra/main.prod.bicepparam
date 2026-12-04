@@ -12,20 +12,31 @@ param postgresAdminPassword = readEnvironmentVariable('POSTGRES_ADMIN_PASSWORD')
 // Falls back to the placeholder image on the first run.
 param containerImage = readEnvironmentVariable('CONTAINER_IMAGE', 'mcr.microsoft.com/k8se/quickstart:latest')
 
-// Image of the migrations job, kept the same way (infra/scripts/prepare-deployment.sh).
+// Images of the migrations and backup jobs, kept the same way (infra/scripts/prepare-deployment.sh).
 param migrationsImage = readEnvironmentVariable('MIGRATIONS_IMAGE', 'mcr.microsoft.com/k8se/quickstart-jobs:latest')
+param backupImage = readEnvironmentVariable('BACKUP_IMAGE', 'mcr.microsoft.com/k8se/quickstart-jobs:latest')
 
 // ASPNETCORE_HTTP_PORTS of the API image (src/Most.Api/Dockerfile).
 param containerTargetPort = 8080
 param containerEnvironmentVariables = []
 
-// The Static Web App default host is added in main.bicep (until the domain is set up in 003d).
+// Custom domains (003d). DNS records must exist before a deployment with them (docs/deploy.md, step 11);
+// an empty value deploys without the domain.
+param apiCustomDomain = 'api.goodpages.eu'
+param panelCustomDomain = 'panel.goodpages.eu'
+
+// Issued managed certificates of the Container Apps environment (JSON from prepare-deployment.sh), so later
+// deployments bind the existing certificate of apiCustomDomain directly.
+param existingManagedCertificates = json(readEnvironmentVariable('EXISTING_MANAGED_CERTIFICATES', '[]'))
+
+// Only the panel domain: the refresh cookie (SameSite=Strict) does not work on the Static Web App default host.
 param panelOrigins = [
   'https://panel.goodpages.eu'
 ]
 
-// Until the first operator has signed in (then: false, and delete the Bootstrap--Operator--* secrets).
-param bootstrapOperatorEnabled = true
+// The first operator exists (003c), so the Bootstrap--Operator--* secrets are no longer referenced
+// (delete them from Key Vault after this deployment: docs/deploy.md, step 13).
+param bootstrapOperatorEnabled = false
 
 param logAnalyticsDailyQuotaGb = '0.1'
 param logAnalyticsRetentionInDays = 30
@@ -37,5 +48,7 @@ param postgresBackupRetentionDays = 7
 
 param backupContainerName = 'pg-backups'
 param backupRetentionDays = 84
+// Monday 02:00 UTC = night from Sunday to Monday in Poland (03:00 CET / 04:00 CEST).
+param backupCronExpression = '0 2 * * 1'
 
 param staticWebAppLocation = 'eastus2'
