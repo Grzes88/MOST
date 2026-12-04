@@ -21,11 +21,11 @@ Poza zakresem: szablon Blog (005), Hangfire, wiele instancji API, środowisko st
 | Baza | **PostgreSQL Flexible Server 17**, Burstable **B1MS**, 32 GB, auto-grow **wyłączony** | Nowe konto ma 12 miesięcy darmowego B1MS (750 h, 32 GB danych + 32 GB kopii). Licznik darmowy liczy *przydzielone* GB, więc nie można przekroczyć 32 GB. |
 | Sieć bazy | Dostęp publiczny + reguła „Allow Azure services”, wymuszone TLS, bez VNet | VNet podnosi koszt i złożoność; przy jednym kliencie ryzyko jest akceptowalne. Do ponownej oceny przy sieci partnerów. |
 | Panel (Vue) | **Azure Static Web Apps**, plan Free | Statyczny build, własna domena i certyfikat w cenie planu. *(Do potwierdzenia limitów planu Free w 003d).* |
-| Rejestr obrazów | **GHCR** (`ghcr.io/grzes88/most-api`), prywatny | Bez kosztu; ACR jest darmowy tylko 12 mies. na nowym koncie. |
+| Rejestr obrazów | **GHCR** (`ghcr.io/grzes88/most-api`, `ghcr.io/grzes88/most-migrate`), **publiczny** | Bez kosztu; ACR jest darmowy tylko 12 mies. na nowym koncie. Repo jest publiczne, a w obrazach nie ma sekretów, więc Container Apps nie potrzebuje poświadczeń do rejestru. |
 | Sekrety | **Key Vault** + managed identity aplikacji; sekrety Container Apps jako referencje do Key Vault | Nic w repo ani w zmiennych GitHuba poza identyfikatorami. |
 | CI → Azure | **OIDC** (federated credential na `master` i środowisko `production`), bez haseł service principal | Brak długożyjących sekretów w GitHubie. |
 | Infrastruktura | **Bicep** w `infra/`, uruchamiany ręcznie (`workflow_dispatch`) z `what-if` | Odtwarzalność; zmiany infra rzadkie i świadome. |
-| Region | **Poland Central** (zapas: West Europe) | Dane klientów w PL, najmniejsze opóźnienia. `Standard_B1ms` potwierdzony w `polandcentral` (02.12.2026). Static Web Apps ma ograniczoną listę regionów (zasób jest globalny, region to tylko metadane) — dla SWA `westeurope`. |
+| Region | **Poland Central** (zapas: West Europe) | Dane klientów w PL, najmniejsze opóźnienia. `Standard_B1ms` potwierdzony w `polandcentral` (02.12.2026). Static Web Apps ma ograniczoną listę regionów (zasób jest globalny, region to tylko metadane) — dla SWA `eastus2` (`westeurope` odrzuca nowe subskrypcje: `RequestDisallowedByAzure`). |
 | Logi | Serilog → stdout → Log Analytics z **dziennym limitem** (np. 0,1 GB) | Log Analytics płaci się za GB, limit chroni przed niespodzianką. |
 
 ### Subskrypcja (rozstrzygnięte 02.12.2026)
@@ -91,24 +91,28 @@ Domena kupiona; DNS ustawiamy dopiero w 003d. Do tego czasu 003a–c sprawdzamy 
 - `docs/deploy.md`: jednorazowe kroki ręczne (aplikacja w Entra ID, federated credentials, zmienne `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`).
 
 ### 003b — Aplikacja gotowa do chmury
-- `Dockerfile` wieloetapowy dla API (SDK z `global.json` → runtime `aspnet:10.0`, użytkownik nie-root, port 8080), `.dockerignore`.
+- `src/Most.Api/Dockerfile` wieloetapowy dla API (SDK z `global.json` → runtime `aspnet:10.0`, użytkownik nie-root, port 8080), `.dockerignore`.
 - **ForwardedHeaders**: `X-Forwarded-For` i `X-Forwarded-Proto` z ingressu Container Apps, `ForwardLimit = 1`,
-  wyczyszczone `KnownNetworks/KnownProxies` tylko gdy włączone konfiguracją (`ForwardedHeaders:Enabled`), wpięte
-  **przed** rate limiterem i uwierzytelnianiem. Test: limit sign-in liczony po IP z nagłówka, a nie po IP proxy.
-- **Migracje przez bundle**: usunąć migrację przy starcie w środowisku `Production` (lokalnie może zostać za flagą);
-  `dotnet ef migrations bundle --self-contained -r linux-x64` w CI; uruchamiane jako **Container Apps Job** `most-migrate`
-  z connection stringiem z Key Vault.
+  wyczyszczone `KnownIPNetworks/KnownProxies` tylko gdy włączone konfiguracją (`ForwardedHeaders:Enabled`), wpięte
+  **na początku potoku** (przed logowaniem, rate limiterem i uwierzytelnianiem). Test: limit sign-in liczony po IP z nagłówka, a nie po IP proxy.
+- **Migracje przez bundle**: w `Production` bez migracji przy starcie (`Database:MigrateOnStartup: false`; lokalnie zostaje za flagą);
+  obraz `src/Most.Api/Dockerfile.migrations` z `dotnet ef migrations bundle --self-contained -r linux-x64` (budowany w CI w 003c,
+  `ghcr.io/grzes88/most-migrate`), uruchamiany jako **Container Apps Job** `caj-most-migrate` zdefiniowany w Bicepie
+  (wyzwalanie ręczne, ta sama tożsamość co API) z connection stringiem z Key Vault.
 - Health checki: `/health/live` (bez zależności) i `/health/ready` (baza), anonimowe, wyłączone z polityki „wymagaj zalogowania”; sondy w Container App.
-- Konfiguracja produkcyjna: `appsettings.Production.json` bez sekretów; sekrety (`Jwt:SigningKey`, `ConnectionStrings:Default`,
-  `MediatR:LicenseKey`, `Bootstrap:Operator:*`) jako zmienne środowiskowe z referencji Key Vault.
-- CORS: tylko `https://panel.goodpages.eu`, `AllowCredentials`, z konfiguracji.
-- HSTS i `UseHttpsRedirection` tylko poza Development (TLS kończy się na ingressie, więc działa dzięki `X-Forwarded-Proto`).
+- Konfiguracja produkcyjna: `appsettings.Production.json` bez sekretów; sekrety jako zmienne środowiskowe z referencji Key Vault
+  (mapowanie nazw: `infra/README.md`): `Jwt:SigningKey`, `MediatR:LicenseKey`, `Bootstrap:Operator:*` oraz connection string —
+  sekret Key Vault `ConnectionStrings--Default` trafia do aplikacji jako **`Postgres:ConnectionString`** (tej nazwy używa kod).
+- CORS: `https://panel.goodpages.eu` (oraz domyślny host Static Web App do czasu domeny), `AllowCredentials`, z konfiguracji (`Cors:AllowedOrigins`).
+- HSTS i `UseHttpsRedirection` tylko poza Development (TLS kończy się na ingressie, więc działa dzięki `X-Forwarded-Proto`); `/health/*` bez przekierowania (sondy idą po HTTP).
+- Panel: adres API z `VITE_API_BASE_URL` (puste = ścieżki względne i proxy Vite), wszystkie wywołania z `credentials: 'include'`
+  (panel i API to różne originy tego samego site, `same-origin` nie wysłałoby ciasteczka).
 
 ### 003c — CI/CD z `master`
 - Workflow `deploy.yml` na push do `master` (czyli po scaleniu `release/*`) + `workflow_dispatch`:
   1. build i testy (to samo co checki PR),
-  2. obraz `ghcr.io/grzes88/most-api:<sha>` + tag wersji z gita, bundle migracji jako artefakt/obraz,
-  3. OIDC do Azure → uruchomienie joba `most-migrate` i czekanie na wynik (porażka zatrzymuje wdrożenie),
+  2. obraz `ghcr.io/grzes88/most-api:<sha>` + tag wersji z gita, obraz migracji `ghcr.io/grzes88/most-migrate:<sha>`,
+  3. OIDC do Azure → uruchomienie joba `caj-most-migrate` (z nowym obrazem migracji) i czekanie na wynik (porażka zatrzymuje wdrożenie),
   4. `az containerapp update --image …:<sha>` (nowa rewizja),
   5. test dymny: `GET /health/ready` = 200, w przeciwnym razie powrót do poprzedniej rewizji.
 - Panel: build Vite z `VITE_API_BASE_URL=https://api.goodpages.eu` i wdrożenie do Static Web Apps (token wdrożeniowy w Key Vault → secret środowiska `production`; jedyny wyjątek od reguły OIDC, jeśli SWA nie przyjmie OIDC).

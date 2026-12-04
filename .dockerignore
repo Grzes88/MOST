@@ -1,0 +1,28 @@
+# Build context of src/Most.Api/Dockerfile and src/Most.Api/Dockerfile.migrations (repository root).
+# Only global.json, Directory.*.props, dotnet-tools.json and src/ are needed.
+
+**/bin/
+**/obj/
+**/node_modules/
+**/TestResults/
+.git/
+.github/
+.vs/
+.vscode/
+.idea/
+tests/
+web/
+infra/
+docs/
+TestResults/
+
+# Never in an image: local settings and secrets.
+**/appsettings.Development.json
+**/appsettings.*.local.json
+**/secrets.json
+**/*.user
+**/.env
+**/.env.*
+**/*.pfx
+**/*.pem
+**/*.key

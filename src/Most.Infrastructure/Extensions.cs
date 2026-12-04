@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,8 +13,10 @@ using Most.Infrastructure.Auth;
 using Most.Infrastructure.Context;
 using Most.Infrastructure.DAL;
 using Most.Infrastructure.Exceptions;
+using Most.Infrastructure.Hosting;
 using Most.Infrastructure.Localization;
 using Serilog;
+using Serilog.Events;
 
 namespace Most.Infrastructure;
 
@@ -56,6 +59,7 @@ public static class Extensions
         services.AddExecutionContext();
         services.AddSignInRateLimiting(configuration);
         services.AddSingleton<ErrorResponseWriter>();
+        services.AddHosting(configuration);
 
         // Enums as text in every JSON response and request (e.g. "Owner", not 1), for controllers and direct writes.
         services.ConfigureHttpJsonOptions(json => json.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -84,9 +88,12 @@ public static class Extensions
 
     public static WebApplication UseInfrastructure(this WebApplication app)
     {
-        // First, so every later failure becomes the standard error response (it resolves the language itself).
+        // Before anything that reads the client address or scheme (logs, HTTPS redirect, rate limiter).
+        app.UseForwardedHeadersIfEnabled();
+        // Next, so every later failure becomes the standard error response (it resolves the language itself).
         app.UseMiddleware<ExceptionMiddleware>();
-        app.UseSerilogRequestLogging();
+        app.UseSerilogRequestLogging(logging => logging.GetLevel = RequestLogLevel);
+        app.UseHttps();
 
         if (app.Environment.IsDevelopment())
         {
@@ -96,6 +103,7 @@ public static class Extensions
 
         // Explicit, so route values ({workspaceId}) are known to the middleware below.
         app.UseRouting();
+        app.UseCorsIfConfigured();
 
         app.UseAuthentication();
         app.UseMiddleware<ExecutionContextMiddleware>();
@@ -106,6 +114,16 @@ public static class Extensions
         app.UseRateLimiter();
         app.UseAuthorization();
 
+        app.MapHealthEndpoints();
+
         return app;
     }
+
+    // Probes call the health endpoints every few seconds; logging each would use up the daily log quota.
+    private static LogEventLevel RequestLogLevel(HttpContext context, double elapsedMs, Exception? exception)
+        => exception is not null || context.Response.StatusCode >= StatusCodes.Status500InternalServerError
+            ? LogEventLevel.Error
+            : context.Request.Path.StartsWithSegments("/health")
+                ? LogEventLevel.Debug
+                : LogEventLevel.Information;
 }

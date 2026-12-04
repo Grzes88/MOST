@@ -1,3 +1,4 @@
+import { apiUrl } from './baseUrl'
 import { toApiError } from './errors'
 
 /** Response of sign-in and refresh. The refresh token is only in the HttpOnly cookie, never here. */
@@ -11,6 +12,8 @@ export type SessionEvent = 'signed-in' | 'signed-out' | 'expired'
 /** The browser APIs the session uses; injected so tests can replace them. */
 export interface SessionDeps {
   fetch: typeof fetch
+  /** API address without a trailing slash; empty or unset: relative paths (same origin). */
+  baseUrl?: string | undefined
   /** `navigator.locks`; without it (old browsers) refreshes are only coordinated within this tab. */
   locks?: { request<T>(name: string, callback: () => Promise<T>): Promise<T> } | undefined
   /** A BroadcastChannel to tell other tabs about sign-out. */
@@ -67,11 +70,10 @@ export class SessionManager {
   }
 
   async signIn(email: string, password: string): Promise<void> {
-    const response = await this.deps.fetch('/api/account/sign-in', {
+    const response = await this.call('/api/account/sign-in', {
       method: 'POST',
       headers: this.headers({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ email, password }),
-      credentials: 'same-origin',
     })
     if (!response.ok) {
       throw await toApiError(response)
@@ -98,10 +100,9 @@ export class SessionManager {
   async signOut(): Promise<void> {
     if (this.token) {
       try {
-        await this.deps.fetch('/api/account/sign-out', {
+        await this.call('/api/account/sign-out', {
           method: 'POST',
           headers: this.headers({ Authorization: `Bearer ${this.token}` }),
-          credentials: 'same-origin',
         })
       } catch {
         // Signing out locally still matters when the API is unreachable.
@@ -144,10 +145,9 @@ export class SessionManager {
   private async refreshNow(): Promise<boolean> {
     let response: Response
     try {
-      response = await this.deps.fetch('/api/account/refresh', {
+      response = await this.call('/api/account/refresh', {
         method: 'POST',
         headers: this.headers(),
-        credentials: 'same-origin',
       })
     } catch (error) {
       this.retryLater()
@@ -181,10 +181,21 @@ export class SessionManager {
     if (init.body !== undefined) {
       extra['Content-Type'] = 'application/json'
     }
-    return this.deps.fetch(path, {
+    return this.call(path, {
       ...init,
       headers: this.headers({ ...extra, ...(init.headers as Record<string, string> | undefined) }),
-      credentials: 'same-origin',
+    })
+  }
+
+  /**
+   * Every API call: the base address in front of the path, and the refresh cookie included. In the cloud the panel
+   * and the API are different origins of one site, so `same-origin` would not send it; `include` also covers
+   * the same origin (local development behind the Vite proxy).
+   */
+  private call(path: string, init: RequestInit): Promise<Response> {
+    return this.deps.fetch(apiUrl(this.deps.baseUrl ?? '', path), {
+      ...init,
+      credentials: 'include',
     })
   }
 

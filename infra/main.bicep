@@ -9,7 +9,7 @@ targetScope = 'resourceGroup'
 param location string = resourceGroup().location
 
 @description('Region of the Static Web App (limited list of supported regions; the resource is global).')
-param staticWebAppLocation string = 'westeurope'
+param staticWebAppLocation string = 'eastus2'
 
 @description('Tags applied to every resource.')
 param tags object = {
@@ -43,11 +43,24 @@ param logAnalyticsRetentionInDays int = 30
 @description('API container image. The workflow passes the image of the current revision, so app deployments are not reverted.')
 param containerImage string = 'mcr.microsoft.com/k8se/quickstart:latest'
 
-@description('Port the API container listens on.')
-param containerTargetPort int = 80
+@description('Port the API container listens on (ASPNETCORE_HTTP_PORTS in src/Most.Api/Dockerfile).')
+param containerTargetPort int = 8080
 
-@description('Plain environment variables of the API container: [{ name: string, value: string }].')
+@description('Additional plain environment variables of the API container: [{ name: string, value: string }].')
 param containerEnvironmentVariables array = []
+
+@description('Browser origins of the admin panel allowed by CORS. The Static Web App default host is added automatically.')
+param panelOrigins array = [
+  'https://panel.goodpages.eu'
+]
+
+@description('Pass the Bootstrap--Operator--* Key Vault secrets to the API. Set to false once the first operator has signed in, then delete the secrets (a reference to a missing secret fails the revision).')
+param bootstrapOperatorEnabled bool = false
+
+// ---------- Migrations (Container Apps Job) ----------
+
+@description('Migrations bundle image. The workflow passes the image of the current job, so app deployments are not reverted.')
+param migrationsImage string = 'mcr.microsoft.com/k8se/quickstart-jobs:latest'
 
 @description('Minimum number of API replicas.')
 param containerMinReplicas int = 0
@@ -98,11 +111,55 @@ var names = {
   containerAppsEnvironment: 'cae-most-prod'
   apiIdentity: 'id-most-api'
   containerApp: 'ca-most-api'
+  migrationsJob: 'caj-most-migrate'
   postgresServer: 'psql-most-${suffix}' // 23 characters
   keyVault: 'kv-most-${suffix}' // 21 characters (max 24)
   storageAccount: 'stmost${suffix}' // 19 characters (max 24, lowercase letters and digits only)
   staticWebApp: 'swa-most-panel'
 }
+
+// ---------- API configuration ----------
+
+// Key Vault secret URL without a version: Container Apps uses the latest version.
+var secretUrl = '${keyVault.outputs.uri}secrets/'
+
+// Container App secret names allow only lowercase letters, digits and "-"; Key Vault names use "--" for ":".
+var apiSecrets = concat(
+  [
+    { name: 'postgres-connection-string', vaultSecret: 'ConnectionStrings--Default', env: 'Postgres__ConnectionString' }
+    { name: 'jwt-signing-key', vaultSecret: 'Jwt--SigningKey', env: 'Jwt__SigningKey' }
+    { name: 'mediatr-license-key', vaultSecret: 'MediatR--LicenseKey', env: 'MediatR__LicenseKey' }
+  ],
+  bootstrapOperatorEnabled
+    ? [
+        { name: 'bootstrap-operator-email', vaultSecret: 'Bootstrap--Operator--Email', env: 'Bootstrap__Operator__Email' }
+        {
+          name: 'bootstrap-operator-display-name'
+          vaultSecret: 'Bootstrap--Operator--DisplayName'
+          env: 'Bootstrap__Operator__DisplayName'
+        }
+        {
+          name: 'bootstrap-operator-password'
+          vaultSecret: 'Bootstrap--Operator--Password'
+          env: 'Bootstrap__Operator__Password'
+        }
+      ]
+    : []
+)
+
+// The panel on its own domain and, until DNS is set up (003d), on the Static Web App default host.
+var corsOrigins = concat(panelOrigins, ['https://${staticWebApp.outputs.defaultHostname}'])
+
+var apiEnvironmentVariables = concat(
+  [
+    { name: 'ASPNETCORE_ENVIRONMENT', value: 'Production' }
+    // Container Apps ingress sets X-Forwarded-For / X-Forwarded-Proto (rate limits per client IP, HTTPS detection).
+    { name: 'ForwardedHeaders__Enabled', value: 'true' }
+  ],
+  map(range(0, length(corsOrigins)), i => { name: 'Cors__AllowedOrigins__${i}', value: corsOrigins[i] }),
+  map(apiSecrets, secret => { name: secret.env, secretRef: secret.name }),
+  containerEnvironmentVariables
+)
 
 // ---------- Resources ----------
 
@@ -182,11 +239,25 @@ module containerApp 'modules/container-app.bicep' = {
     identityId: apiIdentity.outputs.id
     image: containerImage
     targetPort: containerTargetPort
-    environmentVariables: containerEnvironmentVariables
+    environmentVariables: apiEnvironmentVariables
+    keyVaultSecrets: map(apiSecrets, secret => { name: secret.name, keyVaultUrl: '${secretUrl}${secret.vaultSecret}' })
     minReplicas: containerMinReplicas
     maxReplicas: containerMaxReplicas
     cpu: containerCpu
     memory: containerMemory
+  }
+}
+
+module migrationsJob 'modules/migrations-job.bicep' = {
+  name: 'migrations-job'
+  params: {
+    location: location
+    tags: tags
+    name: names.migrationsJob
+    environmentId: monitoring.outputs.containerAppsEnvironmentId
+    identityId: apiIdentity.outputs.id
+    image: migrationsImage
+    connectionStringSecretUrl: '${secretUrl}ConnectionStrings--Default'
   }
 }
 
@@ -202,6 +273,7 @@ module staticWebApp 'modules/static-web-app.bicep' = {
 // ---------- Outputs ----------
 
 output containerAppFqdn string = containerApp.outputs.fqdn
+output migrationsJobName string = migrationsJob.outputs.name
 output keyVaultName string = keyVault.outputs.name
 output keyVaultUri string = keyVault.outputs.uri
 output postgresServerFqdn string = postgres.outputs.fqdn

@@ -23,22 +23,33 @@ Budżet kosztów (5 USD/mies., alerty 50% / 100% / prognoza 100%) jest już usta
 
 ## 1. Logowanie i rejestracja dostawców zasobów
 
+Pracuj w katalogu domowym: PowerShell uruchomiony jako administrator startuje w `C:\Windows\System32`, gdzie
+zwykły użytkownik nie ma prawa zapisu (krok 3 zapisuje plik tymczasowy).
+
 ```powershell
-$tenantId = Read-Host 'Tenant id'
-$subscriptionId = Read-Host 'Subscription id'
-az login --tenant $tenantId
-az account set --subscription $subscriptionId
+Set-Location $HOME
+az login
+az account show --query '{name:name, subscription:id, tenant:tenantId}' --output table
 ```
 
-Service principal GitHuba ma role tylko na grupie zasobów, więc nie może sam rejestrować dostawców — robimy to raz:
+Jeśli aktywna jest inna subskrypcja niż „Azure subscription 1”: `az account set --subscription '<nazwa>'`.
+Identyfikatory bierzemy z bieżącego logowania (nie przepisujemy ich ręcznie):
+
+```powershell
+$tenantId = az account show --query tenantId --output tsv
+$subscriptionId = az account show --query id --output tsv
+```
+
+Service principal GitHuba ma role tylko na grupie zasobów, więc nie może sam rejestrować dostawców — robimy to raz.
+Bez `--wait` (rejestracja trwa kilka minut na dostawcę, a `--wait` blokuje terminal po kolei na każdym):
 
 ```powershell
 'Microsoft.App', 'Microsoft.OperationalInsights', 'Microsoft.DBforPostgreSQL', 'Microsoft.KeyVault',
 'Microsoft.Storage', 'Microsoft.Web', 'Microsoft.ManagedIdentity' |
-    ForEach-Object { az provider register --namespace $_ --wait }
+    ForEach-Object { az provider register --namespace $_ }
 ```
 
-Sprawdzenie (wszystkie mają mieć `Registered`):
+Sprawdzenie — powtarzaj, aż wszystkie mają `Registered` (zwykle kilka minut):
 
 ```powershell
 az provider list --query "[?contains(['Microsoft.App','Microsoft.OperationalInsights','Microsoft.DBforPostgreSQL','Microsoft.KeyVault','Microsoft.Storage','Microsoft.Web','Microsoft.ManagedIdentity'], namespace)].{ns:namespace, state:registrationState}" --output table
@@ -57,20 +68,46 @@ Aplikacja bez hasła ani certyfikatu — GitHub loguje się tokenem OIDC, które
 ```powershell
 $appId = az ad app create --display-name 'github-most-infra' --query appId --output tsv
 $spId = az ad sp create --id $appId --query id --output tsv
-
-@'
-{
-  "name": "github-environment-production",
-  "issuer": "https://token.actions.githubusercontent.com",
-  "subject": "repo:Grzes88/MOST:environment:production",
-  "description": "GitHub Actions jobs in the production environment of Grzes88/MOST",
-  "audiences": ["api://AzureADTokenExchange"]
-}
-'@ | Out-File -Encoding ascii federated-credential.json
-
-az ad app federated-credential create --id $appId --parameters federated-credential.json
-Remove-Item federated-credential.json
 ```
+
+Jeśli aplikacja i service principal już istnieją (ponowne wykonanie kroku, nowy terminal):
+
+```powershell
+$appId = az ad app list --display-name 'github-most-infra' --query '[0].appId' --output tsv
+$spId = az ad sp show --id $appId --query id --output tsv
+```
+
+**Podmiot (`subject`) tokenu GitHuba.** GitHub wysyła teraz podmiot z niezmiennymi identyfikatorami właściciela
+i repozytorium (odporny na zmianę nazwy konta lub repo):
+
+```
+repo:Grzes88@98987181/MOST@1477041256:environment:production
+```
+
+Starsze repozytoria i dokumentacja używają formatu z samymi nazwami: `repo:Grzes88/MOST:environment:production`.
+Federated credential musi mieć **dokładnie** ten podmiot, który przysyła GitHub, dlatego mamy dwa — po jednym na format
+(Entra ID pozwala na 20 na aplikację, a nadmiarowy nie szkodzi). Dokładną wartość widać w logu kroku
+**Azure login** workflowa (`subject claim`); przy błędzie `AADSTS700213` porównaj ją z listą
+`az ad app federated-credential list --id $appId --query '[].subject'`.
+
+```powershell
+function Add-FederatedCredential([string]$Name, [string]$Subject) {
+    @{
+        name = $Name
+        issuer = 'https://token.actions.githubusercontent.com'
+        subject = $Subject
+        description = 'GitHub Actions jobs in the production environment of Grzes88/MOST'
+        audiences = @('api://AzureADTokenExchange')
+    } | ConvertTo-Json | Out-File -Encoding ascii federated-credential.json
+    az ad app federated-credential create --id $appId --parameters federated-credential.json
+    Remove-Item federated-credential.json
+}
+
+Add-FederatedCredential 'github-environment-production' 'repo:Grzes88/MOST:environment:production'
+Add-FederatedCredential 'github-environment-production-ids' 'repo:Grzes88@98987181/MOST@1477041256:environment:production'
+```
+
+Plik tymczasowy powstaje w bieżącym katalogu — stąd `Set-Location $HOME` w kroku 1.
 
 `$appId` (client id) i `$spId` (object id service principal) są potrzebne w krokach 4 i 5 — nie zamykaj terminala.
 
@@ -129,13 +166,21 @@ gh variable set DEPLOYER_PRINCIPAL_ID --env production --repo Grzes88/MOST --bod
 
 Workflow jest dostępny po scaleniu 003a do `develop`.
 
+> **Po scaleniu 003b nie uruchamiaj `infra.yml` przed 003c.** Bicep ustawia teraz port 8080, sondy `/health/*`
+> i referencje do sekretów Key Vault; z obrazem zastępczym nowa rewizja byłaby niezdrowa. Przed pierwszym
+> uruchomieniem po 003b muszą też istnieć wszystkie sekrety z kroku 7.
+
 1. **Actions → Infra → Run workflow** (gałąź `develop`) albo `gh workflow run infra.yml --ref develop --repo Grzes88/MOST`.
 2. Zatwierdź job **Validate (what-if)** — tylko odczyt; przy pierwszym uruchomieniu what-if pokazuje same zasoby do utworzenia (`+ Create`).
 3. Przejrzyj wynik what-if w podsumowaniu joba.
 4. Zatwierdź job **Deploy**. Pierwsze wdrożenie trwa ok. 10–15 minut (najdłużej PostgreSQL).
 5. Sprawdź outputy w podsumowaniu joba:
    - `containerAppFqdn` — `https://<fqdn>` pokazuje stronę obrazu zastępczego,
-   - `keyVaultName`, `keyVaultUri`, `postgresServerFqdn`, `staticWebAppDefaultHostname`, `storageAccountName`.
+   - `keyVaultName`, `keyVaultUri`, `migrationsJobName`, `postgresServerFqdn`, `staticWebAppDefaultHostname`, `storageAccountName`.
+
+**„Re-run jobs” uruchamia ponownie ten sam, stary commit** (ten, z którego wystartował pierwotny przebieg). Po zmianach
+w repozytorium zawsze uruchamiaj **nowy** przebieg (**Run workflow** / `gh workflow run`), inaczej wdrożysz poprzednią
+wersję Bicepa.
 
 Kontrola z terminala:
 
@@ -143,18 +188,26 @@ Kontrola z terminala:
 az resource list --resource-group rg-most-prod --query '[].{name:name, type:type, location:location}' --output table
 ```
 
-Kolejne uruchomienia są bezpieczne: hasło bazy jest czytane z Key Vault, a obraz API — z bieżącej rewizji.
+Kolejne uruchomienia są bezpieczne: hasło bazy jest czytane z Key Vault, a obrazy API i joba migracji — z bieżących zasobów.
 
 Typowe problemy:
 
 - `PrincipalNotFound` przy przypisaniu roli w pierwszym wdrożeniu — świeża managed identity nie zdążyła się zreplikować; uruchom workflow ponownie.
 - Konflikt nazwy Key Vault po usunięciu i ponownym utworzeniu grupy zasobów — vault jest w soft delete (purge protection),
   odzyskaj go: `az keyvault recover --name <kv-most-…>`, potem uruchom workflow.
+- `RequestDisallowedByAzure` dla Static Web App — region `westeurope` odrzuca nowe subskrypcje; SWA jest w `eastus2`
+  (parametr `staticWebAppLocation`; zasób jest globalny, region to tylko metadane).
+- `AADSTS700213` (brak pasującego federated credential) — porównaj `subject claim` z logu kroku **Azure login**
+  z podmiotami z kroku 3.
 
 ## 7. Pozostałe sekrety w Key Vault
 
 Bicep tworzy tylko `postgres-admin-password` i `ConnectionStrings--Default`. Pozostałe sekrety dodajesz ręcznie.
-Aplikacja zacznie z nich korzystać w 003b (referencje Key Vault w Container App).
+Od 003b Container App ma do nich **referencje Key Vault** (mapowanie nazw: `infra/README.md`, „Sekrety”), więc
+**muszą istnieć przed pierwszym uruchomieniem `infra.yml` po 003b** — referencja do brakującego sekretu kończy się
+błędem rewizji. Wymagane: `Jwt--SigningKey`, `MediatR--LicenseKey` oraz — dopóki `bootstrapOperatorEnabled = true`
+w `infra/main.prod.bicepparam` — `Bootstrap--Operator--Email`, `Bootstrap--Operator--DisplayName`,
+`Bootstrap--Operator--Password`.
 
 Key Vault używa RBAC, więc najpierw nadaj sobie rolę na tym jednym vaulcie:
 
@@ -196,7 +249,11 @@ Uwagi:
 
 - `--` w nazwie sekretu to `:` w konfiguracji .NET (`Jwt--SigningKey` → `Jwt:SigningKey`).
 - W Windows PowerShell 5.1 unikaj cudzysłowu `"` w wartościach (przekazywanie argumentów do `az` go psuje).
-- Sekrety `Bootstrap--Operator--*` usuwamy po pierwszym logowaniu operatora i zmianie hasła (003d).
+- Bez licencji MediatR sekret i tak musi istnieć — wpisz wartość zastępczą (np. `none`) i po pierwszym starcie sprawdź
+  w logach, że jest tylko ostrzeżenie o licencji (pusty klucz daje ostrzeżenie; wartości zastępczej nie sprawdzaliśmy).
+- Sekrety `Bootstrap--Operator--*` usuwamy po pierwszym logowaniu operatora i zmianie hasła (003d), w kolejności:
+  `bootstrapOperatorEnabled = false` w `infra/main.prod.bicepparam` → `infra.yml` → usunięcie sekretów z Key Vault.
+  Odwrotna kolejność zostawiłaby referencje do nieistniejących sekretów.
 
 ## 8. Szacunek kosztów
 

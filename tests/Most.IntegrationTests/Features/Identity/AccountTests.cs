@@ -41,6 +41,21 @@ public sealed class AccountTests(MostApiFactory factory)
     }
 
     [Fact]
+    public async Task SignIn_RefreshCookie_IsHostOnly_WithoutDomain()
+    {
+        // Panel, API and client sites share goodpages.eu; a Domain attribute would send the cookie to all of them.
+        var user = await factory.CreateUserAsync(password: TestUsers.Password);
+        using var client = factory.CreateHttpsClient();
+
+        using var response = await SignInAsync(client, user.Email, TestUsers.Password);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var header = response.Headers.GetValues("Set-Cookie").Single(v => v.StartsWith(RefreshTokenCookie.Name, StringComparison.Ordinal));
+        header.ShouldNotContain("domain=", Case.Insensitive);
+        SetCookie(response).Domain.HasValue.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task SignIn_WrongPasswordAndUnknownEmail_GiveSameError()
     {
         var user = await factory.CreateUserAsync(password: TestUsers.Password);
