@@ -109,15 +109,30 @@ Domena kupiona; DNS ustawiamy dopiero w 003d. Do tego czasu 003a–c sprawdzamy 
   (panel i API to różne originy tego samego site, `same-origin` nie wysłałoby ciasteczka).
 
 ### 003c — CI/CD z `master`
-- Workflow `deploy.yml` na push do `master` (czyli po scaleniu `release/*`) + `workflow_dispatch`:
-  1. build i testy (to samo co checki PR),
-  2. obraz `ghcr.io/grzes88/most-api:<sha>` + tag wersji z gita, obraz migracji `ghcr.io/grzes88/most-migrate:<sha>`,
-  3. OIDC do Azure → uruchomienie joba `caj-most-migrate` (z nowym obrazem migracji) i czekanie na wynik (porażka zatrzymuje wdrożenie),
-  4. `az containerapp update --image …:<sha>` (nowa rewizja),
-  5. test dymny: `GET /health/ready` = 200, w przeciwnym razie powrót do poprzedniej rewizji.
-- Panel: build Vite z `VITE_API_BASE_URL=https://api.goodpages.eu` i wdrożenie do Static Web Apps (token wdrożeniowy w Key Vault → secret środowiska `production`; jedyny wyjątek od reguły OIDC, jeśli SWA nie przyjmie OIDC).
-- Environment `production` w GitHubie z wymaganym zatwierdzeniem (Grzegorz).
-- Uprawnienia workflowa minimalne (`id-token: write`, `packages: write`, `contents: read`).
+- Workflow `deploy.yml` na push do `master` (czyli po scaleniu `release/*`) + `workflow_dispatch` (testy z `develop`
+  przed pierwszym wydaniem), `concurrency: deploy-production` (wspólna z `infra.yml`) bez anulowania trwającego wdrożenia:
+  1. **Test**: `ci.yml` wywołany jako workflow wielokrotnego użytku (`workflow_call`) — te same checki co w PR,
+  2. **Images**: `ghcr.io/grzes88/most-api:<sha>` i `ghcr.io/grzes88/most-migrate:<sha>` (tag = pełny sha, bez `latest`;
+     wersja z `git describe --tags --always` jako etykieta OCI `org.opencontainers.image.version`), cache warstw `type=gha`,
+  3. **Deploy API** (environment `production`): OIDC → **Bicep** (te same pliki i `prepare-deployment.sh` co `infra.yml`;
+     job migracji dostaje nowy obraz, API zostaje na bieżącym) → start joba `caj-most-migrate` i czekanie na wynik
+     (porażka zatrzymuje wdrożenie, API nietknięte; log wykonania w podsumowaniu) → `az containerapp update --image …:<sha>`
+     → test dymny `GET /health/ready` = 200 (do ~3 min, zimny start), w przeciwnym razie powrót do poprzedniego obrazu.
+     Bicep w `deploy.yml` sprawia, że konfiguracja (port, sondy, sekrety) wchodzi zawsze razem z kodem, który jej wymaga.
+- **Deploy panel** (environment `production`, po udanym API): build Vite z `VITE_API_BASE_URL` = zmienna `API_BASE_URL`
+  environmentu (do 003d domyślny adres Container App, potem `https://api.goodpages.eu`) i upload do Static Web Apps.
+  **Token wdrożeniowy SWA pobierany w locie** (`az staticwebapp secrets list` po zalogowaniu OIDC), maskowany, nigdzie
+  nie zapisywany — bez wyjątku od reguły OIDC i bez sekretu w GitHubie. `staticwebapp.config.json`: fallback SPA,
+  nagłówki bezpieczeństwa, CSP z `connect-src` ograniczonym do originu z `API_BASE_URL`. Test dymny: domyślny host SWA = 200.
+- **GHCR publiczne**: widoczność pakietów ustawiana ręcznie raz, po pierwszym pushu (GitHub nie pozwala na to z workflowa).
+- Environment `production` w GitHubie z wymaganym zatwierdzeniem (Grzegorz) — osobno dla **Deploy API** i **Deploy panel**;
+  po pierwszym wdrożeniu tylko gałąź `master`.
+- Uprawnienia minimalne per job: `contents: read` wszędzie, `packages: write` tylko w **Images**, `id-token: write` tylko
+  w jobach logujących się do Azure.
+- Publiczne logi: `::add-mask::` dla id subskrypcji i tenanta na początku jobów z Azure (`deploy.yml` i `infra.yml`),
+  a w podsumowaniach id zamieniane na `<subscription>` / `<tenant>`.
+- CI: niewymagany job „Docker images” (build obu obrazów bez push przy zmianach w `src/` i plikach budowania).
+- Przebieg i kroki ręczne: `infra/README.md` („Wdrożenie aplikacji”), `docs/deploy.md` (kroki 8–9).
 
 ### 003d — Domena, HTTPS, panel, kopie zapasowe
 - DNS u rejestratora: CNAME `api` → Container App, CNAME `panel` → Static Web Apps, rekordy TXT weryfikacji.
@@ -134,7 +149,7 @@ Domena kupiona; DNS ustawiamy dopiero w 003d. Do tego czasu 003a–c sprawdzamy 
 2. Scalenie do `master` wdraża API i panel bez ręcznej ingerencji poza zatwierdzeniem environmentu; nieudana migracja lub test dymny nie zostawia zepsutej wersji.
 3. `https://panel.goodpages.eu`: logowanie, odświeżenie sesji po 60 min, przełącznik przestrzeni i Centrum operatora działają.
 4. Limit sign-in 10/min działa per IP klienta (sprawdzone z dwóch adresów).
-5. W repo, obrazie i zmiennych GitHuba nie ma żadnego sekretu (poza ewentualnym tokenem SWA w secret environmentu).
+5. W repo, obrazie i zmiennych GitHuba nie ma żadnego sekretu (token SWA pobierany w locie, nie zapisywany).
 6. Kopia logiczna powstaje co tydzień, a odtworzenie jest przećwiczone i opisane.
 7. Alert budżetowy skonfigurowany, a koszt pierwszego miesiąca zgodny z szacunkiem.
 

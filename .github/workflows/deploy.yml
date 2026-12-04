@@ -1,0 +1,345 @@
+name: Deploy
+
+# Application deployment (spec 003c): tests → images (GHCR) → Bicep + migrations + API → panel.
+# Every merge to master deploys after approval of the "production" environment; workflow_dispatch is for testing
+# from develop before the first release. Order, rollback and the relation to infra.yml: infra/README.md.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+# Each job asks for what it needs.
+permissions: {}
+
+# Shared with infra.yml: one change to rg-most-prod at a time, a running deployment is never cancelled.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  RESOURCE_GROUP: rg-most-prod
+  CONTAINER_APP_NAME: ca-most-api
+  MIGRATIONS_JOB_NAME: caj-most-migrate
+  STATIC_WEB_APP_NAME: swa-most-panel
+  PARAMETERS_FILE: infra/main.prod.bicepparam
+  # Always deployed by the full commit sha, never "latest".
+  API_IMAGE: ghcr.io/grzes88/most-api:${{ github.sha }}
+  MIGRATIONS_IMAGE_NEW: ghcr.io/grzes88/most-migrate:${{ github.sha }}
+
+# Explicit "shell: bash" runs steps with pipefail (infra/scripts/*.sh rely on it).
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Test
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      skip-docker-images: true
+
+  images:
+    name: Images
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Tags for git describe.
+          fetch-depth: 0
+
+      - name: Version
+        id: version
+        run: |
+          version="$(git describe --tags --always)"
+          echo "Version: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push API image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: src/Most.Api/Dockerfile
+          push: true
+          tags: ${{ env.API_IMAGE }}
+          labels: |
+            org.opencontainers.image.title=most-api
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+          cache-from: type=gha,scope=most-api
+          cache-to: type=gha,scope=most-api,mode=max
+
+      - name: Build and push migrations image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: src/Most.Api/Dockerfile.migrations
+          push: true
+          tags: ${{ env.MIGRATIONS_IMAGE_NEW }}
+          labels: |
+            org.opencontainers.image.title=most-migrate
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+          cache-from: type=gha,scope=most-migrate
+          cache-to: type=gha,scope=most-migrate,mode=max
+
+      - name: Summary
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          {
+            echo '## Images'
+            echo "Commit \`$GITHUB_SHA\`, version \`$VERSION\`."
+            echo
+            echo "- \`$API_IMAGE\`"
+            echo "- \`$MIGRATIONS_IMAGE_NEW\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-api:
+    name: Deploy API
+    needs: images
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ steps.api.outputs.fqdn && format('https://{0}/health/ready', steps.api.outputs.fqdn) || '' }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      DEPLOYER_PRINCIPAL_ID: ${{ vars.DEPLOYER_PRINCIPAL_ID }}
+      # Public repository, public logs: masked in the first step. Environment secrets of the same name, if set,
+      # take precedence (secrets are masked even in that first step's header; see docs/deploy.md).
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID || vars.AZURE_SUBSCRIPTION_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID || vars.AZURE_TENANT_ID }}
+    steps:
+      - name: Mask Azure ids
+        run: |
+          echo "::add-mask::$AZURE_SUBSCRIPTION_ID"
+          echo "::add-mask::$AZURE_TENANT_ID"
+
+      - uses: actions/checkout@v7
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+
+      # The same Bicep as infra.yml, so the configuration (port, probes, secrets) always matches the code being
+      # deployed. Only the migrations job gets the new image here; the API keeps its current image until the
+      # migrations succeeded. First deployment after 003b: the placeholder API image briefly runs with port 8080
+      # (unhealthy revision) until "Deploy API image" (infra/README.md).
+      - name: Apply Bicep
+        id: bicep
+        run: |
+          . infra/scripts/prepare-deployment.sh
+          export MIGRATIONS_IMAGE="$MIGRATIONS_IMAGE_NEW"
+          echo "Migrations image: $MIGRATIONS_IMAGE (new)."
+          az deployment group create \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "most-deploy-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" \
+            --parameters "$PARAMETERS_FILE" \
+            --query properties.outputs \
+            --output json > outputs.json
+          jq -r 'to_entries[] | "\(.key) = \(.value.value)"' outputs.json
+          echo "panel_hostname=$(jq -r '.staticWebAppDefaultHostname.value' outputs.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Run migrations
+        id: migrations
+        run: bash infra/scripts/run-migrations.sh
+
+      - name: Deploy API image
+        id: api
+        env:
+          NEW_IMAGE: ${{ env.API_IMAGE }}
+        run: bash infra/scripts/deploy-api-image.sh
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        env:
+          BICEP_OUTCOME: ${{ steps.bicep.outcome }}
+          MIGRATIONS_EXECUTION: ${{ steps.migrations.outputs.execution }}
+          MIGRATIONS_STATUS: ${{ steps.migrations.outputs.status || steps.migrations.outcome }}
+          PREVIOUS_IMAGE: ${{ steps.api.outputs.previous_image }}
+          REVISION: ${{ steps.api.outputs.revision }}
+          FQDN: ${{ steps.api.outputs.fqdn }}
+          SMOKE: ${{ steps.api.outputs.smoke || steps.api.outcome }}
+          ROLLED_BACK: ${{ steps.api.outputs.rolled_back }}
+          PANEL_HOSTNAME: ${{ steps.bicep.outputs.panel_hostname }}
+        run: |
+          {
+            echo '## API deployment'
+            echo '| | |'
+            echo '|---|---|'
+            echo "| Commit | \`$GITHUB_SHA\` |"
+            echo "| Bicep | $BICEP_OUTCOME |"
+            echo "| Migrations image | \`$MIGRATIONS_IMAGE_NEW\` |"
+            echo "| Migrations | ${MIGRATIONS_STATUS:-not run} ${MIGRATIONS_EXECUTION:+(\`$MIGRATIONS_EXECUTION\`)} |"
+            echo "| API image | \`$API_IMAGE\` |"
+            echo "| Previous API image | ${PREVIOUS_IMAGE:+\`$PREVIOUS_IMAGE\`} |"
+            echo "| Revision | ${REVISION:+\`$REVISION\`} |"
+            echo "| Smoke test \`/health/ready\` | ${SMOKE:-not run} |"
+            echo "| Rolled back | ${ROLLED_BACK:-false} |"
+            echo "| API | ${FQDN:+https://$FQDN} |"
+            echo "| Panel (default host) | ${PANEL_HOSTNAME:+https://$PANEL_HOSTNAME} |"
+            if [[ -s migrations.log ]]; then
+              echo
+              echo '<details><summary>Migrations log</summary>'
+              echo
+              echo '```text'
+              cat migrations.log
+              echo '```'
+              echo '</details>'
+            fi
+          } | bash infra/scripts/redact-azure-ids.sh >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-panel:
+    name: Deploy panel
+    needs: deploy-api
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ steps.panel.outputs.url }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID || vars.AZURE_SUBSCRIPTION_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID || vars.AZURE_TENANT_ID }}
+      # https://<containerAppFqdn> until the domain is set up, then https://api.goodpages.eu (003d).
+      API_BASE_URL: ${{ vars.API_BASE_URL }}
+    steps:
+      - name: Mask Azure ids
+        run: |
+          echo "::add-mask::$AZURE_SUBSCRIPTION_ID"
+          echo "::add-mask::$AZURE_TENANT_ID"
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/admin/package-lock.json
+
+      # An empty value would build a panel that calls relative /api/... paths on the Static Web App.
+      - name: Check API_BASE_URL
+        id: api-origin
+        run: |
+          if [[ ! $API_BASE_URL =~ ^https://[^/]+ ]]; then
+            echo '::error::Set the variable API_BASE_URL (https://...) in the "production" environment (docs/deploy.md).'
+            exit 1
+          fi
+          echo "origin=${BASH_REMATCH[0]}" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        working-directory: web/admin
+        env:
+          VITE_API_BASE_URL: ${{ env.API_BASE_URL }}
+        run: |
+          npm ci
+          npm run build
+
+      # The panel and its CSP are built from the same API_BASE_URL, so connect-src always matches the address
+      # compiled into the panel (web/admin/public/staticwebapp.config.json).
+      - name: Set API origin in CSP
+        working-directory: web/admin/dist
+        env:
+          API_ORIGIN: ${{ steps.api-origin.outputs.origin }}
+        run: |
+          sed -i "s#__API_ORIGIN__#${API_ORIGIN}#g" staticwebapp.config.json
+          if grep -q '__API_ORIGIN__' staticwebapp.config.json; then exit 1; fi
+          jq --exit-status '.globalHeaders["Content-Security-Policy"]' staticwebapp.config.json
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+
+      # Fetched for this run only and masked: not stored in GitHub secrets, Key Vault or files.
+      - name: Get deployment token
+        id: swa
+        run: |
+          token="$(az staticwebapp secrets list --name "$STATIC_WEB_APP_NAME" --resource-group "$RESOURCE_GROUP" \
+            --query properties.apiKey --output tsv)"
+          if [[ -z $token ]]; then
+            echo '::error::Empty deployment token.'
+            exit 1
+          fi
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+          hostname="$(az staticwebapp show --name "$STATIC_WEB_APP_NAME" --resource-group "$RESOURCE_GROUP" \
+            --query defaultHostname --output tsv)"
+          echo "hostname=$hostname" >> "$GITHUB_OUTPUT"
+
+      # Upload of the built files only (no Oryx build, no API).
+      - name: Deploy to Static Web Apps
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          action: upload
+          azure_static_web_apps_api_token: ${{ steps.swa.outputs.token }}
+          app_location: web/admin/dist
+          output_location: ''
+          skip_app_build: true
+          skip_api_build: true
+
+      # "/" and a client-side route (navigationFallback) must both return 200.
+      - name: Smoke test
+        id: panel
+        env:
+          HOSTNAME_SWA: ${{ steps.swa.outputs.hostname }}
+        run: |
+          url="https://${HOSTNAME_SWA}"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          deadline=$((SECONDS + 180))
+          for path in / /sign-in; do
+            while :; do
+              code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 30 "$url$path" || true)"
+              if [[ $code == '200' ]]; then
+                echo "GET $url$path = 200."
+                break
+              fi
+              if ((SECONDS >= deadline)); then
+                echo "::error::Smoke test failed: GET $url$path = $code."
+                exit 1
+              fi
+              echo "GET $url$path = $code, retrying in 10 s."
+              sleep 10
+            done
+          done
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        env:
+          URL: ${{ steps.panel.outputs.url }}
+          SMOKE: ${{ steps.panel.outcome }}
+        run: |
+          {
+            echo '## Panel deployment'
+            echo '| | |'
+            echo '|---|---|'
+            echo "| Commit | \`$GITHUB_SHA\` |"
+            echo "| API_BASE_URL | ${API_BASE_URL:-not set} |"
+            echo "| Smoke test | ${SMOKE} |"
+            echo "| Panel | ${URL} |"
+          } | bash infra/scripts/redact-azure-ids.sh >> "$GITHUB_STEP_SUMMARY"

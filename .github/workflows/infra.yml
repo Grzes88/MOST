@@ -1,6 +1,7 @@
 name: Infra
 
-# The only way infrastructure is deployed (spec 003a). See infra/README.md and docs/deploy.md.
+# Deploys infrastructure changes on their own (spec 003a). Application deployments (deploy.yml) apply the same
+# Bicep before changing the images. See infra/README.md and docs/deploy.md.
 on:
   workflow_dispatch:
 
@@ -8,8 +9,9 @@ permissions:
   id-token: write
   contents: read
 
+# The same group as deploy.yml: both run az deployment group create on rg-most-prod.
 concurrency:
-  group: infra-production
+  group: deploy-production
   cancel-in-progress: false
 
 env:
@@ -32,15 +34,24 @@ jobs:
     environment: production
     env:
       DEPLOYER_PRINCIPAL_ID: ${{ vars.DEPLOYER_PRINCIPAL_ID }}
+      # Public repository, public logs: masked in the first step. Environment secrets of the same name, if set,
+      # take precedence (secrets are masked even in that first step's header; see docs/deploy.md).
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID || vars.AZURE_SUBSCRIPTION_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID || vars.AZURE_TENANT_ID }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Mask Azure ids
+        run: |
+          echo "::add-mask::$AZURE_SUBSCRIPTION_ID"
+          echo "::add-mask::$AZURE_TENANT_ID"
+
+      - uses: actions/checkout@v7
 
       - name: Azure login (OIDC)
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
 
       - name: Build and lint
         run: |
@@ -56,10 +67,11 @@ jobs:
             --parameters "$PARAMETERS_FILE" \
             > what-if.txt 2>&1 || { cat what-if.txt; exit 1; }
           cat what-if.txt
+          # ::add-mask:: does not apply to job summaries: the ids are replaced before writing.
           {
             echo "## What-if: $RESOURCE_GROUP"
             echo '```text'
-            sed 's/\x1b\[[0-9;]*m//g' what-if.txt
+            bash infra/scripts/redact-azure-ids.sh < what-if.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -70,15 +82,22 @@ jobs:
     environment: production
     env:
       DEPLOYER_PRINCIPAL_ID: ${{ vars.DEPLOYER_PRINCIPAL_ID }}
+      AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID || vars.AZURE_SUBSCRIPTION_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID || vars.AZURE_TENANT_ID }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Mask Azure ids
+        run: |
+          echo "::add-mask::$AZURE_SUBSCRIPTION_ID"
+          echo "::add-mask::$AZURE_TENANT_ID"
+
+      - uses: actions/checkout@v7
 
       - name: Azure login (OIDC)
-        uses: azure/login@v2
+        uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
 
       - name: Deploy
         run: |
@@ -94,5 +113,5 @@ jobs:
             echo '| Output | Value |'
             echo '|---|---|'
             jq -r 'to_entries[] | "| \(.key) | `\(.value.value)` |"' outputs.json
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | bash infra/scripts/redact-azure-ids.sh >> "$GITHUB_STEP_SUMMARY"
           jq -r 'to_entries[] | "\(.key) = \(.value.value)"' outputs.json

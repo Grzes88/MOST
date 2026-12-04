@@ -1,7 +1,8 @@
 # Wdrożenie na Azure — kroki ręczne
 
 Instrukcja do specyfikacji [003](specs/003-wdrozenie-azure.md). Opisuje jednorazowe kroki, których nie robi Bicep,
-oraz pierwsze uruchomienie infrastruktury (003a). Szczegóły samej infrastruktury: [`infra/README.md`](../infra/README.md).
+oraz pierwsze uruchomienie infrastruktury (003a) i aplikacji (003c), a także przepływ wydania. Szczegóły infrastruktury
+i workflowu wdrożenia: [`infra/README.md`](../infra/README.md).
 
 Polecenia są dla PowerShella z zainstalowanym Azure CLI (`az`). Wykonuje je właściciel subskrypcji, lokalnie.
 
@@ -17,7 +18,9 @@ Kolejność:
 5. [Environment `production` i zmienne w GitHubie](#5-environment-production-i-zmienne-w-githubie)
 6. [Uruchomienie `infra.yml`](#6-uruchomienie-infrayml)
 7. [Pozostałe sekrety w Key Vault](#7-pozostałe-sekrety-w-key-vault)
-8. [Szacunek kosztów](#8-szacunek-kosztów)
+8. [Pierwsze wdrożenie aplikacji (003c)](#8-pierwsze-wdrożenie-aplikacji-003c)
+9. [Wydanie: `develop` → `release/vX.Y.Z` → `master`](#9-wydanie-develop--releasevxyz--master)
+10. [Szacunek kosztów](#10-szacunek-kosztów)
 
 Budżet kosztów (5 USD/mies., alerty 50% / 100% / prognoza 100%) jest już ustawiony ręcznie i nie jest częścią Bicepa.
 
@@ -136,7 +139,8 @@ Key Vault Secrets Officer, Storage Blob Data Contributor.
 W repozytorium: **Settings → Environments → New environment** → `production`:
 
 - **Required reviewers**: Grzegorz,
-- **Deployment branches**: `develop` i `master` (workflow uruchamiamy z `develop`, od 003c także z `master`).
+- **Deployment branches**: `develop` i `master` (workflow uruchamiamy z `develop`, od 003c także z `master`;
+  po pierwszym wdrożeniu aplikacji zostaje sam `master` — krok 8.6).
 
 W tym environmencie (**Environment variables**, nie sekrety — to identyfikatory, nie hasła) dodaj:
 
@@ -162,13 +166,26 @@ gh variable set AZURE_SUBSCRIPTION_ID --env production --repo Grzes88/MOST --bod
 gh variable set DEPLOYER_PRINCIPAL_ID --env production --repo Grzes88/MOST --body $spId
 ```
 
+**Identyfikatory w publicznych logach.** Repozytorium jest publiczne, więc logi Actions też. Workflowy maskują id
+subskrypcji i tenanta (`::add-mask::`) w pierwszym kroku każdego joba z logowaniem do Azure, a w podsumowaniach
+zamieniają je na `<subscription>` / `<tenant>`. Sam pierwszy krok pokazuje jednak w nagłówku swoje zmienne
+środowiskowe, zanim maska zacznie działać. Żeby ukryć je także tam, można dodatkowo zapisać oba identyfikatory jako
+**Environment secrets** o tych samych nazwach (`AZURE_SUBSCRIPTION_ID`, `AZURE_TENANT_ID`) — workflowy biorą
+najpierw sekret, potem zmienną (`secrets.X || vars.X`), a sekrety GitHub maskuje wszędzie:
+
+```powershell
+gh secret set AZURE_TENANT_ID --env production --repo Grzes88/MOST --body $tenantId
+gh secret set AZURE_SUBSCRIPTION_ID --env production --repo Grzes88/MOST --body $subscriptionId
+```
+
 ## 6. Uruchomienie `infra.yml`
 
 Workflow jest dostępny po scaleniu 003a do `develop`.
 
-> **Po scaleniu 003b nie uruchamiaj `infra.yml` przed 003c.** Bicep ustawia teraz port 8080, sondy `/health/*`
-> i referencje do sekretów Key Vault; z obrazem zastępczym nowa rewizja byłaby niezdrowa. Przed pierwszym
-> uruchomieniem po 003b muszą też istnieć wszystkie sekrety z kroku 7.
+> **Po scaleniu 003b pierwsze wdrożenie robi `deploy.yml` (krok 8), nie `infra.yml`.** Bicep ustawia teraz port
+> 8080, sondy `/health/*` i referencje do sekretów Key Vault; z obrazem zastępczym nowa rewizja byłaby niezdrowa.
+> `deploy.yml` stosuje ten sam Bicep i od razu podmienia obraz. `infra.yml` uruchamiaj potem tylko przy zmianach
+> samej infrastruktury. Przed pierwszym wdrożeniem po 003b muszą istnieć wszystkie sekrety z kroku 7.
 
 1. **Actions → Infra → Run workflow** (gałąź `develop`) albo `gh workflow run infra.yml --ref develop --repo Grzes88/MOST`.
 2. Zatwierdź job **Validate (what-if)** — tylko odczyt; przy pierwszym uruchomieniu what-if pokazuje same zasoby do utworzenia (`+ Create`).
@@ -255,7 +272,121 @@ Uwagi:
   `bootstrapOperatorEnabled = false` w `infra/main.prod.bicepparam` → `infra.yml` → usunięcie sekretów z Key Vault.
   Odwrotna kolejność zostawiłaby referencje do nieistniejących sekretów.
 
-## 8. Szacunek kosztów
+## 8. Pierwsze wdrożenie aplikacji (003c)
+
+Wdrożenie aplikacji robi workflow [`deploy.yml`](../.github/workflows/deploy.yml): testy → obrazy w GHCR →
+Bicep → migracje → nowy obraz API z testem dymnym → panel. Szczegóły kolejności i wycofania: `infra/README.md`,
+„Wdrożenie aplikacji (`deploy.yml`)”. Warunki wstępne: kroki 1–7 (infrastruktura z 003a i wszystkie sekrety w Key Vault).
+
+### 8.1. Zmienna `API_BASE_URL`
+
+Adres API wkompilowywany w panel (`VITE_API_BASE_URL`) i jedyny adres, z którym panel może się łączyć (CSP
+`connect-src`). Do czasu domeny (003d) — domyślny adres Container App; w 003d zmieniamy na `https://api.goodpages.eu`.
+
+```powershell
+$fqdn = az containerapp show --name ca-most-api --resource-group rg-most-prod --query properties.configuration.ingress.fqdn --output tsv
+gh variable set API_BASE_URL --env production --repo Grzes88/MOST --body "https://$fqdn"
+```
+
+(Albo w GitHubie: **Settings → Environments → production → Environment variables**.) Bez tej zmiennej job
+**Deploy panel** kończy się błędem.
+
+### 8.2. Uruchomienie z `develop`
+
+Po scaleniu 003c do `develop`:
+
+```powershell
+gh workflow run deploy.yml --ref develop --repo Grzes88/MOST
+```
+
+(Albo **Actions → Deploy → Run workflow**, gałąź `develop`.) Joby **Test** i **Images** idą bez zatwierdzenia.
+Zatwierdzenia environmentu `production` wymagają dwa joby: **Deploy API**, a po nim **Deploy panel** (każdy job
+z environmentem z recenzentem czeka osobno).
+
+### 8.3. Widoczność pakietów GHCR — przy pierwszym wdrożeniu
+
+Pierwszy push tworzy pakiety `most-api` i `most-migrate` jako **prywatne**, a Container Apps pobiera obrazy bez
+poświadczeń (`infra/README.md`, „Obrazy (GHCR)”). Zmiany widoczności nie da się zrobić z workflowa
+(`GITHUB_TOKEN` nie ma do tego uprawnień), więc robisz ją ręcznie, **raz na pakiet**:
+
+1. Po zakończeniu joba **Images** (zanim zatwierdzisz **Deploy API**) otwórz
+   `https://github.com/users/Grzes88/packages/container/package/most-api`.
+2. **Package settings → Danger Zone → Change visibility → Public**, potwierdź nazwą pakietu.
+3. To samo dla `https://github.com/users/Grzes88/packages/container/package/most-migrate`.
+4. Dopiero teraz zatwierdź **Deploy API**.
+
+Jeśli zatwierdzisz wcześniej, job migracji nie pobierze obrazu (wykonanie `Failed`) i workflow zatrzyma się przed
+zmianą obrazu API. Wtedy zmień widoczność i uruchom **nowy** przebieg (**Run workflow** / `gh workflow run`, nie
+„Re-run” — zob. krok 6).
+
+### 8.4. Sprawdzenie
+
+- Podsumowanie przebiegu (**Summary**): sha, obrazy, wynik migracji, rewizja API, wynik testów dymnych, adresy API
+  i panelu, log joba migracji (rozwijany).
+- API:
+
+  ```powershell
+  Invoke-WebRequest "https://$fqdn/health/ready" | Select-Object StatusCode, Content
+  ```
+
+- Wykonania joba migracji: `az containerapp job execution list --name caj-most-migrate --resource-group rg-most-prod --output table`;
+  log w podsumowaniu przebiegu albo w portalu (Log Analytics `log-most-prod` → Logs):
+
+  ```kusto
+  ContainerAppConsoleLogs_CL
+  | where ContainerGroupName_s startswith 'caj-most-migrate'
+  | project TimeGenerated, ContainerGroupName_s, Log_s
+  | order by TimeGenerated desc
+  ```
+
+- Operator utworzony przy pierwszym starcie API (`Bootstrap:Operator:*`) — w logach API komunikat
+  „Bootstrap operator … created”:
+
+  ```kusto
+  ContainerAppConsoleLogs_CL
+  | where ContainerAppName_s == 'ca-most-api' and Log_s has 'Bootstrap operator'
+  | project TimeGenerated, Log_s
+  ```
+
+  Logi trafiają do Log Analytics z kilkuminutowym opóźnieniem.
+
+### 8.5. Pierwsze logowanie operatora (przez API)
+
+Pełny przepływ w panelu (odświeżanie sesji) **nie zadziała przed 003d**: ciasteczko refresh ma `SameSite=Strict`,
+a `*.azurestaticapps.net` i `*.azurecontainerapps.io` to różne „site”, więc przeglądarka nie wyśle ciasteczka
+do API (spec 003, „Domena a ciasteczko refresh”). Do czasu domen logowanie sprawdzamy samym API:
+
+```powershell
+$api = "https://$fqdn"
+$cred = Get-Credential -Message 'Operator: e-mail and password'
+$body = @{ email = $cred.UserName; password = $cred.GetNetworkCredential().Password } | ConvertTo-Json
+$token = (Invoke-RestMethod -Method Post -Uri "$api/api/account/sign-in" -ContentType 'application/json' -Body $body).accessToken
+Invoke-RestMethod -Uri "$api/api/account/me" -Headers @{ Authorization = "Bearer $token" }
+Remove-Variable cred, body, token
+```
+
+Zmiana hasła operatora i usunięcie sekretów `Bootstrap--Operator--*` — w 003d (krok 7, uwagi).
+
+### 8.6. Environment tylko dla `master`
+
+Po udanym pierwszym wdrożeniu: **Settings → Environments → production → Deployment branches and tags** — zostaw
+**tylko** `master`. Od tej chwili wdrożenia (i `infra.yml`, który używa tego samego environmentu) uruchamiasz
+wyłącznie z `master`: automatycznie po scaleniu wydania albo `gh workflow run <plik> --ref master`.
+
+## 9. Wydanie: `develop` → `release/vX.Y.Z` → `master`
+
+1. Zadania trafiają do `develop` przez PR (`CLAUDE.md`, „Gałęzie, commity i pull requesty”).
+2. Wydanie: `git checkout -b release/vX.Y.Z origin/develop`, push, PR `release/vX.Y.Z` → `master`
+   (CI sprawdza PR jak zwykle; na gałęzi wydania tylko poprawki).
+3. **Scalenie do `master` samo uruchamia `deploy.yml`** — testy i obrazy od razu, wdrożenie po zatwierdzeniu
+   **Deploy API** i **Deploy panel** w environmencie `production`.
+4. Tag wydania na commicie w `master`: `git tag vX.Y.Z <sha> && git push origin vX.Y.Z`.
+   Wdrażamy zawsze po sha (`ghcr.io/grzes88/most-api:<sha>`); etykieta `org.opencontainers.image.version`
+   pochodzi z `git describe --tags --always` w chwili budowania obrazu — tag dodany po scaleniu nie trafi do
+   etykiety tego wdrożenia (zobaczysz np. `v0.0.1-12-g<sha>`).
+5. Hotfix: `hotfix/<opis>` → PR do `master` (wdrożenie jak wyżej) i scalenie z powrotem do `develop`.
+
+## 10. Szacunek kosztów
 
 Szacunki orientacyjne (ceny USD, region Poland Central) — do porównania z kosztem pierwszego miesiąca (kryterium 7).
 
