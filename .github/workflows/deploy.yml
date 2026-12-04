@@ -1,6 +1,6 @@
 name: Deploy
 
-# Application deployment (spec 003c): tests → images (GHCR) → Bicep + migrations + API → panel.
+# Application deployment (spec 003c, 003d): tests → images (GHCR: API, migrations, backup) → Bicep + migrations + API → panel.
 # Every merge to master deploys after approval of the "production" environment; workflow_dispatch is for testing
 # from develop before the first release. Order, rollback and the relation to infra.yml: infra/README.md.
 on:
@@ -20,11 +20,13 @@ env:
   RESOURCE_GROUP: rg-most-prod
   CONTAINER_APP_NAME: ca-most-api
   MIGRATIONS_JOB_NAME: caj-most-migrate
+  BACKUP_JOB_NAME: caj-most-backup
   STATIC_WEB_APP_NAME: swa-most-panel
   PARAMETERS_FILE: infra/main.prod.bicepparam
   # Always deployed by the full commit sha, never "latest".
   API_IMAGE: ghcr.io/grzes88/most-api:${{ github.sha }}
   MIGRATIONS_IMAGE_NEW: ghcr.io/grzes88/most-migrate:${{ github.sha }}
+  BACKUP_IMAGE_NEW: ghcr.io/grzes88/most-backup:${{ github.sha }}
 
 # Explicit "shell: bash" runs steps with pipefail (infra/scripts/*.sh rely on it).
 defaults:
@@ -100,6 +102,21 @@ jobs:
           cache-from: type=gha,scope=most-migrate
           cache-to: type=gha,scope=most-migrate,mode=max
 
+      - name: Build and push backup image
+        uses: docker/build-push-action@v7
+        with:
+          context: infra/backup
+          file: infra/backup/Dockerfile
+          push: true
+          tags: ${{ env.BACKUP_IMAGE_NEW }}
+          labels: |
+            org.opencontainers.image.title=most-backup
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.version.outputs.version }}
+          cache-from: type=gha,scope=most-backup
+          cache-to: type=gha,scope=most-backup,mode=max
+
       - name: Summary
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -110,6 +127,7 @@ jobs:
             echo
             echo "- \`$API_IMAGE\`"
             echo "- \`$MIGRATIONS_IMAGE_NEW\`"
+            echo "- \`$BACKUP_IMAGE_NEW\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
   deploy-api:
@@ -143,16 +161,18 @@ jobs:
           tenant-id: ${{ env.AZURE_TENANT_ID }}
           subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
 
-      # The same Bicep as infra.yml, so the configuration (port, probes, secrets) always matches the code being
-      # deployed. Only the migrations job gets the new image here; the API keeps its current image until the
-      # migrations succeeded. First deployment after 003b: the placeholder API image briefly runs with port 8080
-      # (unhealthy revision) until "Deploy API image" (infra/README.md).
+      # The same Bicep as infra.yml, so the configuration (port, probes, secrets, domains) always matches the code
+      # being deployed. Only the jobs get their new images here (migrations, backup); the API keeps its current
+      # image until the migrations succeeded. First deployment after 003b: the placeholder API image briefly runs
+      # with port 8080 (unhealthy revision) until "Deploy API image" (infra/README.md).
       - name: Apply Bicep
         id: bicep
         run: |
           . infra/scripts/prepare-deployment.sh
           export MIGRATIONS_IMAGE="$MIGRATIONS_IMAGE_NEW"
           echo "Migrations image: $MIGRATIONS_IMAGE (new)."
+          export BACKUP_IMAGE="$BACKUP_IMAGE_NEW"
+          echo "Backup image: $BACKUP_IMAGE (new)."
           az deployment group create \
             --resource-group "$RESOURCE_GROUP" \
             --name "most-deploy-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" \
@@ -161,6 +181,8 @@ jobs:
             --output json > outputs.json
           jq -r 'to_entries[] | "\(.key) = \(.value.value)"' outputs.json
           echo "panel_hostname=$(jq -r '.staticWebAppDefaultHostname.value' outputs.json)" >> "$GITHUB_OUTPUT"
+          echo "api_url=$(jq -r '.apiUrl.value' outputs.json)" >> "$GITHUB_OUTPUT"
+          echo "panel_url=$(jq -r '.panelUrl.value' outputs.json)" >> "$GITHUB_OUTPUT"
 
       - name: Run migrations
         id: migrations
@@ -184,6 +206,8 @@ jobs:
           SMOKE: ${{ steps.api.outputs.smoke || steps.api.outcome }}
           ROLLED_BACK: ${{ steps.api.outputs.rolled_back }}
           PANEL_HOSTNAME: ${{ steps.bicep.outputs.panel_hostname }}
+          API_URL: ${{ steps.bicep.outputs.api_url }}
+          PANEL_URL: ${{ steps.bicep.outputs.panel_url }}
         run: |
           {
             echo '## API deployment'
@@ -192,14 +216,17 @@ jobs:
             echo "| Commit | \`$GITHUB_SHA\` |"
             echo "| Bicep | $BICEP_OUTCOME |"
             echo "| Migrations image | \`$MIGRATIONS_IMAGE_NEW\` |"
+            echo "| Backup image | \`$BACKUP_IMAGE_NEW\` |"
             echo "| Migrations | ${MIGRATIONS_STATUS:-not run} ${MIGRATIONS_EXECUTION:+(\`$MIGRATIONS_EXECUTION\`)} |"
             echo "| API image | \`$API_IMAGE\` |"
             echo "| Previous API image | ${PREVIOUS_IMAGE:+\`$PREVIOUS_IMAGE\`} |"
             echo "| Revision | ${REVISION:+\`$REVISION\`} |"
             echo "| Smoke test \`/health/ready\` | ${SMOKE:-not run} |"
             echo "| Rolled back | ${ROLLED_BACK:-false} |"
-            echo "| API | ${FQDN:+https://$FQDN} |"
+            echo "| API (default host) | ${FQDN:+https://$FQDN} |"
+            echo "| API | ${API_URL} |"
             echo "| Panel (default host) | ${PANEL_HOSTNAME:+https://$PANEL_HOSTNAME} |"
+            echo "| Panel | ${PANEL_URL} |"
             if [[ -s migrations.log ]]; then
               echo
               echo '<details><summary>Migrations log</summary>'
@@ -224,7 +251,7 @@ jobs:
     env:
       AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID || vars.AZURE_SUBSCRIPTION_ID }}
       AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID || vars.AZURE_TENANT_ID }}
-      # https://<containerAppFqdn> until the domain is set up, then https://api.goodpages.eu (003d).
+      # https://api.goodpages.eu since 003d (docs/deploy.md, step 11); the panel and its CSP are built from it.
       API_BASE_URL: ${{ vars.API_BASE_URL }}
     steps:
       - name: Mask Azure ids
