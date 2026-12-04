@@ -229,7 +229,34 @@ describe('SessionManager', () => {
 
     const [, init] = fetchMock.mock.calls.at(-1)!
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer restored')
-    expect(init.credentials).toBe('same-origin')
+    expect(init.credentials).toBe('include')
+  })
+
+  it('calls the API at the base address with the cookie included in every call', async () => {
+    const base = 'https://api.example.test'
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === `${base}/api/account/sign-in`) return json(200, token('first'))
+      if (url === `${base}/api/account/refresh`) return json(200, token('second'))
+      if (url === `${base}/api/a`) return json(200, 'ok')
+      return json(204)
+    })
+    const session = create({ baseUrl: base })
+
+    await session.signIn('a@b.c', 'secret')
+    await session.request('/api/a')
+    await session.refresh()
+    await session.signOut()
+
+    const urls = fetchMock.mock.calls.map(([url]) => url as string)
+    expect(urls).toEqual([
+      `${base}/api/account/sign-in`,
+      `${base}/api/a`,
+      `${base}/api/account/refresh`,
+      `${base}/api/account/sign-out`,
+    ])
+    for (const [, init] of fetchMock.mock.calls) {
+      expect((init as RequestInit).credentials).toBe('include')
+    }
   })
 
   it('reports no session when there is no refresh cookie', async () => {

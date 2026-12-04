@@ -1,9 +1,11 @@
 import { currentLocale } from '@/i18n'
+import { normalizeBaseUrl } from './baseUrl'
 import { SessionManager } from './session'
 
 /** The browser session: access token in memory, refresh token in the HttpOnly cookie. */
 export const session = new SessionManager({
   fetch: (input, init) => fetch(input, init),
+  baseUrl: normalizeBaseUrl(import.meta.env.VITE_API_BASE_URL),
   locks:
     typeof navigator !== 'undefined' && navigator.locks
       ? { request: (name, callback) => navigator.locks.request(name, () => callback()) }
