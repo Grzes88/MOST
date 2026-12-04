@@ -8,8 +8,10 @@
 #   otherwise (first deployment) generated with openssl. Always masked in the GitHub Actions log.
 # CONTAINER_IMAGE: image of the current revision of the Container App, so this workflow never reverts the image
 #   set by the application deployment. Unset on the first deployment (the bicepparam default is used).
+# MIGRATIONS_IMAGE: the same for the migrations job (MIGRATIONS_JOB_NAME, default caj-most-migrate).
 
 : "${RESOURCE_GROUP:?RESOURCE_GROUP is required}"
+MIGRATIONS_JOB_NAME="${MIGRATIONS_JOB_NAME:-caj-most-migrate}"
 : "${CONTAINER_APP_NAME:?CONTAINER_APP_NAME is required}"
 : "${DEPLOYER_PRINCIPAL_ID:?DEPLOYER_PRINCIPAL_ID is required (GitHub variable in the production environment)}"
 export DEPLOYER_PRINCIPAL_ID
@@ -79,4 +81,22 @@ if [[ -n $current_image ]]; then
 else
   unset CONTAINER_IMAGE
   echo "Container image: Container App not found, using the placeholder image from main.prod.bicepparam."
+fi
+
+# --- Migrations job image ----------------------------------------------------------------------------
+
+current_job_image=''
+if [[ "$(az resource list --resource-group "$RESOURCE_GROUP" --name "$MIGRATIONS_JOB_NAME" \
+    --resource-type Microsoft.App/jobs --query 'length(@)' --output tsv)" == '1' ]]; then
+  current_job_image="$(az resource show --resource-group "$RESOURCE_GROUP" --name "$MIGRATIONS_JOB_NAME" \
+    --resource-type Microsoft.App/jobs \
+    --query 'properties.template.containers[0].image' --output tsv)"
+fi
+
+if [[ -n $current_job_image ]]; then
+  export MIGRATIONS_IMAGE="$current_job_image"
+  echo "Migrations image: keeping the current job image $current_job_image."
+else
+  unset MIGRATIONS_IMAGE
+  echo "Migrations image: job not found, using the placeholder image from main.prod.bicepparam."
 fi

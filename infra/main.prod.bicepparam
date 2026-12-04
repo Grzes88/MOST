@@ -12,8 +12,20 @@ param postgresAdminPassword = readEnvironmentVariable('POSTGRES_ADMIN_PASSWORD')
 // Falls back to the placeholder image on the first run.
 param containerImage = readEnvironmentVariable('CONTAINER_IMAGE', 'mcr.microsoft.com/k8se/quickstart:latest')
 
-param containerTargetPort = 80
+// Image of the migrations job, kept the same way (infra/scripts/prepare-deployment.sh).
+param migrationsImage = readEnvironmentVariable('MIGRATIONS_IMAGE', 'mcr.microsoft.com/k8se/quickstart-jobs:latest')
+
+// ASPNETCORE_HTTP_PORTS of the API image (src/Most.Api/Dockerfile).
+param containerTargetPort = 8080
 param containerEnvironmentVariables = []
+
+// The Static Web App default host is added in main.bicep (until the domain is set up in 003d).
+param panelOrigins = [
+  'https://panel.goodpages.eu'
+]
+
+// Until the first operator has signed in (then: false, and delete the Bootstrap--Operator--* secrets).
+param bootstrapOperatorEnabled = true
 
 param logAnalyticsDailyQuotaGb = '0.1'
 param logAnalyticsRetentionInDays = 30
