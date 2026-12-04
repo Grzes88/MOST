@@ -73,6 +73,15 @@
   <data name="identity.password_invalid" xml:space="preserve">
     <value>The password must be at least {RequiredLength} characters long and include a lowercase letter, an uppercase letter, a digit and a special character.</value>
   </data>
+  <data name="identity.current_password_required" xml:space="preserve">
+    <value>The current password is required.</value>
+  </data>
+  <data name="identity.current_password_invalid" xml:space="preserve">
+    <value>The current password is incorrect.</value>
+  </data>
+  <data name="identity.new_password_same_as_current" xml:space="preserve">
+    <value>The new password must be different from the current one.</value>
+  </data>
   <data name="identity.preferred_language_invalid" xml:space="preserve">
     <value>The selected language is not supported.</value>
   </data>

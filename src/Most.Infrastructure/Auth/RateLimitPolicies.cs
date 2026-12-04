@@ -11,6 +11,13 @@ public static class RateLimitPolicies
     /// </summary>
     public const string Refresh = "Refresh";
 
+    /// <summary>
+    /// Password change: as strict as sign-in (it checks a password too), 10 requests per minute per client IP
+    /// by default, with its own counter.
+    /// </summary>
+    public const string ChangePassword = "ChangePassword";
+
     public const int SignInDefaultLimit = 10;
     public const int RefreshDefaultLimit = 60;
+    public const int ChangePasswordDefaultLimit = SignInDefaultLimit;
 }

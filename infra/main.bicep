@@ -3,6 +3,8 @@
 
 targetScope = 'resourceGroup'
 
+import { ContainerAppSettings } from 'modules/container-app.bicep'
+
 // ---------- General ----------
 
 @description('Region for all resources except the Static Web App.')
@@ -49,10 +51,21 @@ param containerTargetPort int = 8080
 @description('Additional plain environment variables of the API container: [{ name: string, value: string }].')
 param containerEnvironmentVariables array = []
 
-@description('Browser origins of the admin panel allowed by CORS. The Static Web App default host is added automatically.')
+@description('Browser origins of the admin panel allowed by CORS (only the panel domain: on the Static Web App default host sign-in cannot work anyway, the refresh cookie is SameSite=Strict).')
 param panelOrigins array = [
   'https://panel.goodpages.eu'
 ]
+
+// ---------- Custom domains ----------
+
+@description('Custom domain of the API, e.g. api.goodpages.eu. Empty = no custom domain (deployable without DNS). DNS records must exist before the deployment (docs/deploy.md).')
+param apiCustomDomain string = ''
+
+@description('Custom domain of the panel, e.g. panel.goodpages.eu. Empty = no custom domain. CNAME to the Static Web App default host must exist before the deployment.')
+param panelCustomDomain string = ''
+
+@description('Managed certificates of the Container Apps environment that already exist and were issued: [{ name: string, subject: string }]. Read by infra/scripts/prepare-deployment.sh, so later deployments bind the existing certificate directly (infra/README.md, custom domains section).')
+param existingManagedCertificates array = []
 
 @description('Pass the Bootstrap--Operator--* Key Vault secrets to the API. Set to false once the first operator has signed in, then delete the secrets (a reference to a missing secret fails the revision).')
 param bootstrapOperatorEnabled bool = false
@@ -61,6 +74,14 @@ param bootstrapOperatorEnabled bool = false
 
 @description('Migrations bundle image. The workflow passes the image of the current job, so app deployments are not reverted.')
 param migrationsImage string = 'mcr.microsoft.com/k8se/quickstart-jobs:latest'
+
+// ---------- Logical backups (Container Apps Job) ----------
+
+@description('Backup image (infra/backup/Dockerfile). The workflow passes the image of the current job, so app deployments are not reverted.')
+param backupImage string = 'mcr.microsoft.com/k8se/quickstart-jobs:latest'
+
+@description('Schedule of the backup job in UTC. Default: Monday 02:00 UTC = night from Sunday to Monday in Poland (03:00 CET in winter, 04:00 CEST in summer).')
+param backupCronExpression string = '0 2 * * 1'
 
 @description('Minimum number of API replicas.')
 param containerMinReplicas int = 0
@@ -112,6 +133,7 @@ var names = {
   apiIdentity: 'id-most-api'
   containerApp: 'ca-most-api'
   migrationsJob: 'caj-most-migrate'
+  backupJob: 'caj-most-backup'
   postgresServer: 'psql-most-${suffix}' // 23 characters
   keyVault: 'kv-most-${suffix}' // 21 characters (max 24)
   storageAccount: 'stmost${suffix}' // 19 characters (max 24, lowercase letters and digits only)
@@ -147,19 +169,60 @@ var apiSecrets = concat(
     : []
 )
 
-// The panel on its own domain and, until DNS is set up (003d), on the Static Web App default host.
-var corsOrigins = concat(panelOrigins, ['https://${staticWebApp.outputs.defaultHostname}'])
-
 var apiEnvironmentVariables = concat(
   [
     { name: 'ASPNETCORE_ENVIRONMENT', value: 'Production' }
     // Container Apps ingress sets X-Forwarded-For / X-Forwarded-Proto (rate limits per client IP, HTTPS detection).
     { name: 'ForwardedHeaders__Enabled', value: 'true' }
   ],
-  map(range(0, length(corsOrigins)), i => { name: 'Cors__AllowedOrigins__${i}', value: corsOrigins[i] }),
+  map(range(0, length(panelOrigins)), i => { name: 'Cors__AllowedOrigins__${i}', value: panelOrigins[i] }),
   map(apiSecrets, secret => { name: secret.env, secretRef: secret.name }),
   containerEnvironmentVariables
 )
+
+// One set of parameters for both deployments of the API module (below), so the second one never changes the
+// image or configuration applied by the first.
+var apiAppSettings ContainerAppSettings = {
+  location: location
+  tags: tags
+  name: names.containerApp
+  environmentId: monitoring.outputs.containerAppsEnvironmentId
+  identityId: apiIdentity.outputs.id
+  image: containerImage
+  targetPort: containerTargetPort
+  environmentVariables: apiEnvironmentVariables
+  keyVaultSecrets: map(apiSecrets, secret => { name: secret.name, keyVaultUrl: '${secretUrl}${secret.vaultSecret}' })
+  minReplicas: containerMinReplicas
+  maxReplicas: containerMaxReplicas
+  cpu: containerCpu
+  memory: containerMemory
+  livenessPath: '/health/live'
+  readinessPath: '/health/ready'
+}
+
+// ---------- API custom domain ----------
+// A managed certificate can be created only for a host name already added to the app, so the first deployment
+// with a domain has two phases: the app with the domain unbound ("Disabled") → the certificate → the app again
+// with the domain bound ("SniEnabled"). When the certificate already exists (every later deployment), the first
+// deployment of the app binds it directly and the other two steps are skipped: no new certificate, and HTTPS
+// on the domain is never switched off (infra/README.md, "Własne domeny").
+
+var apiDomainEnabled = !empty(apiCustomDomain)
+var apiIssuedCertificates = filter(existingManagedCertificates, certificate => certificate.subject == apiCustomDomain)
+var apiCertificateExists = apiDomainEnabled && !empty(apiIssuedCertificates)
+var apiCertificateName = concat(
+  map(apiIssuedCertificates, certificate => certificate.name),
+  ['mc-${replace(apiCustomDomain, '.', '-')}']
+)[0]
+var apiCertificateId = resourceId(
+  'Microsoft.App/managedEnvironments/managedCertificates',
+  names.containerAppsEnvironment,
+  apiCertificateName
+)
+var apiDomainsBound = apiDomainEnabled
+  ? [{ name: apiCustomDomain, bindingType: 'SniEnabled', certificateId: apiCertificateId }]
+  : []
+var apiDomainsUnbound = apiDomainEnabled ? [{ name: apiCustomDomain, bindingType: 'Disabled' }] : []
 
 // ---------- Resources ----------
 
@@ -229,23 +292,40 @@ module backupStorage 'modules/backup-storage.bicep' = {
   }
 }
 
+// Phase 1: the domain bound when its certificate exists, otherwise added unbound.
 module containerApp 'modules/container-app.bicep' = {
   name: 'container-app'
   params: {
+    settings: apiAppSettings
+    customDomains: apiCertificateExists ? apiDomainsBound : apiDomainsUnbound
+  }
+}
+
+// Phase 2 (only the first time): the certificate for the host name added in phase 1 ...
+module apiCertificate 'modules/managed-certificate.bicep' = if (apiDomainEnabled && !apiCertificateExists) {
+  name: 'api-certificate'
+  params: {
     location: location
     tags: tags
-    name: names.containerApp
-    environmentId: monitoring.outputs.containerAppsEnvironmentId
-    identityId: apiIdentity.outputs.id
-    image: containerImage
-    targetPort: containerTargetPort
-    environmentVariables: apiEnvironmentVariables
-    keyVaultSecrets: map(apiSecrets, secret => { name: secret.name, keyVaultUrl: '${secretUrl}${secret.vaultSecret}' })
-    minReplicas: containerMinReplicas
-    maxReplicas: containerMaxReplicas
-    cpu: containerCpu
-    memory: containerMemory
+    environmentName: names.containerAppsEnvironment
+    name: apiCertificateName
+    subjectName: apiCustomDomain
   }
+  dependsOn: [
+    containerApp
+  ]
+}
+
+// ... phase 3: the same app parameters with the domain bound to it.
+module containerAppDomainBinding 'modules/container-app.bicep' = if (apiDomainEnabled && !apiCertificateExists) {
+  name: 'container-app-domain-binding'
+  params: {
+    settings: apiAppSettings
+    customDomains: apiDomainsBound
+  }
+  dependsOn: [
+    apiCertificate
+  ]
 }
 
 module migrationsJob 'modules/migrations-job.bicep' = {
@@ -261,19 +341,48 @@ module migrationsJob 'modules/migrations-job.bicep' = {
   }
 }
 
+module backupJob 'modules/backup-job.bicep' = {
+  name: 'backup-job'
+  params: {
+    location: location
+    tags: tags
+    name: names.backupJob
+    environmentId: monitoring.outputs.containerAppsEnvironmentId
+    identityId: apiIdentity.outputs.id
+    identityClientId: apiIdentity.outputs.clientId
+    image: backupImage
+    cronExpression: backupCronExpression
+    postgresHost: postgres.outputs.fqdn
+    databaseName: postgres.outputs.databaseName
+    postgresUser: postgresAdminLogin
+    passwordSecretUrl: '${secretUrl}postgres-admin-password'
+    storageAccountName: backupStorage.outputs.name
+    containerName: backupContainerName
+  }
+}
+
 module staticWebApp 'modules/static-web-app.bicep' = {
   name: 'static-web-app'
   params: {
     location: staticWebAppLocation
     tags: tags
     name: names.staticWebApp
+    customDomain: panelCustomDomain
   }
 }
 
 // ---------- Outputs ----------
 
+// DNS (docs/deploy.md, step 11): CNAME api → containerAppFqdn, TXT asuid.api → customDomainVerificationId,
+// CNAME panel → staticWebAppDefaultHostname.
 output containerAppFqdn string = containerApp.outputs.fqdn
+output customDomainVerificationId string = containerApp.outputs.customDomainVerificationId
+output apiUrl string = apiDomainEnabled ? 'https://${apiCustomDomain}' : 'https://${containerApp.outputs.fqdn}'
+output panelUrl string = empty(panelCustomDomain)
+  ? 'https://${staticWebApp.outputs.defaultHostname}'
+  : 'https://${panelCustomDomain}'
 output migrationsJobName string = migrationsJob.outputs.name
+output backupJobName string = backupJob.outputs.name
 output keyVaultName string = keyVault.outputs.name
 output keyVaultUri string = keyVault.outputs.uri
 output postgresServerFqdn string = postgres.outputs.fqdn
