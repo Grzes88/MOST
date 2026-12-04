@@ -1,6 +1,6 @@
 # Spec 003 — Wdrożenie na Azure
 
-Status: szkic do akceptacji · 01.12.2026
+Status: zrealizowana · 04.12.2026 (003a–003d; kroki ręczne 003d po scaleniu: `docs/deploy.md`, kroki 11–15)
 Zależy od: 002 (etap 1 zamknięty)
 Domyka otwarte punkty: `ForwardedHeaders` za reverse proxy, migracje przez bundle zamiast przy starcie.
 
@@ -20,8 +20,8 @@ Poza zakresem: szablon Blog (005), Hangfire, wiele instancji API, środowisko st
 | Repliki API | `minReplicas: 0`, **`maxReplicas: 1`** | Cache w pamięci procesu i okres przejściowy refresh tokenu zakładają jedną instancję (zob. „Otwarte” w stanie projektu). Zimny start ~kilka sekund jest akceptowalny na etapie MVP. |
 | Baza | **PostgreSQL Flexible Server 17**, Burstable **B1MS**, 32 GB, auto-grow **wyłączony** | Nowe konto ma 12 miesięcy darmowego B1MS (750 h, 32 GB danych + 32 GB kopii). Licznik darmowy liczy *przydzielone* GB, więc nie można przekroczyć 32 GB. |
 | Sieć bazy | Dostęp publiczny + reguła „Allow Azure services”, wymuszone TLS, bez VNet | VNet podnosi koszt i złożoność; przy jednym kliencie ryzyko jest akceptowalne. Do ponownej oceny przy sieci partnerów. |
-| Panel (Vue) | **Azure Static Web Apps**, plan Free | Statyczny build, własna domena i certyfikat w cenie planu. *(Do potwierdzenia limitów planu Free w 003d).* |
-| Rejestr obrazów | **GHCR** (`ghcr.io/grzes88/most-api`, `ghcr.io/grzes88/most-migrate`), **publiczny** | Bez kosztu; ACR jest darmowy tylko 12 mies. na nowym koncie. Repo jest publiczne, a w obrazach nie ma sekretów, więc Container Apps nie potrzebuje poświadczeń do rejestru. |
+| Panel (Vue) | **Azure Static Web Apps**, plan Free | Statyczny build, własna domena i certyfikat w cenie planu (Free: do 2 własnych domen, certyfikat zarządzany bez opłat — potwierdzone w 003d). |
+| Rejestr obrazów | **GHCR** (`ghcr.io/grzes88/most-api`, `ghcr.io/grzes88/most-migrate`, od 003d `ghcr.io/grzes88/most-backup`), **publiczny** | Bez kosztu; ACR jest darmowy tylko 12 mies. na nowym koncie. Repo jest publiczne, a w obrazach nie ma sekretów, więc Container Apps nie potrzebuje poświadczeń do rejestru. |
 | Sekrety | **Key Vault** + managed identity aplikacji; sekrety Container Apps jako referencje do Key Vault | Nic w repo ani w zmiennych GitHuba poza identyfikatorami. |
 | CI → Azure | **OIDC** (federated credential na `master` i środowisko `production`), bez haseł service principal | Brak długożyjących sekretów w GitHubie. |
 | Infrastruktura | **Bicep** w `infra/`, uruchamiany ręcznie (`workflow_dispatch`) z `what-if` | Odtwarzalność; zmiany infra rzadkie i świadome. |
@@ -134,15 +134,60 @@ Domena kupiona; DNS ustawiamy dopiero w 003d. Do tego czasu 003a–c sprawdzamy 
 - CI: niewymagany job „Docker images” (build obu obrazów bez push przy zmianach w `src/` i plikach budowania).
 - Przebieg i kroki ręczne: `infra/README.md` („Wdrożenie aplikacji”), `docs/deploy.md` (kroki 8–9).
 
-### 003d — Domena, HTTPS, panel, kopie zapasowe
-- DNS u rejestratora: CNAME `api` → Container App, CNAME `panel` → Static Web Apps, rekordy TXT weryfikacji.
-- Certyfikaty zarządzane (darmowe) dla obu subdomen.
-- Ciasteczko refresh: `Domain` niewymagane (ciasteczko hosta `api.goodpages.eu`), `SameSite=Strict` zostaje; sprawdzić logowanie, odświeżenie i wylogowanie w przeglądarce.
+### 003d — Domeny, HTTPS, zmiana hasła, kopie zapasowe
+- **Domeny w Bicepie** (Bicep jest właścicielem całej konfiguracji poza obrazami): parametry `apiCustomDomain =
+  'api.goodpages.eu'` i `panelCustomDomain = 'panel.goodpages.eu'` (pusty = bez domeny, moduły wdrażalne bez DNS).
+  - **API**: certyfikat zarządzany środowiska (`managedEnvironments/managedCertificates`, walidacja `CNAME`,
+    bezpłatny) i powiązanie `SniEnabled`. Pierwsze wdrożenie z domeną: aplikacja z domeną `Disabled` → certyfikat →
+    drugie wdrożenie modułu aplikacji z `SniEnabled`; obie fazy dostają **ten sam obiekt ustawień** (typ
+    `ContainerAppSettings`), więc druga nie zmienia obrazu ani konfiguracji. Kolejne wdrożenia są idempotentne:
+    `prepare-deployment.sh` przekazuje wystawione certyfikaty (`existingManagedCertificates`), a Bicep od razu wiąże
+    istniejący certyfikat i pomija pozostałe fazy — bez ponownego certyfikatu i bez chwilowego wyłączenia HTTPS
+    (`infra/README.md`, „Własne domeny”).
+  - **Panel**: `staticSites/customDomains` z walidacją `cname-delegation`; certyfikat zarządzany przez SWA
+    (plan Free: do 2 własnych domen, certyfikat bez opłat).
+  - Outputy do DNS: `containerAppFqdn`, `customDomainVerificationId` (rekord `TXT asuid.api`),
+    `staticWebAppDefaultHostname`; plus `apiUrl`, `panelUrl`, `backupJobName`.
+- **DNS u rejestratora** (Spaceship, ręcznie, przed wydaniem): `CNAME api` → FQDN Container App, `TXT asuid.api` →
+  verification id, `CNAME panel` → domyślny host SWA (`docs/deploy.md`, krok 11). Domena główna `goodpages.eu` —
+  poza zakresem (strona o usłudze przed spec 008); opcjonalne przekierowanie u rejestratora na panel.
+- **CORS**: tylko `https://panel.goodpages.eu` (domyślny host SWA usunięty — logowanie i tak tam nie działa przez
+  `SameSite=Strict`). Ciasteczko refresh bez zmian: ciasteczko hosta `api.goodpages.eu` bez `Domain`,
+  `SameSite=Strict`; `panel.` i `api.` to ten sam site, więc odświeżanie sesji działa.
+- **Zmiana hasła** (backend): `POST /api/account/password` (zalogowany) z `{ currentPassword, newPassword }`.
+  Polityka haseł Identity; błędy jako kody `identity.current_password_required`, `identity.current_password_invalid`
+  (złe obecne hasło albo zablokowane konto — celowo nierozróżnialne), `identity.password_invalid` (polityka),
+  `identity.new_password_same_as_current`, z tłumaczeniami `pl`/`en`. Złe obecne hasło liczy się do blokady jak
+  nieudane logowanie, a zablokowane konto jest odrzucane także z dobrym hasłem (ścieżka nie omija blokady).
+  Własny limit `ChangePassword` = limit logowania (10/min na IP). Po zmianie: refresh tokeny innych sesji
+  **usuwane** (nie odwoływane — odwołany token użyty ponownie uruchamia wykrywanie kradzieży i zakończyłby też
+  bieżącą sesję), token bieżącej sesji **rotowany** (nowe ciasteczko i access token w odpowiedzi); wydane access
+  tokeny wygasają same (do 60 min, znane ograniczenie). Bez ekranu w panelu (formularz w spec 004, Nuxt);
+  do tego czasu PowerShell (`docs/deploy.md`, krok 13.2). Testy integracyjne: sukces, złe hasło, polityka,
+  walidacja, blokada, unieważnienie innych sesji, rotacja bieżącej, brak dostępu bez zalogowania, limit żądań.
+- **Sekrety startowe operatora**: operator istnieje (003c), więc `bootstrapOperatorEnabled = false`; po wydaniu
+  zmiana hasła operatora i usunięcie sekretów `Bootstrap--Operator--*` z Key Vault (soft delete 90 dni + purge
+  protection — `docs/deploy.md`, krok 13.3).
 - **Kopie zapasowe**:
   - automatyczne PITR Flexible Server, retencja 7 dni (w cenie),
-  - dodatkowo cotygodniowy `pg_dump -Fc` przez Container Apps Job (cron) do Blob Storage, lifecycle 12 tygodni, dostęp przez managed identity.
-- **Próba odtworzenia** opisana w `docs/deploy.md` i wykonana raz: przywrócenie PITR do nowego serwera + odtworzenie dumpa lokalnie.
-- Pierwszy operator na produkcji: z sekretów `Bootstrap:Operator:*`, potem zmiana hasła i usunięcie sekretu z Key Vault.
+  - kopia logiczna: Container Apps Job **`caj-most-backup`**, harmonogram `0 2 * * 1` (UTC; noc z niedzieli na
+    poniedziałek czasu PL) i ręcznie; obraz `ghcr.io/grzes88/most-backup` (`infra/backup/`: Alpine +
+    `postgresql17-client`, `curl`, `jq`) — `pg_dump -Fc` bazy `most` → `most-<UTC>.dump` → *Put Blob* do kontenera
+    `pg-backups` tokenem tożsamości `id-most-api` z endpointu `IDENTITY_ENDPOINT` (REST zamiast `az`/`azcopy` —
+    uzasadnienie w `infra/README.md`); hasło bazy z Key Vault przez referencję; każda porażka (dump, pusty lub
+    nieczytelny plik, token, upload ≠ 201) kończy wykonanie błędem; retencja 84 dni (reguła cyklu życia z 003a).
+  - Obraz budowany i wypychany przez `deploy.yml` (tag = sha, przekazywany do Bicepa, zachowywany przez
+    `prepare-deployment.sh`), CI „Docker images” buduje go przy zmianach w `infra/backup/`; widoczność pakietu
+    GHCR ustawiana ręcznie na publiczną (krok 14.1).
+- **Próba odtworzenia** opisana w `docs/deploy.md` (krok 15): PITR do `psql-most-restore-test` → liczby wierszy →
+  usunięcie serwera; najnowszy `.dump` (rola *Storage Blob Data Reader*) → `pg_restore` do lokalnego PostgreSQL;
+  dziennik prób do uzupełnienia po wykonaniu.
+- **Pierwsze wydanie `v0.3.0`** (`docs/deploy.md`, kroki 9 i 12): `release/v0.3.0` od `develop` → PR do `master`
+  (wymagane checki) → squash → `deploy.yml` (dwa zatwierdzenia) → tag i GitHub Release **ręcznie**
+  (`gh release create`) po udanym wdrożeniu. `master` → `develop` nie scalamy (squash; zasada: `develop` zawiera
+  wszystko z `master`, hotfixy przenoszone osobnym PR). Otwarte przed `v0.4.0`: przy samym squashu baza scalenia
+  `master`/`develop` się nie przesuwa, więc kolejny PR wydania będzie miał konflikty — propozycja: PR-y
+  `release/*` → `master` przez merge commit.
 
 ## Kryteria akceptacji
 1. `infra.yml` z czystej subskrypcji tworzy całe środowisko bez kroków w portalu (poza opisanymi w `docs/deploy.md`).
