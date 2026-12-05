@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English. Keys must match Messages.resx exactly. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="common.not_found" xml:space="preserve">
+    <value>{Resource} with identifier {Key} was not found.</value>
+  </data>
+  <data name="common.forbidden" xml:space="preserve">
+    <value>You do not have permission to perform this operation.</value>
+  </data>
+  <data name="common.unauthorized" xml:space="preserve">
+    <value>You must sign in.</value>
+  </data>
+  <data name="common.conflict" xml:space="preserve">
+    <value>The operation conflicts with the current state of the data.</value>
+  </data>
+  <data name="common.duplicate" xml:space="preserve">
+    <value>An item with the same data already exists.</value>
+  </data>
+  <data name="common.validation_failed" xml:space="preserve">
+    <value>The submitted data is invalid.</value>
+  </data>
+  <data name="common.unexpected" xml:space="preserve">
+    <value>An unexpected error occurred. Please try again later.</value>
+  </data>
+  <data name="common.page_invalid" xml:space="preserve">
+    <value>The page number must be greater than {ComparisonValue}.</value>
+  </data>
+  <data name="common.page_size_invalid" xml:space="preserve">
+    <value>The page size must be between {From} and {To}.</value>
+  </data>
+  <data name="common.too_many_requests" xml:space="preserve">
+    <value>Too many attempts. Please try again in a moment.</value>
+  </data>
+  <data name="resource.user" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="identity.invalid_credentials" xml:space="preserve">
+    <value>Invalid e-mail or password.</value>
+  </data>
+  <data name="identity.refresh_token_invalid" xml:space="preserve">
+    <value>Your session has expired. Please sign in again.</value>
+  </data>
+  <data name="identity.email_required" xml:space="preserve">
+    <value>E-mail address is required.</value>
+  </data>
+  <data name="identity.email_invalid" xml:space="preserve">
+    <value>E-mail address is invalid.</value>
+  </data>
+  <data name="identity.email_taken" xml:space="preserve">
+    <value>An account with this e-mail address already exists.</value>
+  </data>
+  <data name="identity.display_name_required" xml:space="preserve">
+    <value>The name is required.</value>
+  </data>
+  <data name="identity.display_name_length" xml:space="preserve">
+    <value>The name must be between {MinLength} and {MaxLength} characters long.</value>
+  </data>
+  <data name="identity.password_required" xml:space="preserve">
+    <value>Password is required.</value>
+  </data>
+  <data name="identity.password_invalid" xml:space="preserve">
+    <value>The password must be at least {RequiredLength} characters long and include a lowercase letter, an uppercase letter, a digit and a special character.</value>
+  </data>
+  <data name="identity.current_password_required" xml:space="preserve">
+    <value>The current password is required.</value>
+  </data>
+  <data name="identity.current_password_invalid" xml:space="preserve">
+    <value>The current password is incorrect.</value>
+  </data>
+  <data name="identity.new_password_same_as_current" xml:space="preserve">
+    <value>The new password must be different from the current one.</value>
+  </data>
+  <data name="identity.preferred_language_invalid" xml:space="preserve">
+    <value>The selected language is not supported.</value>
+  </data>
+  <data name="identity.operator_only" xml:space="preserve">
+    <value>This operation is available to the operator only.</value>
+  </data>
+  <data name="resource.workspace" xml:space="preserve">
+    <value>Workspace</value>
+  </data>
+  <data name="workspaces.name_required" xml:space="preserve">
+    <value>The workspace name is required.</value>
+  </data>
+  <data name="workspaces.name_length" xml:space="preserve">
+    <value>The workspace name must be between {MinLength} and {MaxLength} characters long.</value>
+  </data>
+  <data name="workspaces.slug_invalid" xml:space="preserve">
+    <value>The workspace address may contain only lowercase letters, digits and single hyphens between them (up to 80 characters).</value>
+  </data>
+  <data name="workspaces.slug_taken" xml:space="preserve">
+    <value>A workspace with this address already exists.</value>
+  </data>
+  <data name="workspaces.industry_too_long" xml:space="preserve">
+    <value>The industry may be at most {MaxLength} characters long.</value>
+  </data>
+  <data name="workspaces.default_language_invalid" xml:space="preserve">
+    <value>The selected workspace language is not supported.</value>
+  </data>
+  <data name="workspaces.owner_required" xml:space="preserve">
+    <value>Choose the owner of the workspace.</value>
+  </data>
+  <data name="workspaces.workspace_access_denied" xml:space="preserve">
+    <value>You do not have access to this workspace.</value>
+  </data>
+  <data name="workspaces.workspace_suspended" xml:space="preserve">
+    <value>This workspace is suspended.</value>
+  </data>
+  <data name="workspaces.permission_denied" xml:space="preserve">
+    <value>Your role in this workspace does not allow this operation.</value>
+  </data>
+  <data name="workspaces.last_owner" xml:space="preserve">
+    <value>A workspace must have at least one owner. Give this role to someone else first.</value>
+  </data>
+  <data name="workspaces.already_member" xml:space="preserve">
+    <value>This person is already a member of the workspace.</value>
+  </data>
+  <data name="workspaces.role_invalid" xml:space="preserve">
+    <value>Choose a valid role.</value>
+  </data>
+  <data name="workspaces.account_not_found" xml:space="preserve">
+    <value>There is no account with the address {Key}. Ask the operator to create it.</value>
+  </data>
+  <data name="workspaces.permission_changes_required" xml:space="preserve">
+    <value>Provide at least one permission change.</value>
+  </data>
+  <data name="workspaces.permission_invalid" xml:space="preserve">
+    <value>Unknown permission area or action.</value>
+  </data>
+  <data name="workspaces.owner_role_required" xml:space="preserve">
+    <value>Only an owner of the workspace can grant, take away or remove the owner role.</value>
+  </data>
+  <data name="resource.workspace_membership" xml:space="preserve">
+    <value>Membership</value>
+  </data>
+</root>

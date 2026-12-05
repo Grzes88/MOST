@@ -1,0 +1,231 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, master, 'release/**']
+  push:
+    branches: [develop, master]
+  # Called by deploy.yml (the same checks before a deployment, without duplicating the steps).
+  workflow_call:
+    inputs:
+      skip-docker-images:
+        description: Skip the "Docker images" job (the caller builds and pushes the images itself).
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# github.workflow is the caller's name when called from deploy.yml ("Deploy"), so a push to master does not make
+# this workflow and the deployment cancel each other.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  TEST_RESULTS: ${{ github.workspace }}/TestResults
+
+jobs:
+  backend:
+    name: Backend (.NET)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: |
+          dotnet restore
+          dotnet tool restore
+
+      - name: Build
+        run: dotnet build --no-restore --configuration Release
+
+      # Fails when the EF Core model changed without a new migration.
+      - name: Check migrations
+        run: >-
+          dotnet ef migrations has-pending-model-changes --no-build --configuration Release
+          --project src/Most.Infrastructure --startup-project src/Most.Api
+
+      - name: Unit tests
+        run: >-
+          dotnet test --project tests/Most.UnitTests --no-build --configuration Release
+          --results-directory "$TEST_RESULTS"
+          --report-xunit-trx --report-xunit-trx-filename unit.trx
+          --report-xunit-markdown --report-xunit-markdown-filename unit.md
+
+      - name: Architecture tests
+        run: >-
+          dotnet test --project tests/Most.ArchitectureTests --no-build --configuration Release
+          --results-directory "$TEST_RESULTS"
+          --report-xunit-trx --report-xunit-trx-filename architecture.trx
+          --report-xunit-markdown --report-xunit-markdown-filename architecture.md
+
+      # Uses Docker on the runner to start PostgreSQL with Testcontainers.
+      - name: Integration tests
+        run: >-
+          dotnet test --project tests/Most.IntegrationTests --no-build --configuration Release
+          --results-directory "$TEST_RESULTS"
+          --report-xunit-trx --report-xunit-trx-filename integration.trx
+          --report-xunit-markdown --report-xunit-markdown-filename integration.md
+
+      - name: Test report
+        if: ${{ !cancelled() }}
+        run: |
+          for suite in unit architecture integration; do
+            if [ -f "$TEST_RESULTS/$suite.md" ]; then
+              echo "## Tests: $suite" >> "$GITHUB_STEP_SUMMARY"
+              cat "$TEST_RESULTS/$suite.md" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: ${{ env.TEST_RESULTS }}
+          if-no-files-found: warn
+
+  admin:
+    name: Admin panel (Vue)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web/admin
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/admin/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Check locale keys
+        run: npm run check:locales
+
+      - name: Unit tests
+        run: npm run test
+
+      - name: Build
+        run: npm run build
+
+  infra:
+    name: Infra (Bicep)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Path filters on the whole workflow would skip the required checks, so the filter is a step.
+      - name: Detect infra changes
+        id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then base="$PR_BASE_SHA"; else base="$PUSH_BEFORE_SHA"; fi
+          if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            changed=true
+          elif git diff --quiet "$base" HEAD -- infra/; then
+            changed=false
+          else
+            changed=true
+          fi
+          echo "Infra changed: $changed"
+          echo "infra=$changed" >> "$GITHUB_OUTPUT"
+
+      - name: Build Bicep
+        if: steps.changes.outputs.infra == 'true'
+        run: |
+          az bicep install
+          az bicep build --file infra/main.bicep --stdout > /dev/null 2> build.txt || { cat build.txt; exit 1; }
+          cat build.txt
+          # Linter warnings fail the build (rule exceptions belong in infra/bicepconfig.json with a reason).
+          if grep -qE ': (Warning|Error) ' build.txt; then exit 1; fi
+
+  docker:
+    name: Docker images
+    # Not a required check. Skipped when deploy.yml calls this workflow (its "images" job builds the same images).
+    if: ${{ !inputs.skip-docker-images }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Same approach as "Infra (Bicep)": a filter step instead of path filters on the workflow.
+      - name: Detect image changes
+        id: changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then base="$PR_BASE_SHA"; else base="$PUSH_BEFORE_SHA"; fi
+          if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            changed=true
+            backup=true
+          else
+            if git diff --quiet "$base" HEAD -- src/ 'Directory.*.props' global.json dotnet-tools.json .dockerignore; then
+              changed=false
+            else
+              changed=true
+            fi
+            if git diff --quiet "$base" HEAD -- infra/backup/; then backup=false; else backup=true; fi
+          fi
+          echo "Image inputs changed: $changed (API, migrations), $backup (backup)"
+          echo "images=$changed" >> "$GITHUB_OUTPUT"
+          echo "backup=$backup" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+        if: steps.changes.outputs.images == 'true' || steps.changes.outputs.backup == 'true'
+
+      # Build only, no push. The layer cache (scopes) is shared with the "images" job of deploy.yml.
+      - name: Build API image
+        if: steps.changes.outputs.images == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: src/Most.Api/Dockerfile
+          push: false
+          tags: most-api:ci
+          cache-from: type=gha,scope=most-api
+          cache-to: type=gha,scope=most-api,mode=max
+
+      - name: Build migrations image
+        if: steps.changes.outputs.images == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: src/Most.Api/Dockerfile.migrations
+          push: false
+          tags: most-migrate:ci
+          cache-from: type=gha,scope=most-migrate
+          cache-to: type=gha,scope=most-migrate,mode=max
+
+      # Own build context (infra/backup), built only when that directory changes.
+      - name: Build backup image
+        if: steps.changes.outputs.backup == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: infra/backup
+          file: infra/backup/Dockerfile
+          push: false
+          tags: most-backup:ci
+          cache-from: type=gha,scope=most-backup
+          cache-to: type=gha,scope=most-backup,mode=max

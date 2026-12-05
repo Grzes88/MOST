@@ -283,6 +283,8 @@ Generated_Code/
 # because we have git ;-)
 _UpgradeReport_Files/
 Backup*/
+# ...but not the logical backup image of the database (case-insensitive match on Windows).
+!infra/backup/
 UpgradeLog*.XML
 UpgradeLog*.htm
 ServiceFabricBackup/
@@ -424,3 +426,17 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+## MOST
+# JetBrains Rider
+.idea/
+
+# Publish profiles and Azure service dependencies
+Properties/PublishProfiles/
+Properties/ServiceDependencies/
+
+# Local settings and secrets
+appsettings.*.local.json
+.env
+.env.*
+!.env.example

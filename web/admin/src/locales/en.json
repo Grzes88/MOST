@@ -1,0 +1,101 @@
+{
+  "app": {
+    "title": "MOST"
+  },
+  "language": {
+    "label": "Language",
+    "pl": "Polski",
+    "en": "English"
+  },
+  "common": {
+    "signOut": "Sign out",
+    "backToStart": "Back to start"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "email": "E-mail",
+    "password": "Password",
+    "submit": "Sign in"
+  },
+  "start": {
+    "greeting": "Welcome, {name}",
+    "noWorkspaces": "You do not have access to any workspace yet."
+  },
+  "health": {
+    "summary": "API {version} · database: {database}"
+  },
+  "errors": {
+    "network": "Could not connect to the API.",
+    "forbidden": "You do not have access to this page.",
+    "notFound": "Page not found."
+  },
+  "roles": {
+    "owner": "Owner",
+    "editor": "Editor",
+    "viewer": "Viewer"
+  },
+  "workspace": {
+    "switcher": "Workspace",
+    "choose": "Choose a workspace",
+    "option": "{name} ({role})",
+    "optionSuspended": "{name} ({role}, suspended)",
+    "yourRole": "Your role: {role}",
+    "operatorView": "You are viewing as the operator (full access).",
+    "suspended": "This workspace is suspended. Members have no access to it."
+  },
+  "nav": {
+    "label": "Workspace menu",
+    "overview": "Overview",
+    "members": "Members"
+  },
+  "members": {
+    "title": "Members",
+    "count": "{count} member | {count} members",
+    "email": "E-mail",
+    "role": "Role",
+    "name": "Name",
+    "publishApproval": "Requires publish approval",
+    "since": "Since",
+    "add": "Add member",
+    "remove": "Remove",
+    "confirmRemove": "Remove {name} from the workspace?"
+  },
+  "operator": {
+    "center": "Operator Center",
+    "workspaces": "Workspaces",
+    "searchWorkspaces": "Search by name or address",
+    "search": "Search",
+    "newWorkspace": "New workspace",
+    "workspaceCount": "{count} workspace | {count} workspaces",
+    "name": "Name",
+    "slug": "Address",
+    "industry": "Industry",
+    "language": "Language",
+    "demo": "Demo workspace",
+    "status": "Status",
+    "createdAt": "Created",
+    "active": "Active",
+    "suspended": "Suspended",
+    "suspend": "Suspend",
+    "resume": "Resume",
+    "pages": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {total}",
+    "create": "Create",
+    "owner": "Owner",
+    "ownerSelected": "{name} ({email})",
+    "change": "Change",
+    "searchUsers": "Search a person by e-mail or name",
+    "userOption": "{name} ({email})",
+    "noUsers": "No people found.",
+    "newUser": "New user",
+    "newUserHint": "An account with a temporary password. Hand the password over through a secure channel, not through the panel.",
+    "userEmail": "E-mail",
+    "displayName": "Display name",
+    "temporaryPassword": "Temporary password",
+    "createUser": "Create account",
+    "userCreated": "Account {email} created. You can now add it to a workspace.",
+    "backToWorkspaces": "Back to workspaces"
+  }
+}

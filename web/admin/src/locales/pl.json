@@ -1,0 +1,101 @@
+{
+  "app": {
+    "title": "MOST"
+  },
+  "language": {
+    "label": "Język",
+    "pl": "Polski",
+    "en": "English"
+  },
+  "common": {
+    "signOut": "Wyloguj",
+    "backToStart": "Wróć na start"
+  },
+  "signIn": {
+    "title": "Logowanie",
+    "email": "E-mail",
+    "password": "Hasło",
+    "submit": "Zaloguj"
+  },
+  "start": {
+    "greeting": "Witaj, {name}",
+    "noWorkspaces": "Nie masz jeszcze dostępu do żadnej przestrzeni."
+  },
+  "health": {
+    "summary": "API {version} · baza danych: {database}"
+  },
+  "errors": {
+    "network": "Nie udało się połączyć z API.",
+    "forbidden": "Nie masz dostępu do tej strony.",
+    "notFound": "Nie znaleziono strony."
+  },
+  "roles": {
+    "owner": "Właściciel",
+    "editor": "Redaktor",
+    "viewer": "Podgląd"
+  },
+  "workspace": {
+    "switcher": "Przestrzeń",
+    "choose": "Wybierz przestrzeń",
+    "option": "{name} ({role})",
+    "optionSuspended": "{name} ({role}, zawieszona)",
+    "yourRole": "Twoja rola: {role}",
+    "operatorView": "Przeglądasz jako operator (pełny dostęp).",
+    "suspended": "Ta przestrzeń jest zawieszona. Członkowie nie mają do niej dostępu."
+  },
+  "nav": {
+    "label": "Menu przestrzeni",
+    "overview": "Przegląd",
+    "members": "Członkowie"
+  },
+  "members": {
+    "title": "Członkowie",
+    "count": "{count} członek | {count} członków | {count} członków",
+    "email": "E-mail",
+    "role": "Rola",
+    "name": "Imię i nazwisko",
+    "publishApproval": "Wymaga akceptacji publikacji",
+    "since": "Od",
+    "add": "Dodaj członka",
+    "remove": "Usuń",
+    "confirmRemove": "Usunąć {name} z przestrzeni?"
+  },
+  "operator": {
+    "center": "Centrum operatora",
+    "workspaces": "Przestrzenie",
+    "searchWorkspaces": "Szukaj po nazwie lub adresie",
+    "search": "Szukaj",
+    "newWorkspace": "Nowa przestrzeń",
+    "workspaceCount": "{count} przestrzeń | {count} przestrzenie | {count} przestrzeni",
+    "name": "Nazwa",
+    "slug": "Adres",
+    "industry": "Branża",
+    "language": "Język",
+    "demo": "Przestrzeń demonstracyjna",
+    "status": "Stan",
+    "createdAt": "Utworzono",
+    "active": "Aktywna",
+    "suspended": "Zawieszona",
+    "suspend": "Zawieś",
+    "resume": "Wznów",
+    "pages": "Strony",
+    "previous": "Poprzednia",
+    "next": "Następna",
+    "pageOf": "Strona {page} z {total}",
+    "create": "Utwórz",
+    "owner": "Właściciel",
+    "ownerSelected": "{name} ({email})",
+    "change": "Zmień",
+    "searchUsers": "Szukaj osoby po e-mailu lub nazwie",
+    "userOption": "{name} ({email})",
+    "noUsers": "Nie znaleziono osób.",
+    "newUser": "Nowy użytkownik",
+    "newUserHint": "Konto z hasłem tymczasowym. Przekaż hasło osobie bezpiecznym kanałem, nie przez panel.",
+    "userEmail": "E-mail",
+    "displayName": "Nazwa wyświetlana",
+    "temporaryPassword": "Hasło tymczasowe",
+    "createUser": "Utwórz konto",
+    "userCreated": "Utworzono konto {email}. Możesz je teraz dodać do przestrzeni.",
+    "backToWorkspaces": "Wróć do przestrzeni"
+  }
+}

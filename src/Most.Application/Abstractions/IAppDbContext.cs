@@ -1,0 +1,26 @@
+using Microsoft.EntityFrameworkCore;
+using Most.Core.Entities.Identity;
+using Most.Core.Entities.Workspaces;
+
+namespace Most.Application.Abstractions;
+
+/// <summary>
+/// Data access for handlers. Exposes entity sets and only the database operations handlers need,
+/// never the whole <c>DatabaseFacade</c> (migrations, raw SQL and transactions stay in Infrastructure).
+/// </summary>
+public interface IAppDbContext
+{
+    DbSet<User> Users { get; }
+
+    DbSet<RefreshToken> RefreshTokens { get; }
+
+    DbSet<Workspace> Workspaces { get; }
+
+    DbSet<WorkspaceMembership> WorkspaceMemberships { get; }
+
+    DbSet<RolePermission> RolePermissions { get; }
+
+    Task<bool> CanConnectAsync(CancellationToken cancellationToken);
+
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+}

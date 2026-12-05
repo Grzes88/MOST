@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Polish (source language). Every code from Most.Core.Errors needs an entry here and in every Messages.<language>.resx. -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="common.not_found" xml:space="preserve">
+    <value>Nie znaleziono obiektu „{Resource}” o identyfikatorze {Key}.</value>
+  </data>
+  <data name="common.forbidden" xml:space="preserve">
+    <value>Nie masz uprawnień do wykonania tej operacji.</value>
+  </data>
+  <data name="common.unauthorized" xml:space="preserve">
+    <value>Musisz się zalogować.</value>
+  </data>
+  <data name="common.conflict" xml:space="preserve">
+    <value>Operacja jest sprzeczna z bieżącym stanem danych.</value>
+  </data>
+  <data name="common.duplicate" xml:space="preserve">
+    <value>Obiekt o podanych danych już istnieje.</value>
+  </data>
+  <data name="common.validation_failed" xml:space="preserve">
+    <value>Dane są niepoprawne.</value>
+  </data>
+  <data name="common.unexpected" xml:space="preserve">
+    <value>Wystąpił nieoczekiwany błąd. Spróbuj ponownie później.</value>
+  </data>
+  <data name="common.page_invalid" xml:space="preserve">
+    <value>Numer strony musi być większy niż {ComparisonValue}.</value>
+  </data>
+  <data name="common.page_size_invalid" xml:space="preserve">
+    <value>Rozmiar strony musi mieścić się w zakresie {From}–{To}.</value>
+  </data>
+  <data name="common.too_many_requests" xml:space="preserve">
+    <value>Zbyt wiele prób. Spróbuj ponownie za chwilę.</value>
+  </data>
+  <data name="resource.user" xml:space="preserve">
+    <value>Użytkownik</value>
+  </data>
+  <data name="identity.invalid_credentials" xml:space="preserve">
+    <value>Nieprawidłowy e-mail lub hasło.</value>
+  </data>
+  <data name="identity.refresh_token_invalid" xml:space="preserve">
+    <value>Sesja wygasła. Zaloguj się ponownie.</value>
+  </data>
+  <data name="identity.email_required" xml:space="preserve">
+    <value>Adres e-mail jest wymagany.</value>
+  </data>
+  <data name="identity.email_invalid" xml:space="preserve">
+    <value>Adres e-mail jest nieprawidłowy.</value>
+  </data>
+  <data name="identity.email_taken" xml:space="preserve">
+    <value>Konto z tym adresem e-mail już istnieje.</value>
+  </data>
+  <data name="identity.display_name_required" xml:space="preserve">
+    <value>Nazwa jest wymagana.</value>
+  </data>
+  <data name="identity.display_name_length" xml:space="preserve">
+    <value>Nazwa musi mieć od {MinLength} do {MaxLength} znaków.</value>
+  </data>
+  <data name="identity.password_required" xml:space="preserve">
+    <value>Hasło jest wymagane.</value>
+  </data>
+  <data name="identity.password_invalid" xml:space="preserve">
+    <value>Hasło musi mieć co najmniej {RequiredLength} znaków, w tym małą i wielką literę, cyfrę oraz znak specjalny.</value>
+  </data>
+  <data name="identity.current_password_required" xml:space="preserve">
+    <value>Obecne hasło jest wymagane.</value>
+  </data>
+  <data name="identity.current_password_invalid" xml:space="preserve">
+    <value>Obecne hasło jest nieprawidłowe.</value>
+  </data>
+  <data name="identity.new_password_same_as_current" xml:space="preserve">
+    <value>Nowe hasło musi się różnić od obecnego.</value>
+  </data>
+  <data name="identity.preferred_language_invalid" xml:space="preserve">
+    <value>Wybrany język nie jest obsługiwany.</value>
+  </data>
+  <data name="identity.operator_only" xml:space="preserve">
+    <value>Ta operacja jest dostępna tylko dla operatora.</value>
+  </data>
+  <data name="resource.workspace" xml:space="preserve">
+    <value>Przestrzeń</value>
+  </data>
+  <data name="workspaces.name_required" xml:space="preserve">
+    <value>Nazwa przestrzeni jest wymagana.</value>
+  </data>
+  <data name="workspaces.name_length" xml:space="preserve">
+    <value>Nazwa przestrzeni musi mieć od {MinLength} do {MaxLength} znaków.</value>
+  </data>
+  <data name="workspaces.slug_invalid" xml:space="preserve">
+    <value>Adres przestrzeni może zawierać tylko małe litery, cyfry i pojedyncze myślniki między nimi (do 80 znaków).</value>
+  </data>
+  <data name="workspaces.slug_taken" xml:space="preserve">
+    <value>Przestrzeń o tym adresie już istnieje.</value>
+  </data>
+  <data name="workspaces.industry_too_long" xml:space="preserve">
+    <value>Branża może mieć najwyżej {MaxLength} znaków.</value>
+  </data>
+  <data name="workspaces.default_language_invalid" xml:space="preserve">
+    <value>Wybrany język przestrzeni nie jest obsługiwany.</value>
+  </data>
+  <data name="workspaces.owner_required" xml:space="preserve">
+    <value>Wskaż właściciela przestrzeni.</value>
+  </data>
+  <data name="workspaces.workspace_access_denied" xml:space="preserve">
+    <value>Nie masz dostępu do tej przestrzeni.</value>
+  </data>
+  <data name="workspaces.workspace_suspended" xml:space="preserve">
+    <value>Ta przestrzeń jest zawieszona.</value>
+  </data>
+  <data name="workspaces.permission_denied" xml:space="preserve">
+    <value>Twoja rola w tej przestrzeni nie pozwala na tę operację.</value>
+  </data>
+  <data name="workspaces.last_owner" xml:space="preserve">
+    <value>Przestrzeń musi mieć co najmniej jednego właściciela. Najpierw nadaj tę rolę innej osobie.</value>
+  </data>
+  <data name="workspaces.already_member" xml:space="preserve">
+    <value>Ta osoba jest już członkiem przestrzeni.</value>
+  </data>
+  <data name="workspaces.role_invalid" xml:space="preserve">
+    <value>Wybierz poprawną rolę.</value>
+  </data>
+  <data name="workspaces.account_not_found" xml:space="preserve">
+    <value>Nie ma konta z adresem {Key}. Poproś operatora o jego założenie.</value>
+  </data>
+  <data name="workspaces.permission_changes_required" xml:space="preserve">
+    <value>Podaj co najmniej jedną zmianę uprawnień.</value>
+  </data>
+  <data name="workspaces.permission_invalid" xml:space="preserve">
+    <value>Nieznany obszar lub akcja uprawnienia.</value>
+  </data>
+  <data name="workspaces.owner_role_required" xml:space="preserve">
+    <value>Tylko właściciel przestrzeni może nadawać, odbierać i usuwać rolę właściciela.</value>
+  </data>
+  <data name="resource.workspace_membership" xml:space="preserve">
+    <value>Członkostwo</value>
+  </data>
+</root>
