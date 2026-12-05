@@ -1,0 +1,3 @@
+# Build context of infra/backup/Dockerfile: only the script is needed.
+*
+!backup.sh

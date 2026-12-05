@@ -283,6 +283,8 @@ Generated_Code/
 # because we have git ;-)
 _UpgradeReport_Files/
 Backup*/
+# ...but not the logical backup image of the database (case-insensitive match on Windows).
+!infra/backup/
 UpgradeLog*.XML
 UpgradeLog*.htm
 ServiceFabricBackup/

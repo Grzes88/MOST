@@ -51,6 +51,44 @@ internal sealed class IdentityService(
         return account.Id;
     }
 
+    public async Task ChangePasswordAsync(
+        Guid userId,
+        string currentPassword,
+        string newPassword,
+        CancellationToken cancellationToken)
+    {
+        var account = await accounts.FindByIdAsync(userId.ToString());
+        if (account is null)
+        {
+            HashWithoutChecking(currentPassword);
+            throw new DomainException(IdentityErrors.CurrentPasswordInvalid);
+        }
+
+        // The same rules as sign-in: this path must not become a way around the lockout.
+        if (await accounts.IsLockedOutAsync(account))
+        {
+            HashWithoutChecking(currentPassword);
+            throw new DomainException(IdentityErrors.CurrentPasswordInvalid);
+        }
+
+        if (!await accounts.CheckPasswordAsync(account, currentPassword))
+        {
+            await accounts.AccessFailedAsync(account);
+            throw new DomainException(IdentityErrors.CurrentPasswordInvalid);
+        }
+
+        await accounts.ResetAccessFailedCountAsync(account);
+
+        // Validates the new password with the Identity password policy and renews the security stamp.
+        var result = await accounts.ChangePasswordAsync(account, currentPassword, newPassword);
+        if (!result.Succeeded)
+        {
+            throw result.Errors.Any(e => e.Code == nameof(IdentityErrorDescriber.PasswordMismatch))
+                ? new DomainException(IdentityErrors.CurrentPasswordInvalid)
+                : new DomainException(IdentityErrors.PasswordInvalid, new { accounts.Options.Password.RequiredLength });
+        }
+    }
+
     public async Task<Guid> CreateUserAsync(
         string email,
         string displayName,

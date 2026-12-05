@@ -179,16 +179,21 @@ jobs:
           if [ "$EVENT_NAME" = "pull_request" ]; then base="$PR_BASE_SHA"; else base="$PUSH_BEFORE_SHA"; fi
           if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
             changed=true
-          elif git diff --quiet "$base" HEAD -- src/ 'Directory.*.props' global.json dotnet-tools.json .dockerignore; then
-            changed=false
+            backup=true
           else
-            changed=true
+            if git diff --quiet "$base" HEAD -- src/ 'Directory.*.props' global.json dotnet-tools.json .dockerignore; then
+              changed=false
+            else
+              changed=true
+            fi
+            if git diff --quiet "$base" HEAD -- infra/backup/; then backup=false; else backup=true; fi
           fi
-          echo "Image inputs changed: $changed"
+          echo "Image inputs changed: $changed (API, migrations), $backup (backup)"
           echo "images=$changed" >> "$GITHUB_OUTPUT"
+          echo "backup=$backup" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v4
-        if: steps.changes.outputs.images == 'true'
+        if: steps.changes.outputs.images == 'true' || steps.changes.outputs.backup == 'true'
 
       # Build only, no push. The layer cache (scopes) is shared with the "images" job of deploy.yml.
       - name: Build API image
@@ -212,3 +217,15 @@ jobs:
           tags: most-migrate:ci
           cache-from: type=gha,scope=most-migrate
           cache-to: type=gha,scope=most-migrate,mode=max
+
+      # Own build context (infra/backup), built only when that directory changes.
+      - name: Build backup image
+        if: steps.changes.outputs.backup == 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: infra/backup
+          file: infra/backup/Dockerfile
+          push: false
+          tags: most-backup:ci
+          cache-from: type=gha,scope=most-backup
+          cache-to: type=gha,scope=most-backup,mode=max

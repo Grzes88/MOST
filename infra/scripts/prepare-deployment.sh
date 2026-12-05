@@ -2,16 +2,21 @@
 # Resolves the run-time inputs of infra/main.prod.bicepparam and exports them for the current shell.
 # Source it (". infra/scripts/prepare-deployment.sh") in the same step that runs `az deployment group ...`,
 # so the password never leaves that step. Relies on the caller's "set -eo pipefail" (infra.yml: "shell: bash").
-# Requires: az (logged in), openssl, RESOURCE_GROUP, CONTAINER_APP_NAME, DEPLOYER_PRINCIPAL_ID.
+# Requires: az (logged in), openssl, jq, RESOURCE_GROUP, CONTAINER_APP_NAME, DEPLOYER_PRINCIPAL_ID.
 #
 # POSTGRES_ADMIN_PASSWORD: read from Key Vault secret "postgres-admin-password" when the vault and secret exist,
 #   otherwise (first deployment) generated with openssl. Always masked in the GitHub Actions log.
 # CONTAINER_IMAGE: image of the current revision of the Container App, so this workflow never reverts the image
 #   set by the application deployment. Unset on the first deployment (the bicepparam default is used).
-# MIGRATIONS_IMAGE: the same for the migrations job (MIGRATIONS_JOB_NAME, default caj-most-migrate).
+# MIGRATIONS_IMAGE, BACKUP_IMAGE: the same for the migrations and backup jobs (MIGRATIONS_JOB_NAME, default
+#   caj-most-migrate; BACKUP_JOB_NAME, default caj-most-backup).
+# EXISTING_MANAGED_CERTIFICATES: JSON [{ name, subject }] of the issued managed certificates of the Container Apps
+#   environment (CONTAINER_APPS_ENVIRONMENT_NAME, default cae-most-prod); "[]" before the first certificate.
 
 : "${RESOURCE_GROUP:?RESOURCE_GROUP is required}"
 MIGRATIONS_JOB_NAME="${MIGRATIONS_JOB_NAME:-caj-most-migrate}"
+BACKUP_JOB_NAME="${BACKUP_JOB_NAME:-caj-most-backup}"
+CONTAINER_APPS_ENVIRONMENT_NAME="${CONTAINER_APPS_ENVIRONMENT_NAME:-cae-most-prod}"
 : "${CONTAINER_APP_NAME:?CONTAINER_APP_NAME is required}"
 : "${DEPLOYER_PRINCIPAL_ID:?DEPLOYER_PRINCIPAL_ID is required (GitHub variable in the production environment)}"
 export DEPLOYER_PRINCIPAL_ID
@@ -83,20 +88,50 @@ else
   echo "Container image: Container App not found, using the placeholder image from main.prod.bicepparam."
 fi
 
-# --- Migrations job image ----------------------------------------------------------------------------
+# --- Job images (migrations, backup) -----------------------------------------------------------------
 
-current_job_image=''
-if [[ "$(az resource list --resource-group "$RESOURCE_GROUP" --name "$MIGRATIONS_JOB_NAME" \
-    --resource-type Microsoft.App/jobs --query 'length(@)' --output tsv)" == '1' ]]; then
-  current_job_image="$(az resource show --resource-group "$RESOURCE_GROUP" --name "$MIGRATIONS_JOB_NAME" \
-    --resource-type Microsoft.App/jobs \
-    --query 'properties.template.containers[0].image' --output tsv)"
-fi
+# Prints the image of an existing Container Apps job, or nothing when the job does not exist yet.
+current_job_image() {
+  if [[ "$(az resource list --resource-group "$RESOURCE_GROUP" --name "$1" \
+      --resource-type Microsoft.App/jobs --query 'length(@)' --output tsv)" == '1' ]]; then
+    az resource show --resource-group "$RESOURCE_GROUP" --name "$1" --resource-type Microsoft.App/jobs \
+      --query 'properties.template.containers[0].image' --output tsv
+  fi
+}
 
-if [[ -n $current_job_image ]]; then
-  export MIGRATIONS_IMAGE="$current_job_image"
-  echo "Migrations image: keeping the current job image $current_job_image."
+current_job_image_value="$(current_job_image "$MIGRATIONS_JOB_NAME")"
+if [[ -n $current_job_image_value ]]; then
+  export MIGRATIONS_IMAGE="$current_job_image_value"
+  echo "Migrations image: keeping the current job image $current_job_image_value."
 else
   unset MIGRATIONS_IMAGE
   echo "Migrations image: job not found, using the placeholder image from main.prod.bicepparam."
 fi
+
+current_job_image_value="$(current_job_image "$BACKUP_JOB_NAME")"
+if [[ -n $current_job_image_value ]]; then
+  export BACKUP_IMAGE="$current_job_image_value"
+  echo "Backup image: keeping the current job image $current_job_image_value."
+else
+  unset BACKUP_IMAGE
+  echo "Backup image: job not found, using the placeholder image from main.prod.bicepparam."
+fi
+unset current_job_image_value
+
+# --- Managed certificates ----------------------------------------------------------------------------
+
+# Issued certificates of the environment, so main.bicep binds an existing certificate directly instead of
+# creating it again (and never unbinds the domain). Only "Succeeded": a pending one is created/validated again.
+EXISTING_MANAGED_CERTIFICATES='[]'
+if [[ "$(az resource list --resource-group "$RESOURCE_GROUP" --name "$CONTAINER_APPS_ENVIRONMENT_NAME" \
+    --resource-type Microsoft.App/managedEnvironments --query 'length(@)' --output tsv)" == '1' ]]; then
+  managed_certificates_query="[?type=='Microsoft.App/managedEnvironments/managedCertificates'"
+  managed_certificates_query+=" && properties.provisioningState=='Succeeded']"
+  managed_certificates_query+=".{name: name, subject: properties.subjectName}"
+  EXISTING_MANAGED_CERTIFICATES="$(az containerapp env certificate list \
+    --resource-group "$RESOURCE_GROUP" --name "$CONTAINER_APPS_ENVIRONMENT_NAME" \
+    --query "$managed_certificates_query" --output json | jq --compact-output '.')"
+  unset managed_certificates_query
+fi
+export EXISTING_MANAGED_CERTIFICATES
+echo "Managed certificates (issued): $EXISTING_MANAGED_CERTIFICATES"

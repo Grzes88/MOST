@@ -1,6 +1,6 @@
 # infra — infrastruktura Azure (Bicep)
 
-Realizuje sekcje 003a, 003b (konfiguracja aplikacji) i 003c (wdrożenie aplikacji) z
+Realizuje sekcje 003a, 003b (konfiguracja aplikacji), 003c (wdrożenie aplikacji) i 003d (domeny, kopie logiczne) z
 [`docs/specs/003-wdrozenie-azure.md`](../docs/specs/003-wdrozenie-azure.md).
 Kroki ręczne (jednorazowe) i uruchomienie: [`docs/deploy.md`](../docs/deploy.md).
 
@@ -19,11 +19,11 @@ Bicep stosują dwa workflowy, oba na poziomie grupy zasobów `rg-most-prod`, z t
 
 ## Zasada: wszystko poza obrazem jest w Bicepie
 
-Bicep jest właścicielem całej konfiguracji Container App, joba migracji i Static Web App **poza obrazami**:
-port, zmienne środowiskowe, **sekrety** (referencje Key Vault), **sondy**, zasoby, skalowanie, a w przyszłości
-**domeny i certyfikaty** (003d). Zmieniamy je w `main.bicep` / `main.prod.bicepparam`, nigdy przez
-`az containerapp update --set-env-vars` / `az containerapp secret set` ani w portalu — kolejne uruchomienie
-uruchomienie Bicepa (`infra.yml` albo `deploy.yml`) by je cofnęło. Obrazy ustawia wdrożenie aplikacji (003c),
+Bicep jest właścicielem całej konfiguracji Container App, jobów (migracje, kopie) i Static Web App **poza
+obrazami**: port, zmienne środowiskowe, **sekrety** (referencje Key Vault), **sondy**, zasoby, skalowanie,
+**harmonogram kopii** oraz **domeny i certyfikaty** (003d). Zmieniamy je w `main.bicep` / `main.prod.bicepparam`,
+nigdy przez `az containerapp update --set-env-vars` / `az containerapp secret set` / `az containerapp hostname`
+ani w portalu — kolejne uruchomienie Bicepa (`infra.yml` albo `deploy.yml`) by je cofnęło. Obrazy ustawia wdrożenie aplikacji (003c),
 a `infra.yml` przejmuje obrazy bieżące (niżej).
 
 ## Pliki
@@ -34,13 +34,16 @@ a `infra.yml` przejmuje obrazy bieżące (niżej).
 | `main.prod.bicepparam` | Parametry produkcji (bez sekretów i identyfikatorów; wartości zmienne czytane ze zmiennych środowiskowych) |
 | `modules/monitoring.bicep` | Log Analytics (retencja 30 dni, dzienny limit) + środowisko Container Apps (Consumption) |
 | `modules/identity.bicep` | Managed identity `id-most-api` (user-assigned) |
-| `modules/container-app.bicep` | Container App `ca-most-api` (ingress zewnętrzny HTTPS, 0–1 replik, sondy, sekrety z Key Vault) |
+| `modules/container-app.bicep` | Container App `ca-most-api` (ingress zewnętrzny HTTPS, 0–1 replik, sondy, sekrety z Key Vault, domeny); ustawienia jako jeden typowany obiekt `ContainerAppSettings` |
+| `modules/managed-certificate.bicep` | Certyfikat zarządzany środowiska Container Apps dla domeny API (walidacja `CNAME`) |
 | `modules/migrations-job.bicep` | Container Apps Job `caj-most-migrate` (bundle migracji EF Core, wyzwalany ręcznie) |
+| `modules/backup-job.bicep` | Container Apps Job `caj-most-backup` (kopia logiczna `pg_dump`, harmonogram + ręcznie) |
+| `backup/Dockerfile`, `backup/backup.sh` | Obraz `ghcr.io/grzes88/most-backup`: klient PostgreSQL 17, `pg_dump -Fc` → Blob Storage przez managed identity |
 | `modules/postgres.bicep` | PostgreSQL Flexible Server 17, B1ms, 32 GB, baza `most`, TLS wymuszone, reguła „Allow Azure services” |
 | `modules/key-vault.bicep` | Key Vault (RBAC, soft delete, purge protection), role, sekrety bazy |
 | `modules/backup-storage.bicep` | Konto Storage na kopie logiczne, kontener `pg-backups`, lifecycle 84 dni |
-| `modules/static-web-app.bicep` | Static Web App `swa-most-panel` (Free, `eastus2`) |
-| `scripts/prepare-deployment.sh` | Ustala hasło administratora bazy oraz bieżące obrazy API i joba migracji przed what-if/deploy |
+| `modules/static-web-app.bicep` | Static Web App `swa-most-panel` (Free, `eastus2`), domena panelu (`cname-delegation`) |
+| `scripts/prepare-deployment.sh` | Ustala hasło administratora bazy, bieżące obrazy API i obu jobów oraz wystawione certyfikaty zarządzane przed what-if/deploy |
 | `scripts/run-migrations.sh` | Uruchamia job migracji, czeka na wynik, pobiera jego log z Log Analytics (`deploy.yml`) |
 | `scripts/deploy-api-image.sh` | Zmienia obraz API, czeka na rewizję, test dymny `/health/ready`, w razie porażki powrót do poprzedniego obrazu (`deploy.yml`) |
 | `scripts/redact-azure-ids.sh` | Filtr: id subskrypcji i tenanta → `<subscription>` / `<tenant>` przed zapisem do podsumowania joba |
@@ -51,18 +54,30 @@ a `infra.yml` przejmuje obrazy bieżące (niżej).
 |---|---|---|
 | Log Analytics | `log-most-prod` | PerGB2018, 30 dni, limit `logAnalyticsDailyQuotaGb` (domyślnie 0,1 GB/dzień) |
 | Środowisko Container Apps | `cae-most-prod` | Tylko Consumption (bez profili), logi → Log Analytics |
-| Managed identity | `id-most-api` | Key Vault Secrets User, Storage Blob Data Contributor (kontener `pg-backups`); używana przez API i job migracji |
-| Container App | `ca-most-api` | Port 8080, `minReplicas: 0`, `maxReplicas: 1`, 0,25 vCPU / 0,5 GiB, sondy `/health/*`, sekrety z Key Vault |
+| Managed identity | `id-most-api` | Key Vault Secrets User, Storage Blob Data Contributor (kontener `pg-backups`); używana przez API i oba joby |
+| Container App | `ca-most-api` | Port 8080, `minReplicas: 0`, `maxReplicas: 1`, 0,25 vCPU / 0,5 GiB, sondy `/health/*`, sekrety z Key Vault, domena `api.goodpages.eu` (`SniEnabled`) |
+| Certyfikat zarządzany | `mc-api-goodpages-eu` | Podzasób `cae-most-prod`, dla `api.goodpages.eu`, wystawia i odnawia Azure (DigiCert), bez opłat |
 | Container Apps Job | `caj-most-migrate` | Wyzwalanie ręczne, timeout 600 s, 1 ponowienie, 0,25 vCPU / 0,5 GiB, connection string z Key Vault |
+| Container Apps Job | `caj-most-backup` | Harmonogram `0 2 * * 1` (UTC) + ręcznie, timeout 1800 s, 1 ponowienie, 0,25 vCPU / 0,5 GiB, hasło bazy z Key Vault |
 | PostgreSQL Flexible Server | `psql-most-<sufiks>` | Login `mostadmin`, PITR 7 dni, bez HA i geo-redundancji, auto-grow wyłączony |
 | Key Vault | `kv-most-<sufiks>` | 21 znaków (limit 24) |
 | Konto Storage | `stmost<sufiks>` | 19 znaków (limit 24, tylko małe litery i cyfry), bez kluczy współdzielonych |
-| Static Web App | `swa-most-panel` | Region `eastus2` (`westeurope` odrzuca nowe subskrypcje: `RequestDisallowedByAzure`); kod panelu wdraża `deploy.yml` |
+| Static Web App | `swa-most-panel` | Region `eastus2` (`westeurope` odrzuca nowe subskrypcje: `RequestDisallowedByAzure`); kod panelu wdraża `deploy.yml`; domena `panel.goodpages.eu` z certyfikatem SWA (Free: do 2 domen) |
 
 `<sufiks>` = `uniqueString(resourceGroup().id)` — 13 znaków, stały dla tej grupy zasobów.
 
-Outputy wdrożenia: `containerAppFqdn`, `migrationsJobName`, `keyVaultName`, `keyVaultUri`, `postgresServerFqdn`,
-`staticWebAppDefaultHostname`, `storageAccountName` (workflow wypisuje je w podsumowaniu joba).
+Outputy wdrożenia (workflow wypisuje je w podsumowaniu joba):
+
+| Output | Po co |
+|---|---|
+| `containerAppFqdn` | Domyślny host API — cel `CNAME api` |
+| `customDomainVerificationId` | Wartość rekordu `TXT asuid.api` (dowód własności domeny dla Container Apps) |
+| `staticWebAppDefaultHostname` | Domyślny host panelu — cel `CNAME panel` |
+| `apiUrl`, `panelUrl` | Adresy publiczne (własne domeny albo domyślne hosty, gdy parametr domeny jest pusty) |
+| `migrationsJobName`, `backupJobName` | Nazwy jobów |
+| `keyVaultName`, `keyVaultUri`, `postgresServerFqdn`, `storageAccountName` | Pozostałe zasoby |
+
+Wartości do DNS da się też odczytać przed wdrożeniem 003d poleceniami `az` (`docs/deploy.md`, krok 11.1).
 
 Poza Bicepem (ręcznie, raz): grupa zasobów, rejestracja dostawców zasobów, budżet kosztów, aplikacja
 w Entra ID z federated credential i rolami, sekrety aplikacji w Key Vault — zob. `docs/deploy.md`.
@@ -75,8 +90,7 @@ w Entra ID z federated credential i rolami, sekrety aplikacji w Key Vault — zo
 |---|---|---|
 | `ASPNETCORE_ENVIRONMENT` | `Production` | `appsettings.Production.json`: logi JSON, bez migracji przy starcie, HSTS i przekierowanie na HTTPS |
 | `ForwardedHeaders__Enabled` | `true` | Ingress ustawia `X-Forwarded-For`/`X-Forwarded-Proto`: limity per IP klienta, rozpoznanie HTTPS |
-| `Cors__AllowedOrigins__0` | `https://panel.goodpages.eu` | Panel na własnej domenie (parametr `panelOrigins`) |
-| `Cors__AllowedOrigins__1` | `https://<staticWebAppDefaultHostname>` | Domyślny host Static Web App — do czasu domeny (003d) |
+| `Cors__AllowedOrigins__0` | `https://panel.goodpages.eu` | Panel na własnej domenie (parametr `panelOrigins`) — jedyny origin od 003d; domyślny host SWA usunięty, bo tam logowanie i tak nie działa (ciasteczko `SameSite=Strict`) |
 | `containerEnvironmentVariables` | — | Dodatkowe zmienne jawne (parametr, domyślnie pusty) |
 
 `ASPNETCORE_HTTP_PORTS=8080` ustawia sam obraz (`src/Most.Api/Dockerfile`); `containerTargetPort` musi mu odpowiadać.
@@ -98,8 +112,9 @@ Container App mogą mieć tylko małe litery, cyfry i `-`, dlatego są mapowane:
 
 - **Wszystkie sekrety muszą istnieć w Key Vault przed wdrożeniem** — referencja do brakującego sekretu kończy
   się błędem rewizji.
-- `bootstrapOperatorEnabled` (w `main.prod.bicepparam` na start `true`): po pierwszym logowaniu operatora i zmianie
-  hasła ustaw `false`, uruchom `infra.yml`, a dopiero potem usuń sekrety `Bootstrap--Operator--*` z Key Vault.
+- `bootstrapOperatorEnabled` (w `main.prod.bicepparam` na start `true`, od 003d `false` — operator już istnieje):
+  najpierw wdrożenie z `false` (usuwa referencje), dopiero potem usunięcie sekretów `Bootstrap--Operator--*`
+  z Key Vault (`docs/deploy.md`, krok 13.3).
 - Zmiana wartości sekretu w Key Vault dociera do aplikacji przy nowej rewizji/restarcie repliki (Container Apps
   odświeża referencje okresowo, ale proces .NET czyta zmienne tylko przy starcie).
 
@@ -128,18 +143,107 @@ az containerapp job start --name caj-most-migrate --resource-group rg-most-prod
 az containerapp job execution list --name caj-most-migrate --resource-group rg-most-prod --output table
 ```
 
+## Własne domeny (003d)
+
+Parametry `apiCustomDomain` (`api.goodpages.eu`) i `panelCustomDomain` (`panel.goodpages.eu`) w
+`main.prod.bicepparam`; pusty parametr = bez domeny (moduły da się wdrożyć bez DNS). **Rekordy DNS muszą istnieć
+przed wdrożeniem** — Azure sprawdza je w chwili dodawania domeny (`docs/deploy.md`, krok 11):
+`CNAME api` → `containerAppFqdn`, `TXT asuid.api` → `customDomainVerificationId`, `CNAME panel` →
+`staticWebAppDefaultHostname`.
+
+### API (Container App): certyfikat zarządzany, wzorzec dwufazowy
+
+Certyfikat zarządzany środowiska (`Microsoft.App/managedEnvironments/managedCertificates`, walidacja `CNAME`,
+bezpłatny, odnawiany przez Azure) można utworzyć dopiero dla nazwy, która **jest już dodana do aplikacji**,
+a powiązanie `SniEnabled` wymaga istniejącego certyfikatu. Stąd przy **pierwszym** wdrożeniu z domeną trzy kroki
+w jednym wdrożeniu Bicepa (`main.bicep`, „API custom domain”):
+
+1. moduł `container-app` (wdrożenie `container-app`) z domeną `bindingType: 'Disabled'`,
+2. moduł `managed-certificate` (`api-certificate`) — certyfikat `mc-api-goodpages-eu`,
+3. ten sam moduł `container-app` drugi raz (`container-app-domain-binding`) z `bindingType: 'SniEnabled'`
+   i `certificateId`.
+
+**Te same obrazy i parametry w obu fazach.** Wszystkie ustawienia aplikacji poza domenami są jednym obiektem
+`apiAppSettings` typu `ContainerAppSettings` (typ eksportowany z `modules/container-app.bicep`); oba wdrożenia
+modułu przekazują tę samą zmienną, różnią się tylko `customDomains`. Druga faza nie może więc zmienić obrazu
+(nadal bieżący obraz API z `prepare-deployment.sh`), sekretów ani zmiennych ustawionych w pierwszej.
+
+**Kolejne wdrożenia są idempotentne.** `prepare-deployment.sh` odczytuje wystawione certyfikaty zarządzane
+środowiska (`az containerapp env certificate list`, stan `Succeeded`) i przekazuje je jako
+`existingManagedCertificates` (zmienna `EXISTING_MANAGED_CERTIFICATES`, JSON `[{ name, subject }]`). Gdy
+certyfikat dla `apiCustomDomain` istnieje, **pierwsze** wdrożenie modułu od razu ustawia `SniEnabled` z tym
+certyfikatem (także gdy ma inną nazwę), a kroki 2–3 są pomijane (`if`). Skutki:
+
+- certyfikat nie jest tworzony ponownie (ani ponownie walidowany),
+- HTTPS na domenie nie jest ani na chwilę wyłączany (bez przejścia przez `Disabled`),
+- przerwane pierwsze wdrożenie (np. DNS jeszcze niewidoczny) wystarczy uruchomić ponownie — jeśli certyfikat zdążył
+  powstać, zostanie powiązany; jeśli nie, trzy kroki powtórzą się (PUT jest idempotentny).
+
+Rozważane alternatywy: zawsze trzy kroki (każde wdrożenie wyłączałoby na chwilę HTTPS i ponownie wdrażało
+certyfikat), certyfikat jako `existing` (Bicep nie umie sprawdzić istnienia zasobu — wdrożenie bez certyfikatu by
+padło), osobny parametr w `bicepparam` ustawiany ręcznie po pierwszym wdrożeniu (łatwo zapomnieć). Odczyt stanu
+w `prepare-deployment.sh` pasuje do tego, jak już przejmujemy bieżące obrazy.
+
+### Panel (Static Web App)
+
+`Microsoft.Web/staticSites/customDomains` z `validationMethod: 'cname-delegation'`: walidacją jest sam rekord
+`CNAME panel` → domyślny host; certyfikat TLS wystawia i odnawia Static Web Apps (w planie Free bez opłat, do dwóch
+własnych domen). Ponowne wdrożenie istniejącej domeny niczego nie zmienia.
+
+### CORS i ciasteczko refresh
+
+CORS (`panelOrigins`) przyjmuje tylko `https://panel.goodpages.eu`. Ciasteczko refresh bez zmian: ciasteczko
+hosta `api.goodpages.eu` (bez atrybutu `Domain`), `SameSite=Strict`, ścieżka `/api/account`. `panel.goodpages.eu`
+i `api.goodpages.eu` to ten sam „site” (`goodpages.eu`), więc przeglądarka wysyła ciasteczko przy odświeżaniu sesji
+z panelu — w przeciwieństwie do `*.azurestaticapps.net` → `*.azurecontainerapps.io`.
+
+## Kopie logiczne: job `caj-most-backup` (003d)
+
+Uzupełnienie automatycznych kopii PITR serwera (7 dni): raz w tygodniu `pg_dump -Fc` bazy `most` do kontenera
+`pg-backups` konta Storage, plik `most-<UTC, np. 20261207T020013Z>.dump`. Retencja: reguła cyklu życia konta
+(`backup-storage.bicep`) usuwa pliki starsze niż 84 dni (12 tygodni).
+
+| | |
+|---|---|
+| Harmonogram | `backupCronExpression = '0 2 * * 1'` (UTC): poniedziałek 02:00 UTC = noc z niedzieli na poniedziałek w Polsce (03:00 CET zimą, 04:00 CEST latem). Cron Container Apps jest zawsze w UTC. |
+| Ręcznie | `az containerapp job start --name caj-most-backup --resource-group rg-most-prod` (`docs/deploy.md`, krok 14) |
+| Obraz | `ghcr.io/grzes88/most-backup:<sha>` z `infra/backup/Dockerfile` (Alpine + `postgresql17-client`, `curl`, `jq`; użytkownik nie-root) |
+| Baza | `PGHOST`/`PGDATABASE`/`PGUSER` jawnie, `PGPASSWORD` z referencji Key Vault `postgres-admin-password`, `PGSSLMODE=require` |
+| Storage | tożsamość `id-most-api` (rola *Storage Blob Data Contributor* na kontenerze — już z 003a); konto nie przyjmuje kluczy |
+
+**Wersja klienta.** `pg_dump` musi mieć tę samą wersję główną co serwer albo nowszą; serwer to PostgreSQL 17,
+obraz ma `pg_dump` 17 (`postgresql17-client`). Przy podniesieniu wersji serwera trzeba podnieść też pakiet w obrazie.
+
+**Jak skrypt dostaje się do Storage — REST Blob z tokenem (`curl`).** W Container Apps tożsamość zarządzana nie
+działa przez IMDS (`169.254.169.254`), tylko przez endpoint `IDENTITY_ENDPOINT` z nagłówkiem
+`X-IDENTITY-HEADER` (`api-version=2019-08-01`, `client_id` wybiera tożsamość przypisaną przez użytkownika).
+`backup.sh` pobiera token dla `https://storage.azure.com/` i wysyła plik jednym żądaniem *Put Blob*
+(`curl --upload-file`, strumieniowo; limit pojedynczego żądania 5000 MiB — dla tej bazy z dużym zapasem).
+Dlaczego nie inaczej:
+
+- `az` w obrazie — kilkaset MB (Python), dłuższy start, a i tak trzeba by logować się tą samą tożsamością;
+- `azcopy` — samodzielny plik, ale jego logowanie tożsamością zarządzaną zakłada IMDS albo dodatkową konfigurację
+  pod Container Apps; trzeba by go pobierać z zewnątrz i śledzić jego wersje;
+- `curl` + `jq` — dwa małe pakiety Alpine, cały przepływ (token, upload, kod odpowiedzi) widoczny w 80 liniach.
+
+**Porażki kończą wykonanie błędem** (`set -eu`, kod wyjścia ≠ 0 → wykonanie joba `Failed`, z jednym ponowieniem):
+brak zmiennej, błąd `pg_dump`, pusty plik, plik nieczytelny dla `pg_restore --list`, brak tokenu, upload z kodem
+innym niż `201`. Skrypt nie wypisuje hasła ani tokenu (bez `set -x`; przy błędzie uploadu wypisuje tylko treść
+odpowiedzi Storage — XML z kodem błędu). Plik roboczy w `/tmp` (pamięć ulotna repliki) jest usuwany na końcu.
+
 ## Obrazy (GHCR)
 
-Obrazy `ghcr.io/grzes88/most-api` i `ghcr.io/grzes88/most-migrate` (od 003c) są **publiczne**: repozytorium jest
-publiczne, a w obrazach nie ma sekretów ani `appsettings.Development.json` (`.dockerignore`). Dlatego Container App
-i job **nie mają skonfigurowanego rejestru** (`registries`) ani poświadczeń do niego.
+Obrazy `ghcr.io/grzes88/most-api`, `ghcr.io/grzes88/most-migrate` (od 003c) i `ghcr.io/grzes88/most-backup`
+(od 003d) są **publiczne**: repozytorium jest publiczne, a w obrazach nie ma sekretów ani
+`appsettings.Development.json` (`.dockerignore`). Dlatego Container App i joby **nie mają skonfigurowanego rejestru** (`registries`) ani poświadczeń do niego.
 
 Budowane i wypychane przez `deploy.yml` (job **Images**) z tagiem **pełnego sha commita** — wdrażamy zawsze po sha,
 nigdy `latest`. Etykiety OCI: `org.opencontainers.image.source` (repozytorium — GHCR łączy z nim pakiet),
 `revision` (sha), `version` (`git describe --tags --always`). Pakiety po pierwszym pushu są prywatne: widoczność
-**Public** ustawia się raz ręcznie (`docs/deploy.md`, krok 8.3). CI buduje oba obrazy bez push (job
-„Docker images”, tylko przy zmianach w `src/`, `Directory.*.props`, `global.json`, `dotnet-tools.json`,
-`.dockerignore`); cache warstw (`type=gha`) jest wspólny.
+**Public** ustawia się raz ręcznie (`docs/deploy.md`, kroki 8.3 i 14.1). CI buduje obrazy bez push (job
+„Docker images”): API i migracji przy zmianach w `src/`, `Directory.*.props`, `global.json`, `dotnet-tools.json`,
+`.dockerignore`, a obraz kopii przy zmianach w `infra/backup/` (własny kontekst budowania); cache warstw
+(`type=gha`) jest wspólny z `deploy.yml`.
 
 ## Wdrożenie aplikacji (`deploy.yml`)
 
@@ -150,16 +254,17 @@ wdrożenie nigdy nie jest anulowane.
 | Job | Environment | Co |
 |---|---|---|
 | **Test** | — | `ci.yml` wywołany jako workflow wielokrotnego użytku (`workflow_call`) — te same checki co w PR |
-| **Images** | — | Build i push `most-api:<sha>` i `most-migrate:<sha>` do GHCR (`packages: write` tylko tu) |
+| **Images** | — | Build i push `most-api:<sha>`, `most-migrate:<sha>` i `most-backup:<sha>` do GHCR (`packages: write` tylko tu) |
 | **Deploy API** | `production` (zatwierdzenie) | Kroki 1–5 niżej |
 | **Deploy panel** | `production` (zatwierdzenie) | Krok 6 niżej, tylko po udanym **Deploy API** |
 
 **Deploy API**:
 
 1. Maskowanie id subskrypcji i tenanta, logowanie OIDC.
-2. **Bicep**: `prepare-deployment.sh` (hasło z Key Vault, bieżące obrazy), potem `MIGRATIONS_IMAGE` nadpisany nowym
-   obrazem migracji (`<sha>`), `CONTAINER_IMAGE` zostaje bieżący → `az deployment group create`. Dzięki temu
-   konfiguracja Container App (port, sondy, sekrety) zawsze odpowiada wdrażanemu kodowi.
+2. **Bicep**: `prepare-deployment.sh` (hasło z Key Vault, bieżące obrazy), potem `MIGRATIONS_IMAGE` i `BACKUP_IMAGE`
+   nadpisane nowymi obrazami jobów (`<sha>`), `CONTAINER_IMAGE` zostaje bieżący → `az deployment group create`.
+   Dzięki temu konfiguracja Container App (port, sondy, sekrety, domeny) zawsze odpowiada wdrażanemu kodowi.
+   Przy pierwszym wdrożeniu z domeną ten krok obejmuje trzy fazy z „Własne domeny”.
 3. **Migracje**: `scripts/run-migrations.sh` — `az containerapp job start`, odpytywanie statusu wykonania
    (limit 25 min = dwie próby po 600 s + start), log wykonania z Log Analytics do podsumowania. Porażka kończy
    wdrożenie; **API pozostaje nietknięte**.
@@ -227,6 +332,8 @@ hasło nie wychodzi poza krok), który eksportuje zmienne czytane przez `main.pr
 | `POSTGRES_ADMIN_PASSWORD` | Key Vault albo nowo wygenerowane (niżej) |
 | `CONTAINER_IMAGE` | Obraz bieżącej rewizji Container App (niżej) |
 | `MIGRATIONS_IMAGE` | Obraz joba `caj-most-migrate` (niżej) |
+| `BACKUP_IMAGE` | Obraz joba `caj-most-backup` (niżej) |
+| `EXISTING_MANAGED_CERTIFICATES` | Wystawione certyfikaty zarządzane środowiska (JSON, „Własne domeny”) |
 
 ### Hasło administratora bazy
 
@@ -242,14 +349,14 @@ Hasło nie leży w repo ani w sekretach GitHuba i nie zmienia się przy kolejnyc
 W jobie `validate` przy pierwszym wdrożeniu hasło jest generowane tylko na potrzeby what-if i przepada;
 job `deploy` generuje własne i to ono trafia do Key Vault.
 
-### Obrazy API i joba nie są nadpisywane
+### Obrazy API i jobów nie są nadpisywane
 
 Obrazy ustawia wdrożenie aplikacji (`deploy.yml`: obraz joba przez Bicep, obraz API przez `az containerapp update --image …`).
 Żeby ponowne uruchomienie `infra.yml` nie cofnęło ich do obrazów zastępczych, skrypt odczytuje obraz bieżącej
-rewizji API i joba (`properties.template.containers[0].image` przez `az resource show`) i przekazuje je jako
-`containerImage` i `migrationsImage`. Gdy zasób jeszcze nie istnieje, używane są domyślne
-`mcr.microsoft.com/k8se/quickstart:latest` (API) i `mcr.microsoft.com/k8se/quickstart-jobs:latest` (job).
-Nazwa joba: `MIGRATIONS_JOB_NAME`, domyślnie `caj-most-migrate`.
+rewizji API i obu jobów (`properties.template.containers[0].image` przez `az resource show`) i przekazuje je jako
+`containerImage`, `migrationsImage` i `backupImage`. Gdy zasób jeszcze nie istnieje, używane są domyślne
+`mcr.microsoft.com/k8se/quickstart:latest` (API) i `mcr.microsoft.com/k8se/quickstart-jobs:latest` (joby).
+Nazwy jobów: `MIGRATIONS_JOB_NAME` (domyślnie `caj-most-migrate`), `BACKUP_JOB_NAME` (domyślnie `caj-most-backup`).
 
 Cała reszta należy do Bicepa (zob. „Zasada: wszystko poza obrazem jest w Bicepie”).
 
@@ -300,4 +407,5 @@ Obrazy Dockera lokalnie (kontekst = katalog główny repo):
 ```powershell
 docker build -f src/Most.Api/Dockerfile -t most-api .
 docker build -f src/Most.Api/Dockerfile.migrations -t most-migrate .
+docker build -f infra/backup/Dockerfile -t most-backup infra/backup
 ```

@@ -55,11 +55,13 @@ internal static class AuthExtensions
     {
         AddPolicyOptions(RateLimitPolicies.SignIn, RateLimitPolicies.SignInDefaultLimit);
         AddPolicyOptions(RateLimitPolicies.Refresh, RateLimitPolicies.RefreshDefaultLimit);
+        AddPolicyOptions(RateLimitPolicies.ChangePassword, RateLimitPolicies.ChangePasswordDefaultLimit);
 
         services.AddRateLimiter(limiter =>
         {
             AddFixedWindowPerClient(limiter, RateLimitPolicies.SignIn);
             AddFixedWindowPerClient(limiter, RateLimitPolicies.Refresh);
+            AddFixedWindowPerClient(limiter, RateLimitPolicies.ChangePassword);
 
             limiter.OnRejected = async (rejected, cancellationToken) =>
             {

@@ -42,6 +42,20 @@ public sealed class AccountController(ISender sender) : ControllerBase
         return NoContent();
     }
 
+    /// <summary>
+    /// Changes the password, ends all other sessions and returns a new access token and refresh cookie
+    /// for this one.
+    /// </summary>
+    [HttpPost("password")]
+    [Authorize]
+    [EnableRateLimiting(RateLimitPolicies.ChangePassword)]
+    public async Task<AccessTokenDto> ChangePassword(ChangePassword.Command command, CancellationToken ct)
+    {
+        var session = await sender.Send(command with { RefreshToken = RefreshTokenCookie.Read(Request) }, ct);
+        RefreshTokenCookie.Append(Response, session.RefreshToken);
+        return AccessTokenDto.From(session.AccessToken);
+    }
+
     [HttpGet("me")]
     [Authorize]
     public Task<MeDto> GetMe(CancellationToken ct)

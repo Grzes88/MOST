@@ -38,6 +38,7 @@ public sealed class MostApiFactory : WebApplicationFactory<Program>, IAsyncLifet
             // Many tests sign in from the same (unknown) client address; the limit itself is tested separately.
             ["RateLimiting:SignIn:PermitLimit"] = "10000",
             ["RateLimiting:Refresh:PermitLimit"] = "10000",
+            ["RateLimiting:ChangePassword:PermitLimit"] = "10000",
             ["Bootstrap:Operator:Email"] = BootstrapOperatorEmail,
             ["Bootstrap:Operator:DisplayName"] = "Test Operator",
             ["Bootstrap:Operator:Password"] = BootstrapOperatorPassword
