@@ -325,4 +325,7 @@
   <data name="content.cover_image_alt_text_required" xml:space="preserve">
     <value>Dodaj tekst alternatywny zdjęcia głównego.</value>
   </data>
+  <data name="resource.media_asset" xml:space="preserve">
+    <value>Zdjęcie</value>
+  </data>
 </root>

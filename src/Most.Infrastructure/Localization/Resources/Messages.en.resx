@@ -325,4 +325,7 @@
   <data name="content.cover_image_alt_text_required" xml:space="preserve">
     <value>Add alternative text to the cover image.</value>
   </data>
+  <data name="resource.media_asset" xml:space="preserve">
+    <value>Image</value>
+  </data>
 </root>

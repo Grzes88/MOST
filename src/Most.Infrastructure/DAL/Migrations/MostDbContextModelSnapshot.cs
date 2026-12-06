@@ -155,6 +155,10 @@ namespace Most.Infrastructure.DAL.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("category_id");
 
+                    b.Property<Guid?>("CoverImageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cover_image_id");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -235,6 +239,9 @@ namespace Most.Infrastructure.DAL.Migrations
                     b.HasIndex("CategoryId")
                         .HasDatabaseName("ix_content_items_category_id");
 
+                    b.HasIndex("CoverImageId")
+                        .HasDatabaseName("ix_content_items_cover_image_id");
+
                     b.HasIndex("WorkspaceId", "Type", "Slug")
                         .IsUnique()
                         .HasDatabaseName("ix_content_items_workspace_id_type_slug");
@@ -286,6 +293,62 @@ namespace Most.Infrastructure.DAL.Migrations
                         .HasDatabaseName("ix_content_slug_redirects_workspace_id_type_old_slug");
 
                     b.ToTable("content_slug_redirects", "content");
+                });
+
+            modelBuilder.Entity("Most.Core.Entities.Content.MediaAsset", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AltText")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("alt_text");
+
+                    b.Property<string>("BlobPath")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("blob_path");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer")
+                        .HasColumnName("height");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer")
+                        .HasColumnName("width");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_media_assets");
+
+                    b.HasIndex("WorkspaceId", "CreatedAt")
+                        .HasDatabaseName("ix_media_assets_workspace_id_created_at");
+
+                    b.ToTable("media_assets", "content");
                 });
 
             modelBuilder.Entity("Most.Core.Entities.Identity.RefreshToken", b =>
@@ -1682,6 +1745,12 @@ namespace Most.Infrastructure.DAL.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_content_items_content_categories_category_id");
 
+                    b.HasOne("Most.Core.Entities.Content.MediaAsset", "CoverImage")
+                        .WithMany()
+                        .HasForeignKey("CoverImageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_content_items_media_assets_cover_image_id");
+
                     b.HasOne("Most.Core.Entities.Workspaces.Workspace", null)
                         .WithMany()
                         .HasForeignKey("WorkspaceId")
@@ -1777,6 +1846,8 @@ namespace Most.Infrastructure.DAL.Migrations
                             b1.Navigation("Steps");
                         });
 
+                    b.Navigation("CoverImage");
+
                     b.Navigation("Recipe");
                 });
 
@@ -1795,6 +1866,16 @@ namespace Most.Infrastructure.DAL.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_content_slug_redirects_workspaces_workspace_id");
+                });
+
+            modelBuilder.Entity("Most.Core.Entities.Content.MediaAsset", b =>
+                {
+                    b.HasOne("Most.Core.Entities.Workspaces.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_media_assets_workspaces_workspace_id");
                 });
 
             modelBuilder.Entity("Most.Core.Entities.Identity.RefreshToken", b =>

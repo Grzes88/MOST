@@ -36,6 +36,12 @@ public sealed class ContentItem : IWorkspaceOwned
 
     /// <summary>When readers see it; in the future means scheduled. Set only while published.</summary>
     public DateTimeOffset? PublishedAt { get; private set; }
+
+    /// <summary>The cover image, an image of the same workspace.</summary>
+    public Guid? CoverImageId { get; private set; }
+
+    /// <summary>Loaded when the cover matters (publication: its alternative text is required).</summary>
+    public MediaAsset? CoverImage { get; private set; }
     public string? SeoTitle { get; private set; }
     public string? SeoDescription { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }

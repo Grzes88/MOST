@@ -69,6 +69,9 @@ internal sealed partial class ExceptionMiddleware(
                 e.Arguments,
                 e.FieldErrors.ToDictionary(f => f.Key, f => f.Value.Select(code => localizer.Localize(code)).ToArray())),
             CustomException e => new MappedError(StatusCodes.Status400BadRequest, e.Code, e.Arguments),
+            // A body over the endpoint limit ([RequestSizeLimit], e.g. media upload), thrown by the server while reading it.
+            BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } =>
+                new MappedError(StatusCodes.Status413PayloadTooLarge, CommonErrors.RequestTooLarge),
             DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
                 new MappedError(StatusCodes.Status409Conflict, CommonErrors.Duplicate),
             _ => new MappedError(StatusCodes.Status500InternalServerError, CommonErrors.Unexpected)
