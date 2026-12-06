@@ -1,0 +1,77 @@
+{
+  "shell": {
+    "title": "MOST",
+    "admin": "ADMIN",
+    "operatorTitle": "Centrum",
+    "operatorBadge": "OPERATOR",
+    "workspace": "Przestrzeń",
+    "workspaceMenu": "Menu przestrzeni",
+    "operatorMenu": "Menu operatora",
+    "userMenu": "Menu użytkownika",
+    "operatorRole": "Operator",
+    "rolePill": "Ty · {role}"
+  },
+  "switcher": {
+    "choose": "Wybierz przestrzeń",
+    "search": "Szukaj przestrzeni",
+    "option": "{name} ({role})",
+    "optionSuspended": "{name} ({role}, zawieszona)",
+    "operatorCenter": "Wszyscy klienci (Centrum)"
+  },
+  "language": {
+    "label": "Język",
+    "pl": "Polski",
+    "en": "English"
+  },
+  "common": {
+    "signOut": "Wyloguj",
+    "backToStart": "Wróć na start",
+    "cancel": "Anuluj"
+  },
+  "validation": {
+    "required": "To pole jest wymagane.",
+    "email": "Podaj poprawny adres e-mail."
+  },
+  "signIn": {
+    "title": "Logowanie",
+    "subtitle": "Zaloguj się do panelu MOST.",
+    "email": "E-mail",
+    "password": "Hasło",
+    "submit": "Zaloguj"
+  },
+  "start": {
+    "greeting": "Witaj, {name}",
+    "noWorkspaces": "Nie masz jeszcze dostępu do żadnej przestrzeni.",
+    "hint": "Gdy operator doda Cię do przestrzeni, zobaczysz ją tutaj."
+  },
+  "health": {
+    "summary": "API {version} · baza danych: {database}"
+  },
+  "errors": {
+    "network": "Nie udało się połączyć z API.",
+    "forbidden": "Nie masz dostępu do tej strony.",
+    "forbiddenHint": "Jeśli to pomyłka, poproś właściciela przestrzeni o dostęp.",
+    "notFound": "Nie znaleziono strony.",
+    "unexpected": "Coś poszło nie tak."
+  },
+  "roles": {
+    "owner": "Właściciel",
+    "editor": "Redaktor",
+    "viewer": "Podgląd"
+  },
+  "account": {
+    "password": {
+      "menu": "Zmień hasło",
+      "title": "Zmiana hasła",
+      "subtitle": "Po zmianie hasła pozostałe sesje zostaną zakończone, ta pozostanie aktywna.",
+      "current": "Obecne hasło",
+      "new": "Nowe hasło",
+      "confirm": "Powtórz nowe hasło",
+      "hint": "Co najmniej {min} znaków, w tym mała i wielka litera, cyfra oraz znak specjalny.",
+      "tooShort": "Hasło musi mieć co najmniej {min} znaków.",
+      "mismatch": "Hasła nie są takie same.",
+      "submit": "Zmień hasło",
+      "changed": "Hasło zostało zmienione. Inne sesje zostały zakończone."
+    }
+  }
+}

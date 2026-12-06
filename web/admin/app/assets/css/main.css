@@ -1,0 +1,198 @@
+@import 'tailwindcss';
+@import '@nuxt/ui';
+
+/*
+ * Design tokens of the panel (mock-up "Blog kulinarny – makiety frontu i panelu admina"), described in
+ * docs/frontend.md. Colors here, the mapping to Nuxt UI (primary, neutral, …) and component sizes in app.config.ts.
+ * Layers use these tokens through Tailwind classes (bg-page, bg-sidebar, font-display…), never raw hex values.
+ */
+@theme static {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  /* Primary: green #1F5C43 (500), hover #14402E (600). */
+  --color-most-50: #eef5f1;
+  --color-most-100: #d6e9de;
+  --color-most-200: #aed3be;
+  --color-most-300: #8fd3ae;
+  --color-most-400: #3f8a68;
+  --color-most-500: #1f5c43;
+  --color-most-600: #14402e;
+  --color-most-700: #113727;
+  --color-most-800: #0e2d20;
+  --color-most-900: #0b2219;
+  --color-most-950: #06140e;
+
+  /* Neutral: warm greys (borders #E6E4DE / #D5D2CA, muted text #5B635E, text #1B1F1C). */
+  --color-warm-50: #f8f7f4;
+  --color-warm-100: #f0eee9;
+  --color-warm-200: #e6e4de;
+  --color-warm-300: #d5d2ca;
+  --color-warm-400: #8a918c;
+  --color-warm-500: #5b635e;
+  --color-warm-600: #4a524d;
+  --color-warm-700: #2f3632;
+  --color-warm-800: #242a26;
+  --color-warm-900: #1b1f1c;
+  --color-warm-950: #101412;
+
+  /* States: success #2F9E62, warning #D97706, error #B42318 (500). */
+  --color-ok-50: #eef8f2;
+  --color-ok-100: #d4eedf;
+  --color-ok-200: #a9dcbf;
+  --color-ok-300: #72c497;
+  --color-ok-400: #45ad76;
+  --color-ok-500: #2f9e62;
+  --color-ok-600: #24804e;
+  --color-ok-700: #1f7a4a;
+  --color-ok-800: #1a5236;
+  --color-ok-900: #14402a;
+  --color-ok-950: #0a2416;
+
+  --color-caution-50: #fff8eb;
+  --color-caution-100: #feeac7;
+  --color-caution-200: #fdd28a;
+  --color-caution-300: #fbb44d;
+  --color-caution-400: #f59e0b;
+  --color-caution-500: #d97706;
+  --color-caution-600: #b45309;
+  --color-caution-700: #92400e;
+  --color-caution-800: #78350f;
+  --color-caution-900: #5c2a0c;
+  --color-caution-950: #361705;
+
+  --color-danger-50: #fef3f2;
+  --color-danger-100: #fee4e2;
+  --color-danger-200: #fecdca;
+  --color-danger-300: #fda29b;
+  --color-danger-400: #e5544a;
+  --color-danger-500: #b42318;
+  --color-danger-600: #912018;
+  --color-danger-700: #7a1a14;
+  --color-danger-800: #641610;
+  --color-danger-900: #4f120d;
+  --color-danger-950: #2d0906;
+
+  /* Surfaces. */
+  --color-page: #f6f5f1;
+  --color-pill: #f3f6f2;
+  --color-accent: #c2410c;
+
+  /* Workspace panel sidebar. */
+  --color-sidebar: #14211b;
+  --color-sidebar-active: #24362d;
+  --color-sidebar-text: #b9c7bf;
+
+  /* Operator Center sidebar. */
+  --color-operator: #101a15;
+  --color-operator-active: #22352b;
+  --color-operator-heading: #7f9488;
+  --color-operator-accent: #8fd3ae;
+}
+
+/*
+ * Semantic colors of Nuxt UI (ui.colors in app.config.ts), written here instead of being injected at runtime as an
+ * inline <style> by the Nuxt UI colors plugin, which nuxt.config.ts removes: the CSP allows no inline styles
+ * (docs/frontend.md, "CSP"). Change both places together; test/unit/theme.test.ts checks that they match.
+ */
+@layer theme {
+  :root {
+    --ui-color-primary-50: var(--color-most-50);
+    --ui-color-primary-100: var(--color-most-100);
+    --ui-color-primary-200: var(--color-most-200);
+    --ui-color-primary-300: var(--color-most-300);
+    --ui-color-primary-400: var(--color-most-400);
+    --ui-color-primary-500: var(--color-most-500);
+    --ui-color-primary-600: var(--color-most-600);
+    --ui-color-primary-700: var(--color-most-700);
+    --ui-color-primary-800: var(--color-most-800);
+    --ui-color-primary-900: var(--color-most-900);
+    --ui-color-primary-950: var(--color-most-950);
+    --ui-color-secondary-50: var(--color-most-50);
+    --ui-color-secondary-100: var(--color-most-100);
+    --ui-color-secondary-200: var(--color-most-200);
+    --ui-color-secondary-300: var(--color-most-300);
+    --ui-color-secondary-400: var(--color-most-400);
+    --ui-color-secondary-500: var(--color-most-500);
+    --ui-color-secondary-600: var(--color-most-600);
+    --ui-color-secondary-700: var(--color-most-700);
+    --ui-color-secondary-800: var(--color-most-800);
+    --ui-color-secondary-900: var(--color-most-900);
+    --ui-color-secondary-950: var(--color-most-950);
+    --ui-color-success-50: var(--color-ok-50);
+    --ui-color-success-100: var(--color-ok-100);
+    --ui-color-success-200: var(--color-ok-200);
+    --ui-color-success-300: var(--color-ok-300);
+    --ui-color-success-400: var(--color-ok-400);
+    --ui-color-success-500: var(--color-ok-500);
+    --ui-color-success-600: var(--color-ok-600);
+    --ui-color-success-700: var(--color-ok-700);
+    --ui-color-success-800: var(--color-ok-800);
+    --ui-color-success-900: var(--color-ok-900);
+    --ui-color-success-950: var(--color-ok-950);
+    --ui-color-info-50: var(--color-most-50);
+    --ui-color-info-100: var(--color-most-100);
+    --ui-color-info-200: var(--color-most-200);
+    --ui-color-info-300: var(--color-most-300);
+    --ui-color-info-400: var(--color-most-400);
+    --ui-color-info-500: var(--color-most-500);
+    --ui-color-info-600: var(--color-most-600);
+    --ui-color-info-700: var(--color-most-700);
+    --ui-color-info-800: var(--color-most-800);
+    --ui-color-info-900: var(--color-most-900);
+    --ui-color-info-950: var(--color-most-950);
+    --ui-color-warning-50: var(--color-caution-50);
+    --ui-color-warning-100: var(--color-caution-100);
+    --ui-color-warning-200: var(--color-caution-200);
+    --ui-color-warning-300: var(--color-caution-300);
+    --ui-color-warning-400: var(--color-caution-400);
+    --ui-color-warning-500: var(--color-caution-500);
+    --ui-color-warning-600: var(--color-caution-600);
+    --ui-color-warning-700: var(--color-caution-700);
+    --ui-color-warning-800: var(--color-caution-800);
+    --ui-color-warning-900: var(--color-caution-900);
+    --ui-color-warning-950: var(--color-caution-950);
+    --ui-color-error-50: var(--color-danger-50);
+    --ui-color-error-100: var(--color-danger-100);
+    --ui-color-error-200: var(--color-danger-200);
+    --ui-color-error-300: var(--color-danger-300);
+    --ui-color-error-400: var(--color-danger-400);
+    --ui-color-error-500: var(--color-danger-500);
+    --ui-color-error-600: var(--color-danger-600);
+    --ui-color-error-700: var(--color-danger-700);
+    --ui-color-error-800: var(--color-danger-800);
+    --ui-color-error-900: var(--color-danger-900);
+    --ui-color-error-950: var(--color-danger-950);
+    --ui-color-neutral-50: var(--color-warm-50);
+    --ui-color-neutral-100: var(--color-warm-100);
+    --ui-color-neutral-200: var(--color-warm-200);
+    --ui-color-neutral-300: var(--color-warm-300);
+    --ui-color-neutral-400: var(--color-warm-400);
+    --ui-color-neutral-500: var(--color-warm-500);
+    --ui-color-neutral-600: var(--color-warm-600);
+    --ui-color-neutral-700: var(--color-warm-700);
+    --ui-color-neutral-800: var(--color-warm-800);
+    --ui-color-neutral-900: var(--color-warm-900);
+    --ui-color-neutral-950: var(--color-warm-950);
+    --ui-secondary: var(--ui-color-secondary-500);
+    --ui-success: var(--ui-color-success-500);
+    --ui-info: var(--ui-color-info-500);
+    --ui-warning: var(--ui-color-warning-500);
+    --ui-error: var(--ui-color-error-500);
+  }
+}
+
+:root {
+  /* Controls: rounded-md = 1.5 × 7 px ≈ 10 px; cards: rounded-lg = 2 × 7 px = 14 px. */
+  --ui-radius: 0.4375rem;
+  --ui-text: var(--ui-color-neutral-900);
+  --ui-text-muted: var(--ui-color-neutral-500);
+  --ui-text-toned: var(--ui-color-neutral-600);
+  --ui-bg-muted: var(--color-page);
+  --ui-primary: var(--ui-color-primary-500);
+}
+
+body {
+  background-color: var(--color-page);
+  font-size: 15px;
+}

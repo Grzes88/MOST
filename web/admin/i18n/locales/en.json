@@ -1,0 +1,77 @@
+{
+  "shell": {
+    "title": "MOST",
+    "admin": "ADMIN",
+    "operatorTitle": "Center",
+    "operatorBadge": "OPERATOR",
+    "workspace": "Workspace",
+    "workspaceMenu": "Workspace menu",
+    "operatorMenu": "Operator menu",
+    "userMenu": "User menu",
+    "operatorRole": "Operator",
+    "rolePill": "You · {role}"
+  },
+  "switcher": {
+    "choose": "Choose a workspace",
+    "search": "Search workspaces",
+    "option": "{name} ({role})",
+    "optionSuspended": "{name} ({role}, suspended)",
+    "operatorCenter": "All clients (Center)"
+  },
+  "language": {
+    "label": "Language",
+    "pl": "Polski",
+    "en": "English"
+  },
+  "common": {
+    "signOut": "Sign out",
+    "backToStart": "Back to start",
+    "cancel": "Cancel"
+  },
+  "validation": {
+    "required": "This field is required.",
+    "email": "Enter a valid e-mail address."
+  },
+  "signIn": {
+    "title": "Sign in",
+    "subtitle": "Sign in to the MOST panel.",
+    "email": "E-mail",
+    "password": "Password",
+    "submit": "Sign in"
+  },
+  "start": {
+    "greeting": "Welcome, {name}",
+    "noWorkspaces": "You do not have access to any workspace yet.",
+    "hint": "Once the operator adds you to a workspace, you will see it here."
+  },
+  "health": {
+    "summary": "API {version} · database: {database}"
+  },
+  "errors": {
+    "network": "Could not connect to the API.",
+    "forbidden": "You do not have access to this page.",
+    "forbiddenHint": "If this is a mistake, ask the workspace owner for access.",
+    "notFound": "Page not found.",
+    "unexpected": "Something went wrong."
+  },
+  "roles": {
+    "owner": "Owner",
+    "editor": "Editor",
+    "viewer": "Viewer"
+  },
+  "account": {
+    "password": {
+      "menu": "Change password",
+      "title": "Change password",
+      "subtitle": "Changing the password ends your other sessions; this one stays active.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Repeat the new password",
+      "hint": "At least {min} characters, including a lowercase and an uppercase letter, a digit and a special character.",
+      "tooShort": "The password must have at least {min} characters.",
+      "mismatch": "The passwords do not match.",
+      "submit": "Change password",
+      "changed": "Your password has been changed. Your other sessions have been ended."
+    }
+  }
+}

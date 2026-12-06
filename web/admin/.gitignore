@@ -1,2 +1,11 @@
+# Nuxt
+.nuxt/
+.output/
+.data/
+.nitro/
+.cache/
 dist/
 *.tsbuildinfo
+.env
+.env.*
+!.env.example
