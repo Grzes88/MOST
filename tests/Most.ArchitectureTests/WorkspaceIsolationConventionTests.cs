@@ -3,6 +3,7 @@ using Mono.Cecil;
 using Mono.Cecil.Cil;
 using Most.Application.Abstractions;
 using Most.Core.Common;
+using Most.Core.Entities.Content;
 using Most.Infrastructure.DAL;
 
 namespace Most.ArchitectureTests;
@@ -23,14 +24,19 @@ public sealed class WorkspaceIsolationConventionTests
         using var db = new MostDbContext(options, new NoExecutionContext());
 
         // Builds the model only; no database connection is opened.
-        var violations = db.Model.GetEntityTypes()
+        var workspaceOwned = db.Model.GetEntityTypes()
             .Where(t => typeof(IWorkspaceOwned).IsAssignableFrom(t.ClrType))
+            .ToList();
+
+        // The Content module is the first with workspace data; its entities must be in the model.
+        new[] { typeof(ContentItem), typeof(ContentCategory), typeof(ContentSlugRedirect) }
+            .ShouldBeSubsetOf(workspaceOwned.Select(t => t.ClrType));
+
+        var violations = workspaceOwned
             .Where(t => t.GetDeclaredQueryFilters().All(f => f.Key != MostDbContext.WorkspaceFilter))
             .Select(t => t.ClrType.FullName)
             .ToList();
 
-        // No production entity implements IWorkspaceOwned yet, so this passes trivially until the first
-        // workspace data arrives (spec 003). The filter itself is covered by the isolation integration test.
         violations.ShouldBeEmpty("Every IWorkspaceOwned entity needs the workspace query filter.");
     }
 
