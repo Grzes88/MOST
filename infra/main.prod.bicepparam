@@ -48,6 +48,9 @@ param postgresBackupRetentionDays = 7
 
 param backupContainerName = 'pg-backups'
 param backupRetentionDays = 84
+
+// Public container of image variants (spec 005); single files readable anonymously, no listing.
+param mediaContainerName = 'media'
 // Monday 02:00 UTC = night from Sunday to Monday in Poland (03:00 CET / 04:00 CEST).
 param backupCronExpression = '0 2 * * 1'
 

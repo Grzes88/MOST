@@ -122,6 +122,11 @@ param backupContainerName string = 'pg-backups'
 @description('Logical backups older than this many days are deleted (12 weeks).')
 param backupRetentionDays int = 84
 
+// ---------- Media ----------
+
+@description('Public blob container for media (image variants of content). Anonymous read of single files, no listing.')
+param mediaContainerName string = 'media'
+
 // ---------- Names ----------
 
 // uniqueString() is 13 lowercase alphanumeric characters, stable for this resource group.
@@ -137,6 +142,7 @@ var names = {
   postgresServer: 'psql-most-${suffix}' // 23 characters
   keyVault: 'kv-most-${suffix}' // 21 characters (max 24)
   storageAccount: 'stmost${suffix}' // 19 characters (max 24, lowercase letters and digits only)
+  mediaStorageAccount: 'stmedia${suffix}' // 20 characters
   staticWebApp: 'swa-most-panel'
 }
 
@@ -174,6 +180,11 @@ var apiEnvironmentVariables = concat(
     { name: 'ASPNETCORE_ENVIRONMENT', value: 'Production' }
     // Container Apps ingress sets X-Forwarded-For / X-Forwarded-Proto (rate limits per client IP, HTTPS detection).
     { name: 'ForwardedHeaders__Enabled', value: 'true' }
+    // Media (spec 005): the API writes with its managed identity (no account keys); readers get public URLs.
+    { name: 'Media__BlobServiceUri', value: mediaStorage.outputs.blobServiceUri }
+    { name: 'Media__ContainerName', value: mediaContainerName }
+    { name: 'Media__PublicBaseUrl', value: mediaStorage.outputs.publicBaseUrl }
+    { name: 'Media__ManagedIdentityClientId', value: apiIdentity.outputs.clientId }
   ],
   map(range(0, length(panelOrigins)), i => { name: 'Cors__AllowedOrigins__${i}', value: panelOrigins[i] }),
   map(apiSecrets, secret => { name: secret.env, secretRef: secret.name }),
@@ -292,6 +303,17 @@ module backupStorage 'modules/backup-storage.bicep' = {
   }
 }
 
+module mediaStorage 'modules/media-storage.bicep' = {
+  name: 'media-storage'
+  params: {
+    location: location
+    tags: tags
+    name: names.mediaStorageAccount
+    containerName: mediaContainerName
+    apiPrincipalId: apiIdentity.outputs.principalId
+  }
+}
+
 // Phase 1: the domain bound when its certificate exists, otherwise added unbound.
 module containerApp 'modules/container-app.bicep' = {
   name: 'container-app'
@@ -388,3 +410,6 @@ output keyVaultUri string = keyVault.outputs.uri
 output postgresServerFqdn string = postgres.outputs.fqdn
 output staticWebAppDefaultHostname string = staticWebApp.outputs.defaultHostname
 output storageAccountName string = backupStorage.outputs.name
+output mediaStorageAccountName string = mediaStorage.outputs.name
+// Base of the absolute media URLs returned by the API; its origin is allowed in the panel CSP (img-src).
+output mediaPublicBaseUrl string = mediaStorage.outputs.publicBaseUrl
