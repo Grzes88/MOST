@@ -25,7 +25,7 @@ Wymagane: .NET 10 SDK, Node.js 24, Docker.
 1. Baza i API:
 
    ```bash
-   docker compose up -d                 # PostgreSQL
+   docker compose up -d                 # PostgreSQL i Azurite (zdjęcia: kontener media)
    dotnet run --project src/Most.Api    # http://localhost:5080
    ```
 

@@ -364,7 +364,7 @@ Panel działa z nagłówkami z `public/staticwebapp.config.json` (spec 003c), be
 i `'unsafe-eval'`:
 
 ```
-default-src 'self'; script-src 'self' <skróty sha256>; style-src 'self'; img-src 'self' data:; font-src 'self';
+default-src 'self'; script-src 'self' <skróty sha256>; style-src 'self'; img-src 'self' data: <origin mediów>; font-src 'self';
 connect-src 'self' <origin API>; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 ```
 
@@ -387,6 +387,10 @@ dodawany w przeglądarce i `setAttribute('style', …)`.
 
 `connect-src`: origin z `API_BASE_URL`, wpisywany w `deploy.yml` (`__API_ORIGIN__`) — ta sama zmienna, z której
 budowany jest panel.
+
+`img-src`: origin konta mediów (`https://stmedia<sufiks>.blob.core.windows.net`, spec 005b), wpisywany w `deploy.yml`
+(`__MEDIA_ORIGIN__`) po odczycie z Azure; adresy zdjęć przychodzą z API jako absolutne. `test/unit/csp.test.ts`
+pilnuje, że w repozytorium są tylko placeholdery.
 
 Nowa biblioteka albo komponent, który wstrzykuje skrypt lub `<style>` inline: najpierw szukamy opcji bez inline
 (jak wyżej); dopiero gdy jej nie ma — skrót, z wpisem w tej tabeli. `'unsafe-inline'` nie dodajemy.
