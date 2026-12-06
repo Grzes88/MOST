@@ -285,24 +285,40 @@ jobs:
           npm ci
           npm run generate
 
-      # The panel and its CSP are built from the same API_BASE_URL, so connect-src always matches the address
-      # compiled into the panel (web/admin/public/staticwebapp.config.json). The hashes of the inline scripts were
-      # filled in by "npm run generate" (web/admin/scripts/csp.mjs, docs/frontend.md).
-      - name: Set API origin in CSP
-        working-directory: web/admin/.output/public
-        env:
-          API_ORIGIN: ${{ steps.api-origin.outputs.origin }}
-        run: |
-          sed -i "s#__API_ORIGIN__#${API_ORIGIN}#g" staticwebapp.config.json
-          if grep -qE '__API_ORIGIN__|__INLINE_SCRIPT_HASHES__' staticwebapp.config.json; then exit 1; fi
-          jq --exit-status '.globalHeaders["Content-Security-Policy"]' staticwebapp.config.json
-
       - name: Azure login (OIDC)
         uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ env.AZURE_TENANT_ID }}
           subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+
+      # Images (spec 005) are served from the public container of the media account created by Bicep
+      # (infra/modules/media-storage.bicep); the panel shows them, so its origin goes to img-src. Read from Azure on
+      # every run, like the deployment token: the account name is not kept in the repository.
+      - name: Get media origin
+        id: media-origin
+        run: |
+          endpoint="$(az storage account list --resource-group "$RESOURCE_GROUP" \
+            --query "[?starts_with(name, 'stmedia')].primaryEndpoints.blob | [0]" --output tsv)"
+          if [[ ! $endpoint =~ ^https://[a-z0-9]+\.blob\.core\.windows\.net ]]; then
+            echo '::error::Media storage account (stmedia…) not found in the resource group. Run infra.yml first (docs/deploy.md).'
+            exit 1
+          fi
+          echo "origin=${BASH_REMATCH[0]}" >> "$GITHUB_OUTPUT"
+
+      # The panel and its CSP are built from the same API_BASE_URL, so connect-src always matches the address
+      # compiled into the panel (web/admin/public/staticwebapp.config.json); img-src gets the media origin. The
+      # hashes of the inline scripts were filled in by "npm run generate" (web/admin/scripts/csp.mjs, docs/frontend.md).
+      # A placeholder left in the file fails the job.
+      - name: Set origins in CSP
+        working-directory: web/admin/.output/public
+        env:
+          API_ORIGIN: ${{ steps.api-origin.outputs.origin }}
+          MEDIA_ORIGIN: ${{ steps.media-origin.outputs.origin }}
+        run: |
+          sed -i -e "s#__API_ORIGIN__#${API_ORIGIN}#g" -e "s#__MEDIA_ORIGIN__#${MEDIA_ORIGIN}#g" staticwebapp.config.json
+          if grep -qE '__API_ORIGIN__|__MEDIA_ORIGIN__|__INLINE_SCRIPT_HASHES__' staticwebapp.config.json; then exit 1; fi
+          jq --exit-status '.globalHeaders["Content-Security-Policy"]' staticwebapp.config.json
 
       # Fetched for this run only and masked: not stored in GitHub secrets, Key Vault or files.
       - name: Get deployment token
