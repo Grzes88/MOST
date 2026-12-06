@@ -276,23 +276,25 @@ jobs:
           fi
           echo "origin=${BASH_REMATCH[0]}" >> "$GITHUB_OUTPUT"
 
+      # runtimeConfig.public.apiBase of the panel (Nuxt reads NUXT_PUBLIC_API_BASE at build time).
       - name: Build
         working-directory: web/admin
         env:
-          VITE_API_BASE_URL: ${{ env.API_BASE_URL }}
+          NUXT_PUBLIC_API_BASE: ${{ env.API_BASE_URL }}
         run: |
           npm ci
-          npm run build
+          npm run generate
 
       # The panel and its CSP are built from the same API_BASE_URL, so connect-src always matches the address
-      # compiled into the panel (web/admin/public/staticwebapp.config.json).
+      # compiled into the panel (web/admin/public/staticwebapp.config.json). The hashes of the inline scripts were
+      # filled in by "npm run generate" (web/admin/scripts/csp.mjs, docs/frontend.md).
       - name: Set API origin in CSP
-        working-directory: web/admin/dist
+        working-directory: web/admin/.output/public
         env:
           API_ORIGIN: ${{ steps.api-origin.outputs.origin }}
         run: |
           sed -i "s#__API_ORIGIN__#${API_ORIGIN}#g" staticwebapp.config.json
-          if grep -q '__API_ORIGIN__' staticwebapp.config.json; then exit 1; fi
+          if grep -qE '__API_ORIGIN__|__INLINE_SCRIPT_HASHES__' staticwebapp.config.json; then exit 1; fi
           jq --exit-status '.globalHeaders["Content-Security-Policy"]' staticwebapp.config.json
 
       - name: Azure login (OIDC)
@@ -324,7 +326,7 @@ jobs:
         with:
           action: upload
           azure_static_web_apps_api_token: ${{ steps.swa.outputs.token }}
-          app_location: web/admin/dist
+          app_location: web/admin/.output/public
           output_location: ''
           skip_app_build: true
           skip_api_build: true
