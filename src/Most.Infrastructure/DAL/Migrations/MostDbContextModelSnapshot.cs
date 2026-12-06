@@ -103,6 +103,191 @@ namespace Most.Infrastructure.DAL.Migrations
                     b.ToTable("user_tokens", "identity");
                 });
 
+            modelBuilder.Entity("Most.Core.Entities.Content.ContentCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("slug");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("type");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_content_categories");
+
+                    b.HasIndex("WorkspaceId", "Type", "Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_content_categories_workspace_id_type_slug");
+
+                    b.ToTable("content_categories", "content");
+                });
+
+            modelBuilder.Entity("Most.Core.Entities.Content.ContentItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at");
+
+                    b.Property<string>("SeoDescription")
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("seo_description");
+
+                    b.Property<string>("SeoTitle")
+                        .HasMaxLength(70)
+                        .HasColumnType("character varying(70)")
+                        .HasColumnName("seo_title");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("slug");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("summary");
+
+                    b.PrimitiveCollection<string[]>("Tags")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("tags");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("title");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_content_items");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_content_items_category_id");
+
+                    b.HasIndex("WorkspaceId", "Type", "Slug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_content_items_workspace_id_type_slug");
+
+                    b.HasIndex("WorkspaceId", "Type", "UpdatedAt")
+                        .HasDatabaseName("ix_content_items_workspace_id_type_updated_at");
+
+                    b.ToTable("content_items", "content");
+                });
+
+            modelBuilder.Entity("Most.Core.Entities.Content.ContentSlugRedirect", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ContentItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("content_item_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("OldSlug")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("old_slug");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("type");
+
+                    b.Property<Guid>("WorkspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("workspace_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_content_slug_redirects");
+
+                    b.HasIndex("ContentItemId")
+                        .HasDatabaseName("ix_content_slug_redirects_content_item_id");
+
+                    b.HasIndex("WorkspaceId", "Type", "OldSlug")
+                        .IsUnique()
+                        .HasDatabaseName("ix_content_slug_redirects_workspace_id_type_old_slug");
+
+                    b.ToTable("content_slug_redirects", "content");
+                });
+
             modelBuilder.Entity("Most.Core.Entities.Identity.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1477,6 +1662,139 @@ namespace Most.Infrastructure.DAL.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_tokens_user_accounts_user_id");
+                });
+
+            modelBuilder.Entity("Most.Core.Entities.Content.ContentCategory", b =>
+                {
+                    b.HasOne("Most.Core.Entities.Workspaces.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_content_categories_workspaces_workspace_id");
+                });
+
+            modelBuilder.Entity("Most.Core.Entities.Content.ContentItem", b =>
+                {
+                    b.HasOne("Most.Core.Entities.Content.ContentCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_content_items_content_categories_category_id");
+
+                    b.HasOne("Most.Core.Entities.Workspaces.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_content_items_workspaces_workspace_id");
+
+                    b.OwnsOne("Most.Core.Entities.Content.RecipeDetails", "Recipe", b1 =>
+                        {
+                            b1.Property<Guid>("ContentItemId");
+
+                            b1.Property<int?>("CookMinutes");
+
+                            b1.Property<string>("Difficulty");
+
+                            b1.Property<int?>("PrepMinutes");
+
+                            b1.Property<int?>("Servings");
+
+                            b1.Property<string>("Tip");
+
+                            b1.HasKey("ContentItemId");
+
+                            b1.ToTable("content_items", "content");
+
+                            b1
+                                .ToJson("recipe")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ContentItemId")
+                                .HasConstraintName("fk_content_items_content_items_id");
+
+                            b1.OwnsMany("Most.Core.Entities.Content.RecipeIngredient", "Ingredients", b2 =>
+                                {
+                                    b2.Property<Guid>("RecipeDetailsContentItemId");
+
+                                    b2.Property<int>("__synthesizedOrdinal")
+                                        .ValueGeneratedOnAdd();
+
+                                    b2.Property<string>("Group");
+
+                                    b2.Property<Guid>("Key");
+
+                                    b2.Property<string>("Name")
+                                        .IsRequired();
+
+                                    b2.Property<string>("Note");
+
+                                    b2.Property<decimal?>("Quantity");
+
+                                    b2.Property<string>("Unit");
+
+                                    b2.HasKey("RecipeDetailsContentItemId", "__synthesizedOrdinal")
+                                        .HasName("pk_content_items");
+
+                                    b2.ToTable("content_items", "content");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("RecipeDetailsContentItemId")
+                                        .HasConstraintName("fk_content_items_content_items_recipe_details_content_item_id");
+                                });
+
+                            b1.OwnsMany("Most.Core.Entities.Content.RecipeStep", "Steps", b2 =>
+                                {
+                                    b2.Property<Guid>("RecipeDetailsContentItemId");
+
+                                    b2.Property<int>("__synthesizedOrdinal")
+                                        .ValueGeneratedOnAdd();
+
+                                    b2.PrimitiveCollection<string>("IngredientKeys")
+                                        .IsRequired();
+
+                                    b2.Property<string>("Text")
+                                        .IsRequired();
+
+                                    b2.Property<string>("TimerLabel");
+
+                                    b2.Property<int?>("TimerSeconds");
+
+                                    b2.HasKey("RecipeDetailsContentItemId", "__synthesizedOrdinal")
+                                        .HasName("pk_content_items");
+
+                                    b2.ToTable("content_items", "content");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("RecipeDetailsContentItemId")
+                                        .HasConstraintName("fk_content_items_content_items_recipe_details_content_item_id");
+                                });
+
+                            b1.Navigation("Ingredients");
+
+                            b1.Navigation("Steps");
+                        });
+
+                    b.Navigation("Recipe");
+                });
+
+            modelBuilder.Entity("Most.Core.Entities.Content.ContentSlugRedirect", b =>
+                {
+                    b.HasOne("Most.Core.Entities.Content.ContentItem", null)
+                        .WithMany()
+                        .HasForeignKey("ContentItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_content_slug_redirects_content_items_content_item_id");
+
+                    b.HasOne("Most.Core.Entities.Workspaces.Workspace", null)
+                        .WithMany()
+                        .HasForeignKey("WorkspaceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_content_slug_redirects_workspaces_workspace_id");
                 });
 
             modelBuilder.Entity("Most.Core.Entities.Identity.RefreshToken", b =>

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Most.Core.Entities.Content;
 using Most.Core.Entities.Identity;
 using Most.Core.Entities.Workspaces;
 
@@ -19,6 +20,12 @@ public interface IAppDbContext
     DbSet<WorkspaceMembership> WorkspaceMemberships { get; }
 
     DbSet<RolePermission> RolePermissions { get; }
+
+    DbSet<ContentItem> ContentItems { get; }
+
+    DbSet<ContentCategory> ContentCategories { get; }
+
+    DbSet<ContentSlugRedirect> ContentSlugRedirects { get; }
 
     Task<bool> CanConnectAsync(CancellationToken cancellationToken);
 

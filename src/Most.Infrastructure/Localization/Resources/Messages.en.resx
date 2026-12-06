@@ -145,4 +145,151 @@
   <data name="resource.workspace_membership" xml:space="preserve">
     <value>Membership</value>
   </data>
+  <data name="content.type_invalid" xml:space="preserve">
+    <value>Unknown content type.</value>
+  </data>
+  <data name="content.title_required" xml:space="preserve">
+    <value>Enter a title.</value>
+  </data>
+  <data name="content.title_length" xml:space="preserve">
+    <value>The title must be {MinLength} to {MaxLength} characters long.</value>
+  </data>
+  <data name="content.slug_required" xml:space="preserve">
+    <value>Enter an address.</value>
+  </data>
+  <data name="content.slug_invalid" xml:space="preserve">
+    <value>The address may contain only lowercase letters a–z, digits and single hyphens (at most {MaxLength} characters).</value>
+  </data>
+  <data name="content.slug_taken" xml:space="preserve">
+    <value>This address is already used by other content of this workspace.</value>
+  </data>
+  <data name="content.summary_required" xml:space="preserve">
+    <value>Enter a short description.</value>
+  </data>
+  <data name="content.summary_too_long" xml:space="preserve">
+    <value>The short description may have at most {MaxLength} characters.</value>
+  </data>
+  <data name="content.tags_too_many" xml:space="preserve">
+    <value>You can add at most 15 tags.</value>
+  </data>
+  <data name="content.tag_invalid" xml:space="preserve">
+    <value>A tag must be 2 to 40 characters long and in lowercase.</value>
+  </data>
+  <data name="content.tag_duplicate" xml:space="preserve">
+    <value>Each tag may appear only once.</value>
+  </data>
+  <data name="content.seo_title_too_long" xml:space="preserve">
+    <value>The SEO title may have at most {MaxLength} characters.</value>
+  </data>
+  <data name="content.seo_description_too_long" xml:space="preserve">
+    <value>The SEO description may have at most {MaxLength} characters.</value>
+  </data>
+  <data name="content.category_required" xml:space="preserve">
+    <value>Choose a category.</value>
+  </data>
+  <data name="content.category_invalid" xml:space="preserve">
+    <value>The chosen category does not exist or does not fit this content type.</value>
+  </data>
+  <data name="content.servings_required" xml:space="preserve">
+    <value>Enter the number of servings.</value>
+  </data>
+  <data name="content.servings_invalid" xml:space="preserve">
+    <value>The number of servings must be between {From} and {To}.</value>
+  </data>
+  <data name="content.prep_minutes_invalid" xml:space="preserve">
+    <value>The preparation time must be between {From} and {To} minutes.</value>
+  </data>
+  <data name="content.cook_minutes_invalid" xml:space="preserve">
+    <value>The cooking time must be between {From} and {To} minutes.</value>
+  </data>
+  <data name="content.difficulty_invalid" xml:space="preserve">
+    <value>Unknown difficulty level.</value>
+  </data>
+  <data name="content.tip_too_long" xml:space="preserve">
+    <value>The tip may have at most {MaxLength} characters.</value>
+  </data>
+  <data name="content.ingredients_required" xml:space="preserve">
+    <value>Add at least one ingredient.</value>
+  </data>
+  <data name="content.ingredients_too_many" xml:space="preserve">
+    <value>A recipe may have at most 60 ingredients.</value>
+  </data>
+  <data name="content.ingredient_key_duplicate" xml:space="preserve">
+    <value>Two ingredients have the same key.</value>
+  </data>
+  <data name="content.ingredient_name_length" xml:space="preserve">
+    <value>The ingredient name must be {MinLength} to {MaxLength} characters long.</value>
+  </data>
+  <data name="content.ingredient_quantity_invalid" xml:space="preserve">
+    <value>The quantity must be greater than zero or empty.</value>
+  </data>
+  <data name="content.ingredient_unit_too_long" xml:space="preserve">
+    <value>The unit may have at most {MaxLength} characters.</value>
+  </data>
+  <data name="content.ingredient_note_too_long" xml:space="preserve">
+    <value>The ingredient note may have at most {MaxLength} characters.</value>
+  </data>
+  <data name="content.ingredient_group_too_long" xml:space="preserve">
+    <value>The ingredient group name may have at most {MaxLength} characters.</value>
+  </data>
+  <data name="content.steps_required" xml:space="preserve">
+    <value>Add at least one step.</value>
+  </data>
+  <data name="content.steps_too_many" xml:space="preserve">
+    <value>A recipe may have at most 40 steps.</value>
+  </data>
+  <data name="content.step_text_length" xml:space="preserve">
+    <value>The step text must be {MinLength} to {MaxLength} characters long.</value>
+  </data>
+  <data name="content.step_timer_invalid" xml:space="preserve">
+    <value>The timer must last from 1 second to 24 hours.</value>
+  </data>
+  <data name="content.step_timer_label_too_long" xml:space="preserve">
+    <value>The timer name may have at most {MaxLength} characters.</value>
+  </data>
+  <data name="content.step_ingredients_too_many" xml:space="preserve">
+    <value>A step may point to at most 20 ingredients.</value>
+  </data>
+  <data name="content.step_ingredient_unknown" xml:space="preserve">
+    <value>A step points to an ingredient that is not in the recipe.</value>
+  </data>
+  <data name="content.step_ingredient_duplicate" xml:space="preserve">
+    <value>A step points to the same ingredient more than once.</value>
+  </data>
+  <data name="content.recipe_incomplete" xml:space="preserve">
+    <value>The recipe is not ready to be published. Fill in the missing fields.</value>
+  </data>
+  <data name="content.publish_at_in_past" xml:space="preserve">
+    <value>The publication date cannot be in the past.</value>
+  </data>
+  <data name="content.published_edit_requires_publish" xml:space="preserve">
+    <value>Changing a published recipe requires the permission to publish.</value>
+  </data>
+  <data name="content.published_cannot_be_deleted" xml:space="preserve">
+    <value>Only a draft can be deleted. Unpublish it first.</value>
+  </data>
+  <data name="content.concurrency_conflict" xml:space="preserve">
+    <value>Someone changed this content in the meantime. Reload it and make your changes again.</value>
+  </data>
+  <data name="content.sort_invalid" xml:space="preserve">
+    <value>Unknown sort order.</value>
+  </data>
+  <data name="content.category_name_required" xml:space="preserve">
+    <value>Enter a category name.</value>
+  </data>
+  <data name="content.category_name_length" xml:space="preserve">
+    <value>The category name must be {MinLength} to {MaxLength} characters long.</value>
+  </data>
+  <data name="content.category_in_use" xml:space="preserve">
+    <value>The category has content assigned. Move it to another category first.</value>
+  </data>
+  <data name="content.category_order_invalid" xml:space="preserve">
+    <value>The order must list every category of this type exactly once.</value>
+  </data>
+  <data name="resource.content_item" xml:space="preserve">
+    <value>Content</value>
+  </data>
+  <data name="resource.content_category" xml:space="preserve">
+    <value>Category</value>
+  </data>
 </root>

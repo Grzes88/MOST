@@ -63,6 +63,11 @@ internal sealed partial class ExceptionMiddleware(
             ForbiddenException e => new MappedError(StatusCodes.Status403Forbidden, e.Code, e.Arguments),
             UnauthorizedException e => new MappedError(StatusCodes.Status401Unauthorized, e.Code, e.Arguments),
             ConflictException e => new MappedError(StatusCodes.Status409Conflict, e.Code, e.Arguments),
+            DomainException { FieldErrors.Count: > 0 } e => new MappedError(
+                StatusCodes.Status400BadRequest,
+                e.Code,
+                e.Arguments,
+                e.FieldErrors.ToDictionary(f => f.Key, f => f.Value.Select(code => localizer.Localize(code)).ToArray())),
             CustomException e => new MappedError(StatusCodes.Status400BadRequest, e.Code, e.Arguments),
             DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
                 new MappedError(StatusCodes.Status409Conflict, CommonErrors.Duplicate),
