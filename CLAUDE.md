@@ -3,6 +3,9 @@
 Przeczytaj ten plik w całości przed każdym zadaniem. Cel i zasady systemu są w `docs/vision.md`,
 zadania w `docs/specs/`. Jeśli coś w zadaniu jest sprzeczne z tym plikiem — zatrzymaj się i zapytaj.
 
+Praca w `web/` (panel, fronty klientów): **obowiązują zasady z `docs/frontend.md`** — przeczytaj go w całości
+przed każdą zmianą frontu.
+
 ## Stack
 
 | Warstwa | Technologia |
@@ -12,8 +15,8 @@ zadania w `docs/specs/`. Jeśli coś w zadaniu jest sprzeczne z tym plikiem — 
 | Zadania w tle | Hangfire (Hangfire.PostgreSql, ta sama baza) |
 | Logowanie | Serilog |
 | Uwierzytelnianie | ASP.NET Core Identity + JWT Bearer |
-| Panel | Vue 3 (Composition API, `<script setup>`), TypeScript, Vite |
-| Fronty klientów | Nuxt (później) |
+| Panel | Nuxt 4 (SPA, `nuxt generate`), Nuxt UI v4, TypeScript, Pinia, `@nuxtjs/i18n` — `docs/frontend.md` |
+| Fronty klientów | Nuxt 4 SSR (później), te same konwencje — `docs/frontend.md` |
 | Testy | xUnit, Shouldly, NetArchTest, Testcontainers (PostgreSQL) |
 
 ## Struktura repozytorium
@@ -23,8 +26,9 @@ zadania w `docs/specs/`. Jeśli coś w zadaniu jest sprzeczne z tym plikiem — 
 ├── CLAUDE.md                ← ten plik (AGENTS.md to plik odsyłający do CLAUDE.md)
 ├── docs/
 │   ├── vision.md            ← po co, dla kogo, zasady, zakres
+│   ├── frontend.md          ← obowiązujące zasady dla web/ (Nuxt, Nuxt UI, warstwy, CSP)
 │   ├── specs/               ← specyfikacje zadań (NNN-nazwa.md)
-│   └── adr/                 ← zapisane decyzje architektoniczne
+│   └── adr/                 ← zapisane decyzje architektoniczne (NNNN-nazwa.md)
 ├── src/
 │   ├── Most.Api/            ← Program.cs, Controllers/<Moduł>/
 │   ├── Most.Core/           ← Entities/<Moduł>/, Enums/, Errors/, Exceptions/, Security/, Common/
@@ -35,7 +39,7 @@ zadania w `docs/specs/`. Jeśli coś w zadaniu jest sprzeczne z tym plikiem — 
 │   ├── Most.ArchitectureTests/
 │   └── Most.IntegrationTests/
 ├── web/
-│   └── admin/               ← panel Vue (src/locales/<język>.json)
+│   └── admin/               ← panel Nuxt: app/ (powłoka), layers/<moduł>/ (moduły), i18n/locales/<język>.json
 ├── docker-compose.yml
 ├── Directory.Build.props
 └── Directory.Packages.props
@@ -377,11 +381,13 @@ Szczegóły: `docs/specs/001-lokalizacja.md`. Języki: `pl` (domyślny), `en`. N
 - Tłumaczenie odbywa się wyłącznie w `ExceptionMiddleware` (i później w e-mailach/raportach) przez `IMessageLocalizer`.
 - Logi zawsze z kodami, nie z przetłumaczonym tekstem.
 
-**Panel (`web/admin`):**
-- Każdy tekst przez `vue-i18n`: `const { t } = useI18n()` i `t('recipes.title')` / `{{ t('common.save') }}`. Zero tekstów wpisanych w szablonach.
-- Klucze zagnieżdżone według obszaru, identyczny zestaw w `pl.json` i `en.json`.
+**Panel (`web/admin`, szczegóły w `docs/frontend.md`):**
+- Każdy tekst przez `@nuxtjs/i18n`: `const { t } = useI18n()` i `t('recipes.title')` / `{{ t('common.save') }}`. Zero tekstów wpisanych w szablonach.
+- Klucze zagnieżdżone według obszaru (prefiks modułu), identyczny zestaw w `pl.json` i `en.json` każdej warstwy
+  (`i18n/locales/`, `layers/<moduł>/i18n/locales/`; pilnuje `npm run check:locales`).
 - Daty i liczby przez `d()` / `n()`, liczba mnoga przez `t('key', count)`.
-- CSS: tylko właściwości logiczne (`margin-inline-start`, `padding-inline`, `inset-inline-end`, `text-align: start`), nigdy `left`/`right`.
+- CSS: tylko właściwości logiczne (`margin-inline-start`, `padding-inline`, `inset-inline-end`, `text-align: start`;
+  w Tailwindzie `ms-*`, `pe-*`, `start-*`, `text-start`), nigdy `left`/`right`.
 
 ## Konwencje
 
@@ -453,8 +459,11 @@ hotfix/<opis>        ──PR──►  master (+ scalenie z powrotem do develop
   `feat: add workspace membership`, `fix: reject empty recipe title`, `docs: ...`, `test: ...`, `refactor: ...`, `chore: ...`, `ci: ...`.
   Opcjonalny zakres modułu: `feat(content): add recipe servings scaling`.
 - Na gałęzi roboczej małe, logiczne commity: jeden commit = jedna logiczna zmiana. Build i testy muszą przechodzić na każdym commicie.
-- PR scalamy **wyłącznie** przez **Squash and merge**: cała gałąź staje się jednym commitem w `develop`.
-- Tytuł PR po angielsku w formacie `<typ>(<nr specyfikacji>): <opis>` — staje się wiadomością commita w `develop`:
+- PR-y do `develop` i `release/**` — tylko **Squash and merge** (cała gałąź staje się jednym commitem);
+  PR `release/vX.Y.Z` → `master` — **Create a merge commit** (osobne rulesety „develop-release” i „Master”, tytuł
+  merge commitu = tytuł PR). Szczegóły wydania: `docs/deploy.md`, krok 9.
+- Tytuł PR po angielsku w formacie `<typ>(<nr specyfikacji>): <opis>` — staje się wiadomością commita w `develop`
+  (albo merge commitu w `master`):
   `feat(002): add workspaces and permissions`. Zadanie bez specyfikacji: zakres modułu zamiast numeru, np. `fix(content): reject empty recipe title`.
 - Opis PR po polsku: co i dlaczego, link do specyfikacji, jak sprawdzić, co zostało otwarte.
 - Nigdy nie pushuj bezpośrednio do `develop`, `release/*` ani `master`.

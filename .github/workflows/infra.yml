@@ -99,15 +99,14 @@ jobs:
           tenant-id: ${{ env.AZURE_TENANT_ID }}
           subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
 
+      # deploy-bicep.sh polls with a 45 min limit and refreshes the OIDC login (infra/README.md, "Lekcje z v0.3.0").
       - name: Deploy
+        env:
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+          DEPLOYMENT_NAME: most-infra-${{ github.run_number }}-${{ github.run_attempt }}
         run: |
           . infra/scripts/prepare-deployment.sh
-          az deployment group create \
-            --resource-group "$RESOURCE_GROUP" \
-            --name "most-infra-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" \
-            --parameters "$PARAMETERS_FILE" \
-            --query properties.outputs \
-            --output json > outputs.json
+          bash infra/scripts/deploy-bicep.sh
           {
             echo "## Outputs"
             echo '| Output | Value |'

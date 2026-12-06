@@ -1,0 +1,37 @@
+{
+  "workspace": {
+    "nav": {
+      "overview": "Overview"
+    },
+    "overview": {
+      "title": "Overview",
+      "yourRole": "Your role: {role}.",
+      "operatorView": "You are viewing as the operator (full access).",
+      "suspended": "This workspace is suspended. Members have no access to it.",
+      "empty": "No modules are available in this workspace yet."
+    }
+  },
+  "members": {
+    "nav": "Members",
+    "navDescription": "People with access to the workspace and their roles.",
+    "title": "Members",
+    "count": "{count} member | {count} members",
+    "person": "Person",
+    "email": "E-mail",
+    "role": "Role",
+    "roleOf": "Role: {name}",
+    "publishApproval": "Requires publish approval",
+    "publishApprovalOf": "Requires publish approval: {name}",
+    "since": "Since",
+    "empty": "This workspace has no members yet.",
+    "loadFailed": "Could not load the members.",
+    "add": "Add member",
+    "addTitle": "New member",
+    "addHint": "The person must already have a MOST account.",
+    "added": "{email} was added to the workspace.",
+    "remove": "Remove",
+    "removeTitle": "Remove the member?",
+    "confirmRemove": "Remove {name} from the workspace?",
+    "removed": "{name} was removed from the workspace."
+  }
+}

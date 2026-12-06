@@ -107,20 +107,27 @@ jobs:
           cache: npm
           cache-dependency-path: web/admin/package-lock.json
 
+      # Also runs "nuxt prepare" (postinstall): the generated .nuxt types for lint, tests and typecheck.
       - name: Install
         run: npm ci
 
       - name: Lint
         run: npm run lint
 
+      # Every layer: i18n/locales and layers/*/i18n/locales.
       - name: Check locale keys
         run: npm run check:locales
 
-      - name: Unit tests
+      # Vitest projects "unit" and "nuxt".
+      - name: Tests
         run: npm run test
 
-      - name: Build
-        run: npm run build
+      - name: Typecheck
+        run: npm run typecheck
+
+      # Static files in .output/public; also fills the CSP script hashes in staticwebapp.config.json.
+      - name: Generate
+        run: npm run generate
 
   infra:
     name: Infra (Bicep)

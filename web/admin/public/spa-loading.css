@@ -1,0 +1,14 @@
+/* Loading screen of the SPA shell (app/spa-loading-template.html); a file, so the CSP needs no inline style. */
+.most-loading {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f6f5f1;
+  color: #1f5c43;
+  font:
+    700 28px/1 system-ui,
+    sans-serif;
+  letter-spacing: 0.04em;
+}

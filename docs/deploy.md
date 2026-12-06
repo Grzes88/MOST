@@ -15,8 +15,8 @@ Kolejność:
 1. [Logowanie i rejestracja dostawców zasobów](#1-logowanie-i-rejestracja-dostawców-zasobów)
 2. [Grupa zasobów `rg-most-prod`](#2-grupa-zasobów-rg-most-prod)
 3. [Aplikacja w Entra ID dla GitHuba (OIDC)](#3-aplikacja-w-entra-id-dla-githuba-oidc)
-4. [Role aplikacji na grupie zasobów](#4-role-aplikacji-na-grupie-zasobów)
-5. [Environment `production` i zmienne w GitHubie](#5-environment-production-i-zmienne-w-githubie)
+4. [Role aplikacji](#4-role-aplikacji)
+5. [Environment `production`, zmienne i sekrety w GitHubie](#5-environment-production-zmienne-i-sekrety-w-githubie)
 6. [Uruchomienie `infra.yml`](#6-uruchomienie-infrayml)
 7. [Pozostałe sekrety w Key Vault](#7-pozostałe-sekrety-w-key-vault)
 8. [Pierwsze wdrożenie aplikacji (003c)](#8-pierwsze-wdrożenie-aplikacji-003c)
@@ -123,27 +123,44 @@ Plik tymczasowy powstaje w bieżącym katalogu — stąd `Set-Location $HOME` w 
 
 `$appId` (client id) i `$spId` (object id service principal) są potrzebne w krokach 4 i 5 — nie zamykaj terminala.
 
-## 4. Role aplikacji na grupie zasobów
+## 4. Role aplikacji
 
-Tylko na `rg-most-prod`, bez ról na poziomie subskrypcji:
+Prawa do zmian tylko na `rg-most-prod`, na subskrypcji wyłącznie odczyt:
 
-- **Contributor** — tworzenie i zmiana zasobów,
-- **Role Based Access Control Administrator** — przypisania ról w Bicepie (Key Vault Secrets User / Officer,
-  Storage Blob Data Contributor).
+- **Contributor** na `rg-most-prod` — tworzenie i zmiana zasobów,
+- **Role Based Access Control Administrator** na `rg-most-prod` — przypisania ról w Bicepie (Key Vault Secrets
+  User / Officer, Storage Blob Data Contributor),
+- **Reader** na subskrypcji — odczyt statusów operacji asynchronicznych. Niektórzy dostawcy zasobów zapisują je
+  na poziomie subskrypcji, a nie grupy zasobów, np. Static Web Apps przy dodawaniu domeny:
+  `/subscriptions/…/providers/Microsoft.Web/locations/eastus2/staticSitesOperationStatuses/…`
+  (akcja `Microsoft.Web/locations/staticSitesOperationStatuses/read`). Bez tej roli Azure Resource Manager nie może
+  odczytać wyniku operacji i wdrożenie czeka godzinami (wydanie `v0.3.0`: 3 h 27 min), choć sama domena się dodaje.
+  Reader niczego nie zmienia i nie czyta sekretów (ani sekretów Key Vault, ani kluczy kont Storage — to akcje
+  `listKeys`/`dataActions`, których Reader nie ma).
 
 ```powershell
 $rgId = az group show --name rg-most-prod --query id --output tsv
+$subscriptionScope = "/subscriptions/$subscriptionId"   # $subscriptionId z kroku 1
 az role assignment create --assignee-object-id $spId --assignee-principal-type ServicePrincipal `
     --role 'Contributor' --scope $rgId
 az role assignment create --assignee-object-id $spId --assignee-principal-type ServicePrincipal `
     --role 'Role Based Access Control Administrator' --scope $rgId
+az role assignment create --assignee-object-id $spId --assignee-principal-type ServicePrincipal `
+    --role 'Reader' --scope $subscriptionScope
+```
+
+Sprawdzenie — trzy role, dwie na `rg-most-prod` i Reader na subskrypcji (`--all` pokazuje przypisania na każdym
+poziomie, nie tylko na bieżącej subskrypcji):
+
+```powershell
+az role assignment list --assignee $spId --all --query '[].{role:roleDefinitionName, scope:scope}' --output table
 ```
 
 Opcjonalne utwardzenie: w portalu (grupa zasobów → Access control (IAM) → przypisanie roli RBAC Administrator →
 *Conditions*) można ograniczyć przypisywane role do trzech używanych przez Bicep: Key Vault Secrets User,
 Key Vault Secrets Officer, Storage Blob Data Contributor.
 
-## 5. Environment `production` i zmienne w GitHubie
+## 5. Environment `production`, zmienne i sekrety w GitHubie
 
 W repozytorium: **Settings → Environments → New environment** → `production`:
 
@@ -151,41 +168,48 @@ W repozytorium: **Settings → Environments → New environment** → `productio
 - **Deployment branches**: `develop` i `master` (workflow uruchamiamy z `develop`, od 003c także z `master`;
   po pierwszym wdrożeniu aplikacji zostaje sam `master` — krok 8.6).
 
-W tym environmencie (**Environment variables**, nie sekrety — to identyfikatory, nie hasła) dodaj:
+W tym environmencie dodaj dwie **Environment variables** (identyfikatory aplikacji, nie hasła):
 
 | Zmienna | Wartość |
 |---|---|
 | `AZURE_CLIENT_ID` | `$appId` z kroku 3 |
-| `AZURE_TENANT_ID` | id tenanta |
-| `AZURE_SUBSCRIPTION_ID` | id subskrypcji |
 | `DEPLOYER_PRINCIPAL_ID` | `$spId` z kroku 3 (object id service principal; parametr Bicepa `deployerPrincipalId`) |
 
-Wartości do skopiowania:
+i dwa **Environment secrets**:
 
-```powershell
-"AZURE_CLIENT_ID=$appId"; "AZURE_TENANT_ID=$tenantId"; "AZURE_SUBSCRIPTION_ID=$subscriptionId"; "DEPLOYER_PRINCIPAL_ID=$spId"
-```
+| Sekret | Wartość |
+|---|---|
+| `AZURE_TENANT_ID` | id tenanta |
+| `AZURE_SUBSCRIPTION_ID` | id subskrypcji |
 
-Albo z GitHub CLI (`gh`):
+Z GitHub CLI (`gh`; `$tenantId` i `$subscriptionId` z kroku 1):
 
 ```powershell
 gh variable set AZURE_CLIENT_ID --env production --repo Grzes88/MOST --body $appId
-gh variable set AZURE_TENANT_ID --env production --repo Grzes88/MOST --body $tenantId
-gh variable set AZURE_SUBSCRIPTION_ID --env production --repo Grzes88/MOST --body $subscriptionId
 gh variable set DEPLOYER_PRINCIPAL_ID --env production --repo Grzes88/MOST --body $spId
-```
-
-**Identyfikatory w publicznych logach.** Repozytorium jest publiczne, więc logi Actions też. Workflowy maskują id
-subskrypcji i tenanta (`::add-mask::`) w pierwszym kroku każdego joba z logowaniem do Azure, a w podsumowaniach
-zamieniają je na `<subscription>` / `<tenant>`. Sam pierwszy krok pokazuje jednak w nagłówku swoje zmienne
-środowiskowe, zanim maska zacznie działać. Żeby ukryć je także tam, można dodatkowo zapisać oba identyfikatory jako
-**Environment secrets** o tych samych nazwach (`AZURE_SUBSCRIPTION_ID`, `AZURE_TENANT_ID`) — workflowy biorą
-najpierw sekret, potem zmienną (`secrets.X || vars.X`), a sekrety GitHub maskuje wszędzie:
-
-```powershell
 gh secret set AZURE_TENANT_ID --env production --repo Grzes88/MOST --body $tenantId
 gh secret set AZURE_SUBSCRIPTION_ID --env production --repo Grzes88/MOST --body $subscriptionId
 ```
+
+**Id subskrypcji i tenanta przechowujemy wyłącznie jako sekrety.** Repozytorium jest publiczne, więc logi Actions
+też. Sekrety GitHub maskuje wszędzie, także w nagłówku pierwszego kroku joba, który wypisuje swoje zmienne
+środowiskowe, zanim zadziała `::add-mask::`. Workflowy czytają najpierw sekret (`secrets.X || vars.X`); zmienna
+o tej samej nazwie byłaby nieużywana, a widoczna w ustawieniach i — gdyby sekret zniknął — w logu. Dodatkowo
+workflowy maskują oba id (`::add-mask::`) w pierwszym kroku każdego joba z logowaniem do Azure, a w podsumowaniach
+zamieniają je na `<subscription>` / `<tenant>` (`infra/scripts/redact-azure-ids.sh`).
+
+Jeśli wcześniej (według starszej wersji tej instrukcji) zapisałeś je także jako zmienne — najpierw upewnij się, że
+sekrety istnieją, potem usuń zmienne:
+
+```powershell
+gh secret list --env production --repo Grzes88/MOST
+gh variable delete AZURE_SUBSCRIPTION_ID --env production --repo Grzes88/MOST
+gh variable delete AZURE_TENANT_ID --env production --repo Grzes88/MOST
+gh variable list --env production --repo Grzes88/MOST
+```
+
+`gh secret list` musi pokazać `AZURE_SUBSCRIPTION_ID` i `AZURE_TENANT_ID`, a `gh variable list` — już ich nie
+pokazywać (zostają `AZURE_CLIENT_ID`, `DEPLOYER_PRINCIPAL_ID` i od kroku 8.1 `API_BASE_URL`).
 
 ## 6. Uruchomienie `infra.yml`
 
@@ -290,7 +314,7 @@ Bicep → migracje → nowy obraz API z testem dymnym → panel. Szczegóły kol
 
 ### 8.1. Zmienna `API_BASE_URL`
 
-Adres API wkompilowywany w panel (`VITE_API_BASE_URL`) i jedyny adres, z którym panel może się łączyć (CSP
+Adres API wkompilowywany w panel (`NUXT_PUBLIC_API_BASE` przy `npm run generate`) i jedyny adres, z którym panel może się łączyć (CSP
 `connect-src`). Do czasu domeny (003d) — domyślny adres Container App; w 003d zmieniamy na `https://api.goodpages.eu`
 (krok 12.1).
 
@@ -406,20 +430,15 @@ wyłącznie z `master`: automatycznie po scaleniu wydania albo `gh workflow run 
    Wdrażamy zawsze po sha (`ghcr.io/grzes88/most-api:<sha>`); etykieta `org.opencontainers.image.version`
    pochodzi z `git describe --tags --always` w chwili budowania obrazu — tag dodany po scaleniu nie trafi do
    etykiety tego wdrożenia (zobaczysz sam sha albo np. `v0.3.0-12-g<sha>` przy kolejnym wydaniu).
-5. **`master` → `develop` po wydaniu nie scalamy.** PR-y scalamy wyłącznie przez squash, więc `master` dostaje jeden
-   commit z treścią `develop` z chwili wydania — w `develop` ta treść już jest, a scalenie zwrotne (też squashem)
-   dodałoby pusty commit bez żadnej korzyści. Zasada: **`develop` zawiera wszystko, co jest w `master`**. Dlatego
-   hotfix: `hotfix/<opis>` → PR do `master` (wdrożenie jak wyżej), a **ta sama zmiana** osobnym PR `fix/<opis>` →
-   `develop` (np. `git cherry-pick`), zanim powstanie następne wydanie.
-6. **Uwaga od drugiego wydania (otwarte).** Squash nie zapisuje rodziców, więc baza scalenia `master` i `develop`
-   zostaje na „Initial commit”. PR `release/v0.4.0` → `master` pokaże konflikt w każdej linii zmienionej zarówno
-   w `v0.3.0`, jak i w `v0.4.0` (Git widzi dwie różne zmiany względem wspólnej bazy). Pierwsze wydanie (`v0.3.0`)
-   tego problemu nie ma (`master` = „Initial commit”). Przed `v0.4.0` trzeba wybrać jedno:
-   - **PR-y `release/*` → `master` scalane przez „Create a merge commit”** (zalecane; w ustawieniach repo włączyć
-     merge commity, w rulesecie dla `master` zostawić tylko `merge`, dla `develop` tylko `squash`) — wtedy `master`
-     zawiera historię `develop` i baza scalenia przesuwa się z każdym wydaniem; zmienia to zasadę „tylko squash”
-     z `CLAUDE.md` dla tej jednej ścieżki;
-   - albo pozostać przy squashu i rozwiązywać konflikty na gałęzi pomocniczej przy każdym wydaniu (pracochłonne).
+5. **Sposób scalania (decyzja).** PR-y do `develop` i `release/**` — tylko **Squash and merge**; PR
+   `release/vX.Y.Z` → `master` — **Create a merge commit** (osobne rulesety „develop-release” i „Master”, tytuł
+   merge commitu = tytuł PR, np. `chore(release): v0.4.0`). Merge commit zapisuje obu rodziców, więc `master`
+   zawiera historię `develop`, a baza scalenia przesuwa się z każdym wydaniem: PR następnego wydania pokazuje tylko
+   nowe zmiany, bez konfliktów w liniach zmienionych w poprzednim wydaniu. Tak scalono już `v0.3.0`.
+6. **`master` → `develop` po wydaniu nie scalamy.** `master` dostaje tylko merge commit, którego treść jest już
+   w `develop`; scalenie zwrotne nic by nie wniosło. Zasada: **`develop` zawiera wszystko, co jest w `master`**.
+   Dlatego hotfix: `hotfix/<opis>` → PR do `master` (merge commit, wdrożenie jak wyżej), a **ta sama zmiana**
+   osobnym PR `fix/<opis>` → `develop` (np. `git cherry-pick`, squash), zanim powstanie następne wydanie.
 
 ## 10. Szacunek kosztów
 
@@ -532,7 +551,7 @@ Zasady gałęzi wydania, tagu i braku scalania `master` → `develop`: krok 9.
 
 ### 12.3. Scalenie i wdrożenie
 
-1. Poczekaj na checki PR (**Backend (.NET)**, **Admin panel (Vue)**), scal przez **Squash and merge**.
+1. Poczekaj na checki PR (**Backend (.NET)**, **Admin panel (Vue)**), scal przez **Create a merge commit** (krok 9, pkt 5).
 2. `deploy.yml` startuje sam (push do `master`). Joby **Test** i **Images** idą bez zatwierdzenia.
 3. **Po jobie Images, przed zatwierdzeniem Deploy API**: ustaw widoczność nowego pakietu `most-backup` na
    **Public** (krok 14.1) — jak przy `most-api` i `most-migrate` w kroku 8.3.
@@ -553,11 +572,24 @@ Typowe problemy w **Apply Bicep**:
   jeszcze niewidoczne; sprawdź 11.3 i uruchom **nowy** przebieg: `gh workflow run deploy.yml --ref master`
   (nie „Re-run”, krok 6). Ponowienie jest bezpieczne: jeśli certyfikat zdążył powstać, kolejne wdrożenie od razu go
   powiąże, a jeśli nie — trzy fazy powtórzą się;
-- Static Web App: `CNAME` dla `panel` nie wskazuje na `$swaHost` — jw.
+- Static Web App: `CNAME` dla `panel` nie wskazuje na `$swaHost` — jw.;
+- **wdrożenie wisi godzinami na domenie Static Web App** (operacja `Microsoft.Web/staticSites/customDomains`
+  w stanie `Running`, domena w portalu już dodana), a w końcu błąd `AuthorizationFailed` dla
+  `Microsoft.Web/locations/staticSitesOperationStatuses/read` — brak roli **Reader na subskrypcji** (krok 4).
+  Od tej wersji krok kończy się po 45 min (`infra/scripts/deploy-bicep.sh`) i wypisuje operacje, które się nie
+  zakończyły. Dodaj rolę, sprawdź listę ról (krok 4), poczekaj, aż poprzednie wdrożenie się skończy
+  (`az deployment group list --resource-group rg-most-prod --query "[?properties.provisioningState=='Running'].name"`),
+  i uruchom **nowy** przebieg;
+- `AADSTS700024: Client assertion is not within its valid time range` po ok. godzinie — logowanie OIDC wygasło
+  w trakcie długiego wdrożenia. Od tej wersji `deploy-bicep.sh` odświeża logowanie co 4 min; jeśli błąd wraca,
+  sprawdź, czy job ma `id-token: write` i czy krok dostaje `AZURE_CLIENT_ID` (infra/README.md, „Lekcje z v0.3.0”).
 
 ## 13. Sprawdzenie, zmiana hasła operatora, usunięcie sekretów Bootstrap
 
 ### 13.1. Sprawdzenie
+
+Jeśli **Deploy API** nie skończył się sukcesem (np. **Apply Bicep** przerwany po 45 min albo
+`AADSTS700024`) — najpierw „Typowe problemy” w kroku 12.3 (rola Reader na subskrypcji, krok 4).
 
 ```powershell
 Invoke-WebRequest https://api.goodpages.eu/health/ready | Select-Object StatusCode, Content
@@ -577,8 +609,8 @@ i wykonaj dowolną akcję.
 
 ### 13.2. Zmiana hasła operatora
 
-Operator ma hasło z sekretu `Bootstrap--Operator--Password`. Zmieniasz je przez API (ekran w panelu przyjdzie
-z przejściem na Nuxt, spec 004). Nowe hasło: co najmniej 8 znaków, mała i wielka litera, cyfra, znak specjalny,
+Operator ma hasło z sekretu `Bootstrap--Operator--Password`. Zmieniasz je w panelu (menu użytkownika →
+„Zmień hasło”, od spec 004) albo przez API, jak niżej. Nowe hasło: co najmniej 8 znaków, mała i wielka litera, cyfra, znak specjalny,
 inne niż obecne. Zapisz je od razu w menedżerze haseł.
 
 ```powershell
