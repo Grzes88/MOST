@@ -1,0 +1,150 @@
+import { flushPromises } from '@vue/test-utils'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { defineComponent, h } from 'vue'
+import type { MostNavigationItem } from '~/app.config'
+import ForbiddenPage from '~/pages/forbidden.vue'
+import AppTopBar from '~/components/app/AppTopBar.vue'
+import AppLanguageSwitcher from '~/components/app/AppLanguageSwitcher.vue'
+import OverviewPage from '~~/layers/workspaces/app/pages/w/[workspaceId]/index.vue'
+import { anna, fakeApi, operator, permissions, resetFakeApi, usePolish } from './support/fakeApi'
+
+mockNuxtImport('useApi', () => () => fakeApi)
+
+const settle = async () => {
+  await flushPromises()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  await flushPromises()
+}
+
+async function signedInAs(me = anna, granted = ['Members.View']) {
+  resetFakeApi(me)
+  fakeApi.account.permissions.mockResolvedValue(permissions('Owner', granted))
+  await usePolish()
+  const session = useSessionStore()
+  await session.loadMe()
+  useWorkspaceStore().close()
+  await useWorkspaceStore().open('w-1')
+}
+
+describe('navigation from the layers', () => {
+  it('has a label in both languages for every menu entry and section', async () => {
+    const i18n = useNuxtApp().$i18n
+    const items = Object.values(useAppConfig().most?.navigation ?? {}) as MostNavigationItem[]
+    const keys = items.flatMap((item) =>
+      [item.label, item.description, item.section].filter((key): key is string => !!key),
+    )
+
+    expect(items.length).toBeGreaterThanOrEqual(4)
+    for (const locale of ['pl', 'en'] as const) {
+      for (const key of keys) {
+        expect(i18n.te(key, locale), `${key} (${locale})`).toBe(true)
+      }
+    }
+  })
+
+  it('merges the menus of all layers and filters them by permission', async () => {
+    await signedInAs(anna, [])
+    const Probe = defineComponent({
+      setup() {
+        const workspace = useNavigation('workspace')
+        const operatorMenu = useNavigation('operator')
+        return () =>
+          h('div', [
+            h('p', { id: 'workspace' }, workspace.items.value.map((i) => i.label).join('|')),
+            h(
+              'p',
+              { id: 'operator' },
+              operatorMenu.sections.value.map((s) => `${s.heading}:${s.items.length}`).join('|'),
+            ),
+          ])
+      },
+    })
+
+    const withoutMembers = await mountSuspended(Probe, { route: '/w/w-1' })
+    expect(withoutMembers.find('#workspace').text()).toBe('Przegląd')
+    expect(withoutMembers.find('#operator').text()).toBe('null:1|operator.nav.administration:1')
+
+    fakeApi.account.permissions.mockResolvedValue(permissions('Owner', ['Members.View']))
+    await useWorkspaceStore().reload()
+    await settle()
+    expect(withoutMembers.find('#workspace').text()).toBe('Przegląd|Członkowie')
+  })
+})
+
+describe('top bar', () => {
+  it('shows the role of the member and the switcher', async () => {
+    await signedInAs(anna)
+    const wrapper = await mountSuspended(AppTopBar, { route: '/w/w-1' })
+
+    expect(wrapper.text()).toContain('Przestrzeń')
+    expect(wrapper.text()).toContain('Ty · Właściciel')
+  })
+
+  it('shows "You · Operator" for the operator', async () => {
+    await signedInAs(operator)
+    const wrapper = await mountSuspended(AppTopBar, { route: '/operator/workspaces' })
+
+    expect(wrapper.text()).toContain('Ty · Operator')
+  })
+
+  it('names the client workspace the operator entered without being its member', async () => {
+    await signedInAs({ ...operator, workspaces: [] })
+    const wrapper = await mountSuspended(AppTopBar, { route: '/w/w-1' })
+
+    expect(wrapper.text()).toContain('Moja Kuchnia')
+    expect(wrapper.text()).not.toContain('w-1')
+  })
+
+  it('keeps the open workspace in the switcher on account pages', async () => {
+    await signedInAs(anna)
+    const wrapper = await mountSuspended(AppTopBar, { route: '/account/password' })
+
+    expect(wrapper.text()).toContain('Moja Kuchnia')
+  })
+})
+
+describe('workspace overview', () => {
+  beforeEach(() => signedInAs(anna))
+
+  it('shows shortcuts to the available modules', async () => {
+    const wrapper = await mountSuspended(OverviewPage, { route: '/w/w-1' })
+
+    expect(wrapper.find('h1').text()).toBe('Przegląd')
+    expect(wrapper.text()).toContain('Twoja rola: Właściciel.')
+    expect(wrapper.find('a[href="/w/w-1/members"]').exists()).toBe(true)
+  })
+})
+
+describe('language switcher', () => {
+  it('switches the language and saves it on the account', async () => {
+    await signedInAs(anna)
+    fakeApi.account.savePreferredLanguage.mockResolvedValue(undefined)
+    const Probe = defineComponent({
+      setup(_, { expose }) {
+        expose(useLocaleSwitch())
+        return () => h(AppLanguageSwitcher)
+      },
+    })
+    const wrapper = await mountSuspended(Probe)
+
+    await (wrapper.vm as unknown as ReturnType<typeof useLocaleSwitch>).change('en')
+    await settle()
+
+    expect(useNuxtApp().$i18n.locale.value).toBe('en')
+    expect(localStorage.getItem('most.locale')).toBe('en')
+    expect(fakeApi.account.savePreferredLanguage).toHaveBeenCalledWith('en')
+    wrapper.unmount()
+    await usePolish()
+  })
+})
+
+describe('forbidden page', () => {
+  it('explains and links back to the start', async () => {
+    await usePolish()
+    const wrapper = await mountSuspended(ForbiddenPage)
+
+    expect(wrapper.text()).toContain('Nie masz dostępu do tej strony.')
+    expect(wrapper.find('a[href="/"]').exists()).toBe(true)
+  })
+})
