@@ -292,4 +292,37 @@
   <data name="resource.content_category" xml:space="preserve">
     <value>Kategoria</value>
   </data>
+  <data name="common.request_too_large" xml:space="preserve">
+    <value>Przesłane dane są za duże.</value>
+  </data>
+  <data name="content.media_file_required" xml:space="preserve">
+    <value>Wybierz plik ze zdjęciem.</value>
+  </data>
+  <data name="content.media_too_large" xml:space="preserve">
+    <value>Plik może mieć najwyżej {MaxMegabytes} MB.</value>
+  </data>
+  <data name="content.media_type_unsupported" xml:space="preserve">
+    <value>Obsługiwane formaty zdjęć to JPEG, PNG i WebP.</value>
+  </data>
+  <data name="content.media_too_many_pixels" xml:space="preserve">
+    <value>Zdjęcie może mieć najwyżej {MaxMegapixels} megapikseli.</value>
+  </data>
+  <data name="content.media_invalid" xml:space="preserve">
+    <value>Nie udało się odczytać zdjęcia. Plik może być uszkodzony.</value>
+  </data>
+  <data name="content.media_alt_text_too_long" xml:space="preserve">
+    <value>Tekst alternatywny może mieć najwyżej {MaxLength} znaków.</value>
+  </data>
+  <data name="content.media_in_use" xml:space="preserve">
+    <value>Zdjęcie jest używane w treści. Najpierw je z niej usuń.</value>
+  </data>
+  <data name="content.cover_image_invalid" xml:space="preserve">
+    <value>Wybrane zdjęcie nie istnieje.</value>
+  </data>
+  <data name="content.cover_image_required" xml:space="preserve">
+    <value>Dodaj zdjęcie główne.</value>
+  </data>
+  <data name="content.cover_image_alt_text_required" xml:space="preserve">
+    <value>Dodaj tekst alternatywny zdjęcia głównego.</value>
+  </data>
 </root>

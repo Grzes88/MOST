@@ -55,4 +55,17 @@ public static class ContentErrors
     public const string CategoryNameLength = "content.category_name_length";
     public const string CategoryInUse = "content.category_in_use";
     public const string CategoryOrderInvalid = "content.category_order_invalid";
+
+    public const string MediaFileRequired = "content.media_file_required";
+    public const string MediaTooLarge = "content.media_too_large";
+    public const string MediaTypeUnsupported = "content.media_type_unsupported";
+    public const string MediaTooManyPixels = "content.media_too_many_pixels";
+    public const string MediaInvalid = "content.media_invalid";
+    public const string MediaAltTextTooLong = "content.media_alt_text_too_long";
+    public const string MediaInUse = "content.media_in_use";
+
+    /// <summary>The cover image is not an image of this workspace.</summary>
+    public const string CoverImageInvalid = "content.cover_image_invalid";
+    public const string CoverImageRequired = "content.cover_image_required";
+    public const string CoverImageAltTextRequired = "content.cover_image_alt_text_required";
 }
