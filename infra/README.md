@@ -42,6 +42,7 @@ a `infra.yml` przejmuje obrazy bieżące (niżej).
 | `modules/postgres.bicep` | PostgreSQL Flexible Server 17, B1ms, 32 GB, baza `most`, TLS wymuszone, reguła „Allow Azure services” |
 | `modules/key-vault.bicep` | Key Vault (RBAC, soft delete, purge protection), role, sekrety bazy |
 | `modules/backup-storage.bicep` | Konto Storage na kopie logiczne, kontener `pg-backups`, lifecycle 84 dni |
+| `modules/media-storage.bicep` | Konto Storage na media (005b), kontener `media` publiczny na poziomie **Blob**, rola dla API |
 | `modules/static-web-app.bicep` | Static Web App `swa-most-panel` (Free, `eastus2`), domena panelu (`cname-delegation`) |
 | `scripts/prepare-deployment.sh` | Ustala hasło administratora bazy, bieżące obrazy API i obu jobów oraz wystawione certyfikaty zarządzane przed what-if/deploy |
 | `scripts/deploy-bicep.sh` | `az deployment group create --no-wait`, odpytywanie stanu (limit 45 min), odświeżanie logowania OIDC, przy porażce lista nieudanych operacji (`deploy.yml`, `infra.yml`) |
@@ -55,14 +56,15 @@ a `infra.yml` przejmuje obrazy bieżące (niżej).
 |---|---|---|
 | Log Analytics | `log-most-prod` | PerGB2018, 30 dni, limit `logAnalyticsDailyQuotaGb` (domyślnie 0,1 GB/dzień) |
 | Środowisko Container Apps | `cae-most-prod` | Tylko Consumption (bez profili), logi → Log Analytics |
-| Managed identity | `id-most-api` | Key Vault Secrets User, Storage Blob Data Contributor (kontener `pg-backups`); używana przez API i oba joby |
+| Managed identity | `id-most-api` | Key Vault Secrets User, Storage Blob Data Contributor (kontener `pg-backups`, konto `stmedia…`); używana przez API i oba joby |
 | Container App | `ca-most-api` | Port 8080, `minReplicas: 0`, `maxReplicas: 1`, 0,25 vCPU / 0,5 GiB, sondy `/health/*`, sekrety z Key Vault, domena `api.goodpages.eu` (`SniEnabled`) |
 | Certyfikat zarządzany | `mc-api-goodpages-eu` | Podzasób `cae-most-prod`, dla `api.goodpages.eu`, wystawia i odnawia Azure (DigiCert), bez opłat |
 | Container Apps Job | `caj-most-migrate` | Wyzwalanie ręczne, timeout 600 s, 1 ponowienie, 0,25 vCPU / 0,5 GiB, connection string z Key Vault |
 | Container Apps Job | `caj-most-backup` | Harmonogram `0 2 * * 1` (UTC) + ręcznie, timeout 1800 s, 1 ponowienie, 0,25 vCPU / 0,5 GiB, hasło bazy z Key Vault |
 | PostgreSQL Flexible Server | `psql-most-<sufiks>` | Login `mostadmin`, PITR 7 dni, bez HA i geo-redundancji, auto-grow wyłączony |
 | Key Vault | `kv-most-<sufiks>` | 21 znaków (limit 24) |
-| Konto Storage | `stmost<sufiks>` | 19 znaków (limit 24, tylko małe litery i cyfry), bez kluczy współdzielonych |
+| Konto Storage | `stmost<sufiks>` | 19 znaków (limit 24, tylko małe litery i cyfry), bez kluczy współdzielonych; kopie bazy, **prywatne** |
+| Konto Storage (media) | `stmedia<sufiks>` | 20 znaków, StorageV2, Standard_LRS, Hot, TLS 1.2, tylko HTTPS, bez kluczy współdzielonych; kontener `media` z odczytem anonimowym pojedynczych plików (zob. „Media”) |
 | Static Web App | `swa-most-panel` | Region `eastus2` (`westeurope` odrzuca nowe subskrypcje: `RequestDisallowedByAzure`); kod panelu wdraża `deploy.yml`; domena `panel.goodpages.eu` z certyfikatem SWA (Free: do 2 domen) |
 
 `<sufiks>` = `uniqueString(resourceGroup().id)` — 13 znaków, stały dla tej grupy zasobów.
@@ -77,6 +79,7 @@ Outputy wdrożenia (workflow wypisuje je w podsumowaniu joba):
 | `apiUrl`, `panelUrl` | Adresy publiczne (własne domeny albo domyślne hosty, gdy parametr domeny jest pusty) |
 | `migrationsJobName`, `backupJobName` | Nazwy jobów |
 | `keyVaultName`, `keyVaultUri`, `postgresServerFqdn`, `storageAccountName` | Pozostałe zasoby |
+| `mediaStorageAccountName`, `mediaPublicBaseUrl` | Konto mediów i publiczny adres kontenera `media` (podstawa adresów zdjęć w API) |
 
 Wartości do DNS da się też odczytać przed wdrożeniem 003d poleceniami `az` (`docs/deploy.md`, krok 11.1).
 
@@ -92,6 +95,10 @@ w Entra ID z federated credential i rolami, sekrety aplikacji w Key Vault — zo
 | `ASPNETCORE_ENVIRONMENT` | `Production` | `appsettings.Production.json`: logi JSON, bez migracji przy starcie, HSTS i przekierowanie na HTTPS |
 | `ForwardedHeaders__Enabled` | `true` | Ingress ustawia `X-Forwarded-For`/`X-Forwarded-Proto`: limity per IP klienta, rozpoznanie HTTPS |
 | `Cors__AllowedOrigins__0` | `https://panel.goodpages.eu` | Panel na własnej domenie (parametr `panelOrigins`) — jedyny origin od 003d; domyślny host SWA usunięty, bo tam logowanie i tak nie działa (ciasteczko `SameSite=Strict`) |
+| `Media__BlobServiceUri` | `https://stmedia<sufiks>.blob.core.windows.net/` | Zapis wariantów zdjęć (output modułu `media-storage`) |
+| `Media__ContainerName` | `media` | Parametr `mediaContainerName` |
+| `Media__PublicBaseUrl` | `https://stmedia<sufiks>.blob.core.windows.net/media` | Podstawa absolutnych adresów zdjęć w odpowiedziach API |
+| `Media__ManagedIdentityClientId` | client id `id-most-api` | API łączy się z kontem tożsamością zarządzaną (`ManagedIdentityCredential`), bez kluczy — jak job kopii (`AZURE_CLIENT_ID`) |
 | `containerEnvironmentVariables` | — | Dodatkowe zmienne jawne (parametr, domyślnie pusty) |
 
 `ASPNETCORE_HTTP_PORTS=8080` ustawia sam obraz (`src/Most.Api/Dockerfile`); `containerTargetPort` musi mu odpowiadać.
@@ -232,6 +239,28 @@ brak zmiennej, błąd `pg_dump`, pusty plik, plik nieczytelny dla `pg_restore --
 innym niż `201`. Skrypt nie wypisuje hasła ani tokenu (bez `set -x`; przy błędzie uploadu wypisuje tylko treść
 odpowiedzi Storage — XML z kodem błędu). Plik roboczy w `/tmp` (pamięć ulotna repliki) jest usuwany na końcu.
 
+## Media: konto `stmedia…` (005b)
+
+Zdjęcia treści (warianty WebP 400/800/1600 px) leżą w kontenerze `media` osobnego konta i przeglądarki pobierają je
+bezpośrednio stamtąd (`https://stmedia<sufiks>.blob.core.windows.net/media/{workspaceId}/{assetId}/{width}.webp`),
+do czasu CDN i własnej domeny (spec 005, decyzja 2).
+
+**Dlaczego osobne konto i dlaczego publiczne tylko na poziomie Blob.** Odczyt anonimowy wymaga
+`allowBlobPublicAccess: true` na **koncie** — ustawienie dotyczy wszystkich jego kontenerów. Na koncie kopii bazy
+(`stmost…`) byłoby to ryzyko (jedna pomyłka w kontenerze `pg-backups` = publiczne zrzuty bazy), więc media mają
+własne konto, a `stmost…` zostaje bez zmian, z `allowBlobPublicAccess: false`. Kontener `media` ma
+`publicAccess: 'Blob'`: anonimowo da się pobrać **pojedynczy plik** o znanej nazwie, ale **nie** listować
+kontenera (`Container` by na to pozwalał). Nazwy plików zawierają losowe identyfikatory (UUID v7 przestrzeni
+i zdjęcia), więc bez adresu z API plików nie da się znaleźć. Zapis tylko przez Entra ID: `allowSharedKeyAccess: false`
+(brak kluczy konta i SAS opartych na kluczu), `defaultToOAuthAuthentication: true`, rola *Storage Blob Data
+Contributor* dla `id-most-api` na koncie. Kontener tworzy Bicep; API nie ma uprawnień do jego tworzenia ani zmiany
+poziomu dostępu (lokalnie i w testach kontener zakłada API w Azurite, `Media:CreateContainerOnStartup`).
+
+Pliki mają `Content-Type: image/webp` i `Cache-Control: public, max-age=31536000, immutable` — plik pod danym adresem
+nigdy się nie zmienia (API zapisuje z warunkiem `If-None-Match: *`, nowe zdjęcie dostaje nowe id). Usunięcie
+zdjęcia przez API usuwa jego pliki. Origin konta trafia do `img-src` CSP panelu (`deploy.yml` odczytuje go z Azure,
+zob. „Panel: `web/admin/public/staticwebapp.config.json`”).
+
 ## Obrazy (GHCR)
 
 Obrazy `ghcr.io/grzes88/most-api`, `ghcr.io/grzes88/most-migrate` (od 003c) i `ghcr.io/grzes88/most-backup`
@@ -313,6 +342,9 @@ najpierw przez `infra.yml`.
 - `connect-src 'self' __API_ORIGIN__`: placeholder zamieniany w `deploy.yml` na origin z `API_BASE_URL` — tej samej
   zmiennej, z której budowany jest panel, więc CSP nie rozjedzie się z adresem API (także po zmianie adresu w 003d:
   zmiana zmiennej + nowe wdrożenie). Lokalnie plik nie ma znaczenia (`npm run dev` go nie używa).
+- `img-src 'self' data: __MEDIA_ORIGIN__`: placeholder zamieniany w `deploy.yml` na origin konta mediów
+  (`https://stmedia<sufiks>.blob.core.windows.net`), odczytany przy wdrożeniu z grupy zasobów (`az storage account list`),
+  więc nazwa konta nie trafia do repozytorium. Brak konta albo placeholder pozostawiony w pliku przerywa job.
 
 ## Jak działa `infra.yml`
 
@@ -409,7 +441,8 @@ skrypt wypisuje operacje ze stanem innym niż `Succeeded` z kodem i komunikatem 
   (`az keyvault recover --name kv-most-<sufiks>`) przed ponownym uruchomieniem workflowa.
 - **PostgreSQL**: operacje na podzasobach serwera (konfiguracja, firewall, baza) są celowo szeregowane
   (`dependsOn`), bo równoległe kończą się błędem `ServerIsBusy`.
-- **Storage**: `allowSharedKeyAccess: false` — dostęp tylko przez Entra ID (managed identity), bez kluczy konta.
+- **Storage**: `allowSharedKeyAccess: false` na obu kontach — dostęp tylko przez Entra ID (managed identity), bez kluczy
+  konta. Odczyt anonimowy (`allowBlobPublicAccess`) wyłącznie na koncie mediów, kontener `media`, poziom `Blob`.
 - **Wersje API**: najnowsze stabilne dostępne w Bicep 0.49 (bez `-preview`). Przy aktualizacji warto
   sprawdzić regułę lintera `use-recent-api-versions` (domyślnie wyłączona).
 - **Lint**: `main.bicep` buduje się bez ostrzeżeń; job CI „Infra (Bicep)” traktuje ostrzeżenie jak błąd.

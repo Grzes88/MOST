@@ -2,7 +2,7 @@
 
 Instrukcja do specyfikacji [003](specs/003-wdrozenie-azure.md). Opisuje jednorazowe kroki, których nie robi Bicep,
 oraz pierwsze uruchomienie infrastruktury (003a) i aplikacji (003c), przepływ wydania, a od 003d także domeny,
-zmianę hasła operatora, kopie logiczne bazy i próbę odtworzenia. Szczegóły infrastruktury
+zmianę hasła operatora, kopie logiczne bazy i próbę odtworzenia, a od 005b konto na zdjęcia. Szczegóły infrastruktury
 i workflowu wdrożenia: [`infra/README.md`](../infra/README.md).
 
 Polecenia są dla PowerShella z zainstalowanym Azure CLI (`az`). Wykonuje je właściciel subskrypcji, lokalnie.
@@ -27,6 +27,7 @@ Kolejność:
 13. [Sprawdzenie, zmiana hasła operatora, usunięcie sekretów Bootstrap](#13-sprawdzenie-zmiana-hasła-operatora-usunięcie-sekretów-bootstrap)
 14. [Kopie logiczne bazy](#14-kopie-logiczne-bazy)
 15. [Próba odtworzenia](#15-próba-odtworzenia)
+16. [Media: pierwsze wdrożenie ze zdjęciami (005b)](#16-media-pierwsze-wdrożenie-ze-zdjęciami-005b)
 
 Od 003d kolejność kroków ręcznych przy pierwszym wydaniu: **DNS (11) → zmienna `API_BASE_URL` i wydanie (12) →
 sprawdzenie, hasło operatora, sekrety Bootstrap (13) → kopia (14) → próba odtworzenia (15)**.
@@ -452,6 +453,7 @@ Szacunki orientacyjne (ceny USD, region Poland Central) — do porównania z kos
 | Log Analytics | Pierwsze 5 GB/mies. na konto rozliczeniowe | Ok. 2,3–2,8 USD/GB powyżej | 0 — limit 0,1 GB/dzień to maks. ok. 3 GB/mies. |
 | Key Vault (Standard) | — | 0,03 USD / 10 000 operacji | Grosze |
 | Storage (Standard_LRS, kopie logiczne) | — | Ok. 0,02 USD/GB/mies. + operacje | Grosze (dumpy małej bazy, 12 tygodni) |
+| Storage (Standard_LRS Hot, media, 005b) | — | Ok. 0,02 USD/GB/mies. + operacje | Grosze (krok 16.4) |
 | Job kopii `caj-most-backup` (raz w tygodniu, kilka minut, 0,25 vCPU) | W stałym limicie Container Apps | — | 0 |
 | Certyfikaty zarządzane (Container Apps, Static Web Apps) | Bez opłat | — | 0 |
 | Próba odtworzenia PITR (drugi serwer B1ms na 1–2 h, krok 15.1) | Liczy się do tych samych 750 h B1ms | Po 12 mies.: stawka godzinowa B1ms | ~0 — o ile serwer testowy zostanie usunięty |
@@ -819,3 +821,97 @@ Remove-Item $dump
 |---|---|---|---|
 | | PITR → `psql-most-restore-test` | | |
 | | Kopia logiczna → lokalny PostgreSQL | | |
+
+## 16. Media: pierwsze wdrożenie ze zdjęciami (005b)
+
+Od 005b Bicep tworzy osobne konto `stmedia<sufiks>` z publicznym (tylko odczyt pojedynczych plików) kontenerem
+`media` i daje tożsamości `id-most-api` rolę *Storage Blob Data Contributor* na tym koncie
+(`infra/README.md`, „Media”). Przed wdrożeniem nic nie robisz ręcznie: konto powstaje w kroku **Apply Bicep**
+joba **Deploy API**, a job **Deploy panel** odczytuje jego adres do CSP (`img-src`). Po pierwszym wdrożeniu z 005b
+(wydanie `v0.5.0` albo `workflow_dispatch` z `develop`) sprawdź poniższe.
+
+### 16.1. Konto, kontener i rola
+
+```powershell
+$media = az storage account list --resource-group rg-most-prod --query "[?starts_with(name, 'stmedia')].name | [0]" --output tsv
+az storage account show --name $media --resource-group rg-most-prod `
+    --query '{publicBlob:allowBlobPublicAccess, sharedKey:allowSharedKeyAccess, tls:minimumTlsVersion, httpsOnly:enableHttpsTrafficOnly, tier:accessTier}' --output table
+az storage container-rm show --storage-account $media --resource-group rg-most-prod --name media --query publicAccess --output tsv
+
+$mediaId = az storage account show --name $media --resource-group rg-most-prod --query id --output tsv
+$apiPrincipal = az identity show --name id-most-api --resource-group rg-most-prod --query principalId --output tsv
+az role assignment list --assignee $apiPrincipal --scope $mediaId --query '[].roleDefinitionName' --output tsv
+
+# Konto kopii bazy bez zmian: nadal bez dostępu publicznego.
+az storage account list --resource-group rg-most-prod --query "[?starts_with(name, 'stmost')].allowBlobPublicAccess | [0]" --output tsv
+
+az containerapp show --name ca-most-api --resource-group rg-most-prod `
+    --query "properties.template.containers[0].env[?starts_with(name, 'Media__')].{name:name, value:value}" --output table
+```
+
+Oczekiwane: `publicBlob` `True`, `sharedKey` `False`, `TLS1_2`, `httpsOnly` `True`, `Hot`; kontener `Blob`
+(nie `Container`); rola `Storage Blob Data Contributor`; konto `stmost…` — `false`; cztery zmienne `Media__*`
+(adres konta `stmedia…`, kontener `media`, client id tożsamości). W jobie **Deploy panel** krok **Get media origin**
+kończy się sukcesem.
+
+### 16.2. Wgranie zdjęcia przez API
+
+Token jak w kroku 8.5 (adres `https://api.goodpages.eu`), id przestrzeni z `GET api/account/me`. Windows
+PowerShell 5.1 nie ma `Invoke-RestMethod -Form`, więc `curl.exe` (jest w Windows):
+
+```powershell
+$api = 'https://api.goodpages.eu'
+$ws = '<id przestrzeni>'
+$upload = curl.exe --silent --show-error -X POST "$api/api/workspaces/$ws/media" `
+    -H "Authorization: Bearer $token" -F 'file=@C:\Users\<ty>\Pictures\test.jpg' -F 'altText=Zdjecie testowe' | ConvertFrom-Json
+$upload.variants | Format-Table width, height, url
+```
+
+Oczekiwane: odpowiedź z `id` i 1–3 wariantami pod adresami
+`https://stmedia<sufiks>.blob.core.windows.net/media/<id przestrzeni>/<id zdjęcia>/<szerokość>.webp`. Najlepszy test
+to zdjęcie z telefonu z lokalizacją: po wgraniu nie może mieć EXIF (16.3, punkt 4).
+
+### 16.3. Plik otwiera się w przeglądarce, kontenera nie da się listować
+
+1. Otwórz w przeglądarce (bez logowania) adres jednego z wariantów — wyświetla się zdjęcie, poprawnie obrócone.
+2. Nagłówki pliku — `image/webp` i `public, max-age=31536000, immutable`:
+
+   ```powershell
+   (Invoke-WebRequest -Method Head -Uri $upload.variants[0].url -UseBasicParsing).Headers |
+       Select-Object 'Content-Type', 'Cache-Control'
+   ```
+3. Listowanie kontenera musi się **nie** udać (kod `403` albo `404`, nie `200` z listą plików):
+
+   ```powershell
+   curl.exe --silent --output NUL --write-out '%{http_code}' "https://$media.blob.core.windows.net/media?restype=container&comp=list"
+   ```
+4. Brak metadanych — wariant nie zawiera tekstu `Exif` (wynik `False`):
+
+   ```powershell
+   Invoke-WebRequest -Uri $upload.variants[-1].url -OutFile "$env:TEMP\variant.webp" -UseBasicParsing
+   Select-String -Path "$env:TEMP\variant.webp" -Pattern 'Exif' -SimpleMatch -Quiet
+   ```
+5. Sprzątanie — usunięcie zdjęcia (204) usuwa też pliki; adres wariantu zwraca potem `404`:
+
+   ```powershell
+   Invoke-RestMethod -Method Delete -Uri "$api/api/workspaces/$ws/media/$($upload.id)" -Headers @{ Authorization = "Bearer $token" }
+   Remove-Variable token
+   ```
+
+Miniatury w panelu dochodzą w 005c; wtedy konsola przeglądarki nie może pokazywać naruszeń CSP `img-src`.
+
+### 16.4. Szacunek kosztu mediów
+
+Na zdjęcie zapisujemy 1–3 warianty WebP, łącznie zwykle 150–600 KB (oryginału nie przechowujemy). Ceny orientacyjne
+(USD, Standard_LRS, Hot, Poland Central):
+
+| Pozycja | Założenie | Koszt |
+|---|---|---|
+| Przechowywanie (ok. 0,02 USD/GB/mies.) | 1 000 zdjęć ≈ 0,5 GB | ok. 0,01 USD/mies. |
+| Zapis (ok. 0,05 USD / 10 000 operacji) | 3 zapisy na zdjęcie, 1 000 zdjęć | ok. 0,02 USD jednorazowo |
+| Odczyt (ok. 0,004 USD / 10 000 operacji) | 100 000 pobrań plików/mies. | ok. 0,04 USD/mies. |
+| Ruch wychodzący | 100 000 × ok. 100 KB ≈ 10 GB/mies. | 0 (pierwsze 100 GB/mies. bez opłat) |
+
+Razem: poniżej 0,10 USD/mies. przy obecnej skali. Ryzyko kosztowe to ruch wychodzący powyżej 100 GB/mies.
+(popularny blog) — wtedy CDN z własną domeną `media.goodpages.eu` (spec 005, „później”). Przeglądarki trzymają
+pliki do roku (`immutable`), więc powracający czytelnicy nie generują kolejnych odczytów.

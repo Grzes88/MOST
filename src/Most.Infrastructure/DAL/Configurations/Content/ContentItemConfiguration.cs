@@ -51,5 +51,12 @@ internal sealed class ContentItemConfiguration : IEntityTypeConfiguration<Conten
             .HasForeignKey(c => c.CategoryId)
             .OnDelete(DeleteBehavior.Restrict)
             .HasConstraintName("fk_content_items_content_categories_category_id");
+
+        // An image used as a cover cannot be deleted (content.media_in_use); the database guards it too.
+        builder.HasOne(c => c.CoverImage)
+            .WithMany()
+            .HasForeignKey(c => c.CoverImageId)
+            .OnDelete(DeleteBehavior.Restrict)
+            .HasConstraintName("fk_content_items_media_assets_cover_image_id");
     }
 }

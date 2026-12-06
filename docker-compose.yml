@@ -20,5 +20,18 @@ services:
       timeout: 5s
       retries: 10
 
+  # Blob Storage emulator for media (spec 005). The API connects with "UseDevelopmentStorage=true"
+  # (well-known public development account) and creates the "media" container at startup.
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    container_name: most-azurite
+    restart: unless-stopped
+    command: ["azurite-blob", "--blobHost", "0.0.0.0", "--blobPort", "10000", "--location", "/data", "--skipApiVersionCheck"]
+    ports:
+      - "10000:10000"
+    volumes:
+      - azurite-data:/data
+
 volumes:
   postgres-data:
+  azurite-data:

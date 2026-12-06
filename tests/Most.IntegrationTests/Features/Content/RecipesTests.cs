@@ -160,7 +160,7 @@ public sealed class RecipesTests(MostApiFactory factory)
 
         var error = await response.ErrorAsync(HttpStatusCode.BadRequest);
         error.Code.ShouldBe(ContentErrors.RecipeIncomplete);
-        error.Errors!.Keys.ShouldBe(["summary", "categoryId", "recipe.servings", "recipe.ingredients", "recipe.steps"], ignoreOrder: true);
+        error.Errors!.Keys.ShouldBe(["summary", "categoryId", "recipe.servings", "recipe.ingredients", "recipe.steps", "recipe.coverImage"], ignoreOrder: true);
         error.Errors["categoryId"].ShouldBe(["Wybierz kategorię."]);
     }
 

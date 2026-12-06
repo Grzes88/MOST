@@ -13,13 +13,13 @@ public static class GetRecipe
 {
     public sealed record Query(Guid Id) : IRequest<RecipeDto>;
 
-    internal sealed class Handler(IAppDbContext db, TimeProvider time) : IRequestHandler<Query, RecipeDto>
+    internal sealed class Handler(IAppDbContext db, IMediaStorage storage, TimeProvider time) : IRequestHandler<Query, RecipeDto>
     {
         public async Task<RecipeDto> Handle(Query query, CancellationToken ct)
             => await db.ContentItems
                    .AsNoTracking()
                    .Where(c => c.Id == query.Id && c.Type == ContentType.Recipe)
-                   .Select(RecipeDto.AsDto(time.GetUtcNow()))
+                   .Select(RecipeDto.AsDto(time.GetUtcNow(), storage.PublicBaseUrl))
                    .FirstOrDefaultAsync(ct)
                ?? throw new NotFoundException<ContentItem>(query.Id);
     }

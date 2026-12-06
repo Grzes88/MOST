@@ -292,4 +292,40 @@
   <data name="resource.content_category" xml:space="preserve">
     <value>Category</value>
   </data>
+  <data name="common.request_too_large" xml:space="preserve">
+    <value>The submitted data is too large.</value>
+  </data>
+  <data name="content.media_file_required" xml:space="preserve">
+    <value>Choose an image file.</value>
+  </data>
+  <data name="content.media_too_large" xml:space="preserve">
+    <value>The file can be at most {MaxMegabytes} MB.</value>
+  </data>
+  <data name="content.media_type_unsupported" xml:space="preserve">
+    <value>Supported image formats are JPEG, PNG and WebP.</value>
+  </data>
+  <data name="content.media_too_many_pixels" xml:space="preserve">
+    <value>The image can have at most {MaxMegapixels} megapixels.</value>
+  </data>
+  <data name="content.media_invalid" xml:space="preserve">
+    <value>The image could not be read. The file may be damaged.</value>
+  </data>
+  <data name="content.media_alt_text_too_long" xml:space="preserve">
+    <value>The alternative text can be at most {MaxLength} characters long.</value>
+  </data>
+  <data name="content.media_in_use" xml:space="preserve">
+    <value>The image is used in content. Remove it from there first.</value>
+  </data>
+  <data name="content.cover_image_invalid" xml:space="preserve">
+    <value>The selected image does not exist.</value>
+  </data>
+  <data name="content.cover_image_required" xml:space="preserve">
+    <value>Add a cover image.</value>
+  </data>
+  <data name="content.cover_image_alt_text_required" xml:space="preserve">
+    <value>Add alternative text to the cover image.</value>
+  </data>
+  <data name="resource.media_asset" xml:space="preserve">
+    <value>Image</value>
+  </data>
 </root>

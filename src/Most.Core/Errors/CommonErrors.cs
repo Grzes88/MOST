@@ -12,4 +12,5 @@ public static class CommonErrors
     public const string PageInvalid = "common.page_invalid";
     public const string PageSizeInvalid = "common.page_size_invalid";
     public const string TooManyRequests = "common.too_many_requests";
+    public const string RequestTooLarge = "common.request_too_large";
 }

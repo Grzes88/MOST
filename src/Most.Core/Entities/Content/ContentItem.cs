@@ -24,6 +24,9 @@ public sealed class ContentItem : IWorkspaceOwned
     /// <summary>Used as the slug when nothing of the title is left after transliteration.</summary>
     public const string RecipeSlugFallback = "recipe";
 
+    /// <summary>Field path of the cover image in the list of what is missing for publication.</summary>
+    public const string CoverImageField = "recipe.coverImage";
+
     public Guid Id { get; private set; }
     public Guid WorkspaceId { get; private set; }
     public ContentType Type { get; private set; }
@@ -36,6 +39,12 @@ public sealed class ContentItem : IWorkspaceOwned
 
     /// <summary>When readers see it; in the future means scheduled. Set only while published.</summary>
     public DateTimeOffset? PublishedAt { get; private set; }
+
+    /// <summary>The cover image, an image of the same workspace.</summary>
+    public Guid? CoverImageId { get; private set; }
+
+    /// <summary>Loaded when the cover matters (publication: its alternative text is required).</summary>
+    public MediaAsset? CoverImage { get; private set; }
     public string? SeoTitle { get; private set; }
     public string? SeoDescription { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -114,6 +123,25 @@ public sealed class ContentItem : IWorkspaceOwned
         SeoTitle = RecipeIngredient.Optional(seoTitle, SeoTitleMaxLength, ContentErrors.SeoTitleTooLong);
         SeoDescription = RecipeIngredient.Optional(seoDescription, SeoDescriptionMaxLength, ContentErrors.SeoDescriptionTooLong);
         Recipe = RecipeDetails.Create(recipe, Recipe);
+        Touch(actorId, now);
+    }
+
+    /// <summary>Sets or removes (<c>null</c>) the cover image; it must be an image of the same workspace.</summary>
+    public void SetCover(MediaAsset? cover, Guid actorId, DateTimeOffset now)
+    {
+        if (cover is not null && cover.WorkspaceId != WorkspaceId)
+        {
+            throw new DomainException(ContentErrors.CoverImageInvalid);
+        }
+
+        if (cover?.Id == CoverImageId)
+        {
+            CoverImage = cover;
+            return;
+        }
+
+        CoverImageId = cover?.Id;
+        CoverImage = cover;
         Touch(actorId, now);
     }
 
@@ -215,7 +243,24 @@ public sealed class ContentItem : IWorkspaceOwned
             {
                 yield return missing;
             }
+
+            if (MissingCover() is { } coverCode)
+            {
+                yield return new(CoverImageField, coverCode);
+            }
         }
+    }
+
+    /// <summary>The cover with alternative text is required for publication (schema.org/Recipe image, accessibility).</summary>
+    private string? MissingCover()
+    {
+        if (CoverImageId is null)
+        {
+            return ContentErrors.CoverImageRequired;
+        }
+
+        var cover = CoverImage ?? throw new InvalidOperationException("Load the cover image before checking publication.");
+        return cover.AltText.IsNotSet() ? ContentErrors.CoverImageAltTextRequired : null;
     }
 
     private static string[] ValidTags(IReadOnlyList<string> tags)

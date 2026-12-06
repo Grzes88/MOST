@@ -27,6 +27,8 @@ public interface IAppDbContext
 
     DbSet<ContentSlugRedirect> ContentSlugRedirects { get; }
 
+    DbSet<MediaAsset> MediaAssets { get; }
+
     Task<bool> CanConnectAsync(CancellationToken cancellationToken);
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

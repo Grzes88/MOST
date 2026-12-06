@@ -53,6 +53,8 @@ public class MostDbContext : IdentityUserContext<UserAccount, Guid>, IAppDbConte
 
     public DbSet<ContentSlugRedirect> ContentSlugRedirects => Set<ContentSlugRedirect>();
 
+    public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();
+
     /// <summary>
     /// Read by the workspace filter on every query. Throws outside a workspace, so a query on workspace data
     /// without a workspace fails closed instead of returning the data of all workspaces.

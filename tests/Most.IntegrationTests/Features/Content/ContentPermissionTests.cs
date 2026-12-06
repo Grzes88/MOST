@@ -10,7 +10,8 @@ namespace Most.IntegrationTests.Features.Content;
 
 /// <summary>
 /// The permission table of spec 005 for the default roles: Owner — everything; Editor — creates and edits drafts,
-/// does not publish, delete or change published recipes; Viewer — reads only; anonymous — 401.
+/// does not publish, delete or change published recipes; Viewer — reads only; anonymous — 401. Media: uploading
+/// needs Create, the alternative text Edit, deleting Delete.
 /// </summary>
 [Collection(ApiCollection.Name)]
 public sealed class ContentPermissionTests(MostApiFactory factory)
@@ -39,7 +40,11 @@ public sealed class ContentPermissionTests(MostApiFactory factory)
         { "CreateCategory", Created, Created, Forbidden },
         { "UpdateCategory", NoContent, NoContent, Forbidden },
         { "ReorderCategories", NoContent, NoContent, Forbidden },
-        { "DeleteCategory", NoContent, Forbidden, Forbidden }
+        { "DeleteCategory", NoContent, Forbidden, Forbidden },
+        { "GetMedia", Ok, Ok, Ok },
+        { "UploadMedia", Created, Created, Forbidden },
+        { "UpdateMedia", Ok, Ok, Forbidden },
+        { "DeleteMedia", NoContent, Forbidden, Forbidden }
     };
 
     [Theory]
@@ -115,6 +120,10 @@ public sealed class ContentPermissionTests(MostApiFactory factory)
             "UpdateCategory" => await client.PutAsJsonAsync(Category(w, s.CategoryId), new { name = "Zupy i kremy" }, Ct),
             "ReorderCategories" => await client.PutAsJsonAsync(CategoryOrder(w), new { type = "Recipe", ids = s.CategoryIds.Reverse().ToArray() }, Ct),
             "DeleteCategory" => await client.DeleteAsync(Category(w, s.EmptyCategoryId), Ct),
+            "GetMedia" => await client.GetAsync(Media(w, s.UnusedMediaId), Ct),
+            "UploadMedia" => await client.PostAsync(Media(w), UploadBody(TestImages.Png(), altText: "Nowe zdjęcie"), Ct),
+            "UpdateMedia" => await client.PutAsJsonAsync(Media(w, s.UnusedMediaId), new { altText = "Zmieniony opis" }, Ct),
+            "DeleteMedia" => await client.DeleteAsync(Media(w, s.UnusedMediaId), Ct),
             _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, null)
         };
     }
@@ -134,6 +143,7 @@ public sealed class ContentPermissionTests(MostApiFactory factory)
         var (completeDraftId, _) = await owner.CreateCompleteRecipeAsync(workspace.Id, publish: false, "Gotowy szkic");
         var draftId = await owner.CreateRecipeAsync(workspace.Id, "Szkic");
         var emptyCategoryId = await owner.CreateCategoryAsync(workspace.Id, "Pusta");
+        var unusedMedia = await owner.UploadImageAsync(workspace.Id);
 
         // Reorder lists every category of the type.
         using var all = await owner.GetAsync(Categories(workspace.Id), Ct);
@@ -150,7 +160,8 @@ public sealed class ContentPermissionTests(MostApiFactory factory)
             completeDraftId,
             categoryId,
             emptyCategoryId,
-            categoryIds);
+            categoryIds,
+            unusedMedia.Id);
     }
 
     private sealed record Setup(
@@ -163,5 +174,6 @@ public sealed class ContentPermissionTests(MostApiFactory factory)
         Guid CompleteDraftId,
         Guid CategoryId,
         Guid EmptyCategoryId,
-        IReadOnlyList<Guid> CategoryIds);
+        IReadOnlyList<Guid> CategoryIds,
+        Guid UnusedMediaId);
 }

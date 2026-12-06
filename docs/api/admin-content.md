@@ -1,6 +1,6 @@
-# Admin API — treści (przepisy i kategorie)
+# Admin API — treści (przepisy, kategorie, zdjęcia)
 
-Specyfikacja: [`docs/specs/005-przepisy.md`](../specs/005-przepisy.md) (część 005a). Wszystkie trasy wymagają
+Specyfikacja: [`docs/specs/005-przepisy.md`](../specs/005-przepisy.md) (części 005a i 005b). Wszystkie trasy wymagają
 zalogowanego użytkownika (JWT) i dostępu do przestrzeni; prefiks `api/workspaces/{workspaceId}/`.
 Błędy w formacie z `CLAUDE.md` (`code`, `reason`, `errors`, `traceId`, `statusCode`). Enumy jako tekst (`"Recipe"`, `"Easy"`).
 
@@ -21,12 +21,18 @@ Błędy w formacie z `CLAUDE.md` (`code`, `reason`, `errors`, `traceId`, `status
 | PUT | `content-categories/{id}` `{ name, slug? }` | `Content.Edit` | 204 |
 | PUT | `content-categories/order` `{ type, ids }` | `Content.Edit` | 204 |
 | DELETE | `content-categories/{id}` | `Content.Delete` | 204 |
+| GET | `media/{id}` | `Content.View` | `MediaAssetDto` |
+| POST | `media` (multipart: `file`, `altText?`) | `Content.Create` | 201 + `MediaAssetDto` |
+| PUT | `media/{id}` `{ altText }` | `Content.Edit` | 200 + `MediaAssetDto` |
+| DELETE | `media/{id}` (tylko nieużywane) | `Content.Delete` | 204 |
 
 Lista przepisów:
 - `status`: `Draft`, `Scheduled` (opublikowany z datą w przyszłości), `Published` (widoczny teraz). Pole `status`
   w odpowiedziach jest wyliczane tak samo.
 - `sort`: `updatedAt`, `title`, `publishedAt`, `createdAt`, z `-` na początku malejąco; domyślnie `-updatedAt`.
 - `search` szuka w tytule bez rozróżniania wielkości liter, `tag` — dokładny tag.
+- `thumbnail` — najmniejszy wariant zdjęcia głównego (`{ url, width, height }`, najwyżej 400 px szerokości) albo
+  `null` bez zdjęcia.
 
 ## Przepis (`GET recipes/{id}`, ciało `PUT recipes/{id}`)
 
@@ -40,6 +46,7 @@ Lista przepisów:
   "tags": ["wielkanoc", "zupy"],
   "seoTitle": "Żurek",
   "seoDescription": "Przepis na żurek.",
+  "coverImageId": "01a24c8d-70cc-7d6a-9d92-e08889326a73",
   "recipe": {
     "servings": 4,
     "prepMinutes": 20,
@@ -61,7 +68,14 @@ Lista przepisów:
 ```
 
 `GET` zwraca to samo oraz `id`, `status`, `publishedAt`, `createdAt`, `createdBy`, `updatedAt`, `updatedBy`;
-każdy składnik ma wtedy `key` (składnik „Sól” dostał klucz na serwerze).
+każdy składnik ma wtedy `key` (składnik „Sól” dostał klucz na serwerze). Zamiast `coverImageId` `GET` zwraca
+`coverImage` — całe zdjęcie (`MediaAssetDto`, niżej) albo `null`.
+
+### Zdjęcie główne
+- `coverImageId` w `PUT` — zdjęcie wgrane wcześniej przez `POST media`; `null` albo brak pola usuwa zdjęcie
+  z przepisu (samo zdjęcie zostaje). `PUT` to zapis całości, więc panel odsyła `coverImage.id` z `GET`.
+- Zdjęcie musi należeć do tej samej przestrzeni: identyfikator spoza niej (albo nieistniejący) →
+  400 `content.cover_image_invalid`.
 
 ### Klucze składników (tryb gotowania)
 - `key` składnika nie zmienia się przy edycji ani zmianie kolejności — wysyłaj go z powrotem.
@@ -102,16 +116,59 @@ per pole:
     "categoryId": ["Wybierz kategorię."],
     "recipe.servings": ["Podaj liczbę porcji."],
     "recipe.ingredients": ["Dodaj co najmniej jeden składnik."],
-    "recipe.steps": ["Dodaj co najmniej jeden krok."]
+    "recipe.steps": ["Dodaj co najmniej jeden krok."],
+    "recipe.coverImage": ["Dodaj zdjęcie główne."]
   },
   "statusCode": 400
 }
 ```
 
-Zdjęcie główne dochodzi do warunków kompletności w 005b.
+Zdjęcie główne jest wymagane razem z tekstem alternatywnym (005b): bez zdjęcia — `content.cover_image_required`,
+ze zdjęciem bez tekstu alternatywnego — `content.cover_image_alt_text_required` (oba pod kluczem `recipe.coverImage`).
+Przepisy opublikowane przed 005b bez zdjęcia nadal da się czytać, zmieniać i wycofać; ponowna publikacja wymaga
+zdjęcia.
 
 ## Kategorie
 - Slug z nazwy (z `-2`… przy kolizji); `PUT` z `slug` zmienia go jawnie (409 `content.slug_taken` przy kolizji).
 - `PUT content-categories/order` — `ids` musi zawierać każdą kategorię typu dokładnie raz
   (400 `content.category_order_invalid`).
 - Usunięcie kategorii z przepisami → 409 `content.category_in_use`.
+
+## Zdjęcia (`media`, 005b)
+
+`POST media` — `multipart/form-data` z polem `file` (JPEG, PNG albo WebP, do 10 MB) i opcjonalnym `altText`
+(do 200 znaków). Typ pliku rozpoznawany po zawartości (sygnaturze), nie po nazwie ani nagłówku. Przy wgraniu API:
+sprawdza rozmiar w pikselach z nagłówka **przed** dekodowaniem (do 40 MP), obraca zdjęcie według EXIF, usuwa
+wszystkie metadane (EXIF z GPS, XMP, profil ICC) i zapisuje warianty WebP o szerokości 400, 800 i 1600 px — bez
+powiększania (zdjęcie 600 px ma warianty 400 i 600). **Oryginał nie jest przechowywany.**
+
+```json
+{
+  "id": "01a24c8d-70cc-7d6a-9d92-e08889326a73",
+  "contentType": "image/jpeg",
+  "width": 3000,
+  "height": 4000,
+  "sizeBytes": 72235,
+  "altText": "Żurek w glinianej misce",
+  "variants": [
+    { "url": "https://stmedia….blob.core.windows.net/media/01a24c8d-6bae-…/01a24c8d-70cc-…/400.webp", "width": 400, "height": 533 },
+    { "url": "https://stmedia….blob.core.windows.net/media/01a24c8d-6bae-…/01a24c8d-70cc-…/800.webp", "width": 800, "height": 1067 },
+    { "url": "https://stmedia….blob.core.windows.net/media/01a24c8d-6bae-…/01a24c8d-70cc-…/1600.webp", "width": 1600, "height": 2133 }
+  ],
+  "createdAt": "2026-12-06T18:11:07.596167+00:00"
+}
+```
+
+- `contentType`, `width`, `height`, `sizeBytes` opisują wgrany plik (wymiary po obrocie według EXIF); każdy
+  wariant to `image/webp`, od najmniejszego.
+- Adresy są absolutne (`Media:PublicBaseUrl`): pliki leżą w publicznym kontenerze `media` pod
+  `{workspaceId}/{assetId}/{width}.webp` z `Cache-Control: public, max-age=31536000, immutable` — plik pod danym
+  adresem nigdy się nie zmienia (nowe zdjęcie = nowe `id`). Kontenera nie da się listować.
+- Błędy wgrania: brak pliku albo plik ponad 10 MB → 400 `common.validation_failed` z `errors.file`; całe żądanie
+  ponad limit endpointu (10 MB + 64 KB) → 413 `common.request_too_large`; inny format →
+  400 `content.media_type_unsupported`; za dużo pikseli → 400 `content.media_too_many_pixels`; plik uszkodzony →
+  400 `content.media_invalid`.
+- `PUT media/{id}` `{ "altText": "…" }` — pusty tekst usuwa opis; do 200 znaków (`errors.altText`).
+- `DELETE media/{id}` — usuwa wiersz i pliki wariantów; zdjęcie użyte w treści (np. jako zdjęcie główne) →
+  409 `content.media_in_use`.
+- Zdjęcia innej przestrzeni nie istnieją (404) — również jako `coverImageId` (400 `content.cover_image_invalid`).
