@@ -63,11 +63,11 @@ const missingLabels = computed<Record<MissingField, string>>(() => ({
       </div>
 
       <UFormField :label="t('recipes.fields.slug')" name="slug" :help="t('recipes.seo.slugHelp')">
-        <UInput v-model="state.slug" class="w-full" :ui="{ leading: 'pe-0' }">
-          <template #leading>
-            <span class="text-sm text-muted">{{ t('recipes.seo.slugPrefix') }}</span>
-          </template>
-        </UInput>
+        <!-- The prefix sits beside the input, not over it: its width differs per language. -->
+        <div class="flex w-full items-center gap-1">
+          <span class="shrink-0 text-sm text-muted">{{ t('recipes.seo.slugPrefix') }}</span>
+          <UInput v-model="state.slug" class="min-w-0 flex-1" />
+        </div>
       </UFormField>
       <UFormField
         :label="t('recipes.fields.seoTitle')"

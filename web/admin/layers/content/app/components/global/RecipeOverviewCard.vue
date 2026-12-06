@@ -66,7 +66,7 @@ const recipesPath = computed(() => `/w/${workspaceId.value}/recipes`)
         >
           {{ data.next.title }}
         </NuxtLink>
-        <span v-if="data.next?.publishedAt" class="text-muted">
+        <span v-if="data.next?.publishedAt" class="ms-1 text-muted">
           {{ t('recipes.overview.at', { date: d(new Date(data.next.publishedAt), 'dateTime') }) }}
         </span>
         <p v-if="!data.next" class="text-muted">{{ t('recipes.overview.noneScheduled') }}</p>
