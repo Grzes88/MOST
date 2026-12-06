@@ -165,20 +165,19 @@ jobs:
       # being deployed. Only the jobs get their new images here (migrations, backup); the API keeps its current
       # image until the migrations succeeded. First deployment after 003b: the placeholder API image briefly runs
       # with port 8080 (unhealthy revision) until "Deploy API image" (infra/README.md).
+      # deploy-bicep.sh polls with a 45 min limit and refreshes the OIDC login (v0.3.0: AADSTS700024 after 56 min).
       - name: Apply Bicep
         id: bicep
+        env:
+          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+          DEPLOYMENT_NAME: most-deploy-${{ github.run_number }}-${{ github.run_attempt }}
         run: |
           . infra/scripts/prepare-deployment.sh
           export MIGRATIONS_IMAGE="$MIGRATIONS_IMAGE_NEW"
           echo "Migrations image: $MIGRATIONS_IMAGE (new)."
           export BACKUP_IMAGE="$BACKUP_IMAGE_NEW"
           echo "Backup image: $BACKUP_IMAGE (new)."
-          az deployment group create \
-            --resource-group "$RESOURCE_GROUP" \
-            --name "most-deploy-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}" \
-            --parameters "$PARAMETERS_FILE" \
-            --query properties.outputs \
-            --output json > outputs.json
+          bash infra/scripts/deploy-bicep.sh
           jq -r 'to_entries[] | "\(.key) = \(.value.value)"' outputs.json
           echo "panel_hostname=$(jq -r '.staticWebAppDefaultHostname.value' outputs.json)" >> "$GITHUB_OUTPUT"
           echo "api_url=$(jq -r '.apiUrl.value' outputs.json)" >> "$GITHUB_OUTPUT"
