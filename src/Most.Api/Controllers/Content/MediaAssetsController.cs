@@ -6,6 +6,7 @@ using Most.Application.Features.Content.Media.Queries;
 using Most.Core.Entities.Content;
 using Most.Core.Enums;
 using Most.Infrastructure.Auth;
+using Most.Infrastructure.Hosting;
 
 namespace Most.Api.Controllers.Content;
 
@@ -27,10 +28,16 @@ public sealed class MediaAssetsController(ISender sender) : ControllerBase
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxUploadRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = MaxUploadRequestBytes)]
-    public async Task<ActionResult<MediaAssetDto>> UploadMediaAsset(IFormFile? file, [FromForm] string? altText, CancellationToken ct)
+    [DisableFormValueModelBinding]
+    public async Task<ActionResult<MediaAssetDto>> UploadMediaAsset(CancellationToken ct)
     {
+        // Read here, not by model binding ([DisableFormValueModelBinding]): a body over the limit then ends as
+        // 413 common.request_too_large (ExceptionMiddleware), not as a model state error.
+        var form = await Request.ReadFormAsync(ct);
+        var file = form.Files.GetFile("file");
+
         await using var content = file?.OpenReadStream();
-        var id = await sender.Send(new UploadMediaAsset.Command(content, file?.Length ?? 0, altText), ct);
+        var id = await sender.Send(new UploadMediaAsset.Command(content, file?.Length ?? 0, form["altText"].FirstOrDefault()), ct);
         var asset = await sender.Send(new GetMediaAsset.Query(id), ct);
         return CreatedAtAction(nameof(GetMediaAsset), new { workspaceId = RouteData.Values["workspaceId"], id }, asset);
     }

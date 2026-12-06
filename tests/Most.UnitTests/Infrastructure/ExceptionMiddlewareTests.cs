@@ -85,6 +85,16 @@ public sealed class ExceptionMiddlewareTests
     }
 
     [Fact]
+    public async Task BodyOverTheSizeLimit_Returns413RequestTooLarge()
+    {
+        var (context, body) = await InvokeAsync(new BadHttpRequestException("Request body too large.", StatusCodes.Status413PayloadTooLarge), "pl");
+
+        context.Response.StatusCode.ShouldBe(StatusCodes.Status413PayloadTooLarge);
+        body.Code.ShouldBe(CommonErrors.RequestTooLarge);
+        body.Reason.ShouldBe("Przesłane dane są za duże.");
+    }
+
+    [Fact]
     public async Task UnexpectedException_Returns500WithoutInternalDetails()
     {
         var (context, body) = await InvokeAsync(new InvalidOperationException("secret internals"), "en");
