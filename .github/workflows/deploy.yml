@@ -301,7 +301,7 @@ jobs:
           endpoint="$(az storage account list --resource-group "$RESOURCE_GROUP" \
             --query "[?starts_with(name, 'stmedia')].primaryEndpoints.blob | [0]" --output tsv)"
           if [[ ! $endpoint =~ ^https://[a-z0-9]+\.blob\.core\.windows\.net ]]; then
-            echo '::error::Media storage account (stmedia…) not found in the resource group. Run infra.yml first (docs/deploy.md).'
+            echo '::error::Media storage account (stmedia…) not found in the resource group; it is created by Apply Bicep (infra/README.md, "Media").'
             exit 1
           fi
           echo "origin=${BASH_REMATCH[0]}" >> "$GITHUB_OUTPUT"
