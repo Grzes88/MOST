@@ -16,6 +16,7 @@ namespace Most.Application.Features.Content.Recipes.Commands;
 public static class UpdateRecipe
 {
     /// <param name="Id">Set from the route by the controller; a value in the body is ignored.</param>
+    /// <param name="CoverImageId">An image of this workspace (<c>POST media</c>); empty removes the cover.</param>
     /// <param name="Version">The <c>version</c> from <c>GET</c>; stale → 409 <c>content.concurrency_conflict</c>.</param>
     public sealed record Command(
         Guid Id,
@@ -27,7 +28,8 @@ public static class UpdateRecipe
         IReadOnlyList<string>? Tags,
         string? SeoTitle,
         string? SeoDescription,
-        RecipeDetailsData? Recipe) : IRequest;
+        RecipeDetailsData? Recipe,
+        Guid? CoverImageId = null) : IRequest;
 
     public sealed class Validator : AbstractValidator<Command>
     {
@@ -78,6 +80,12 @@ public static class UpdateRecipe
                 throw new DomainException(ContentErrors.CategoryInvalid);
             }
 
+            // The workspace filter applies: an image of another workspace is not found.
+            var cover = command.CoverImageId is { } coverImageId
+                ? await db.MediaAssets.FirstOrDefaultAsync(m => m.Id == coverImageId, ct)
+                  ?? throw new DomainException(ContentErrors.CoverImageInvalid)
+                : null;
+
             var now = time.GetUtcNow();
             var actorId = context.Actor.Id;
             var slug = ContentItem.ValidSlug(command.Slug);
@@ -97,6 +105,7 @@ public static class UpdateRecipe
                 command.Recipe ?? RecipeDetailsData.Empty,
                 actorId,
                 now);
+            recipe.SetCover(cover, actorId, now);
 
             await db.SaveContentChangesAsync(ct);
         }

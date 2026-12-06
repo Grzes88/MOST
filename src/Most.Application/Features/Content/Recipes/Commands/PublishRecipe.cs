@@ -21,7 +21,9 @@ public static class PublishRecipe
     {
         public async Task Handle(Command command, CancellationToken ct)
         {
+            // The cover is loaded: its alternative text is required for publication.
             var recipe = await db.ContentItems
+                .Include(c => c.CoverImage)
                 .FirstOrDefaultAsync(c => c.Id == command.Id && c.Type == ContentType.Recipe, ct)
                 ?? throw new NotFoundException<ContentItem>(command.Id);
 

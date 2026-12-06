@@ -125,7 +125,9 @@ public sealed class ContentItemTests
         var exception = Should.Throw<DomainException>(() => Draft().Publish(null, Author, Now));
 
         exception.Code.ShouldBe(ContentErrors.RecipeIncomplete);
-        exception.FieldErrors.Keys.ShouldBe(["summary", "categoryId", "recipe.servings", "recipe.ingredients", "recipe.steps"], ignoreOrder: true);
+        exception.FieldErrors.Keys.ShouldBe(
+            ["summary", "categoryId", "recipe.servings", "recipe.ingredients", "recipe.steps", ContentItem.CoverImageField],
+            ignoreOrder: true);
         exception.FieldErrors["categoryId"].ShouldBe([ContentErrors.CategoryRequired]);
     }
 
@@ -205,14 +207,69 @@ public sealed class ContentItemTests
             .Code.ShouldBe(ContentErrors.TypeInvalid);
     }
 
+    [Fact]
+    public void Publish_WithoutCover_OrItsAltText_IsIncomplete()
+    {
+        var recipe = Complete(cover: null);
+        Should.Throw<DomainException>(() => recipe.Publish(null, Author, Now))
+            .FieldErrors[ContentItem.CoverImageField].ShouldBe([ContentErrors.CoverImageRequired]);
+
+        recipe.SetCover(Image(altText: null), Author, Now);
+        var missing = Should.Throw<DomainException>(() => recipe.Publish(null, Author, Now)).FieldErrors.ShouldHaveSingleItem();
+        missing.Key.ShouldBe(ContentItem.CoverImageField);
+        missing.Value.ShouldBe([ContentErrors.CoverImageAltTextRequired]);
+
+        recipe.CoverImage!.ChangeAltText("Żurek w misce");
+        Should.NotThrow(() => recipe.Publish(null, Author, Now));
+    }
+
+    [Fact]
+    public void SetCover_SetsAndRemoves_AndTouches()
+    {
+        var recipe = Draft();
+        var image = Image();
+        var later = Now.AddMinutes(5);
+
+        recipe.SetCover(image, Editor, later);
+        (recipe.CoverImageId, recipe.CoverImage).ShouldBe((image.Id, image));
+        (recipe.UpdatedAt, recipe.UpdatedBy).ShouldBe((later, Editor));
+
+        recipe.SetCover(null, Author, Now);
+        (recipe.CoverImageId, recipe.CoverImage).ShouldBe((null, null));
+    }
+
+    [Fact]
+    public void SetCover_ImageOfAnotherWorkspace_Throws()
+        => Should.Throw<DomainException>(() => Draft().SetCover(Image(workspaceId: Guid.CreateVersion7()), Author, Now))
+            .Code.ShouldBe(ContentErrors.CoverImageInvalid);
+
+    [Fact]
+    public void Unpublish_PublishedWithoutCover_Works()
+    {
+        // Recipes published before covers were required (005a) can still be taken back to drafts.
+        var recipe = Complete();
+        recipe.Publish(null, Author, Now);
+        recipe.SetCover(null, Author, Now);
+
+        recipe.Unpublish(Author, Now);
+
+        recipe.Status.ShouldBe(ContentStatus.Draft);
+    }
+
+    private static MediaAsset Image(string? altText = "Żurek w misce", Guid? workspaceId = null)
+        => MediaAsset.Create(workspaceId ?? WorkspaceId, Author, "image/jpeg", 1200, 800, 300_000, altText, Now);
+
     private static ContentItem Draft() => ContentItem.CreateRecipe(WorkspaceId, Author, "Żurek", "zurek", Now);
 
-    private static ContentItem Complete()
+    private static ContentItem Complete() => Complete(Image());
+
+    private static ContentItem Complete(MediaAsset? cover)
     {
         var recipe = Draft();
         recipe.UpdateRecipe(
             "Żurek", "Na zakwasie.", Guid.CreateVersion7(), [], null, null,
             Data([Ingredient("Zakwas")], [Step("Zagotuj.")]) with { Servings = 4 }, Author, Now);
+        recipe.SetCover(cover, Author, Now);
         return recipe;
     }
 }

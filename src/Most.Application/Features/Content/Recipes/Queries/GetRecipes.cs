@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Most.Application.Abstractions;
 using Most.Application.Common;
+using Most.Application.Features.Content.Media.Models;
 using Most.Application.Features.Content.Recipes.Models;
 using Most.Core.Common;
 using Most.Core.Enums;
@@ -44,12 +45,13 @@ public static class GetRecipes
         }
     }
 
-    internal sealed class Handler(IAppDbContext db, TimeProvider time)
+    internal sealed class Handler(IAppDbContext db, IMediaStorage storage, TimeProvider time)
         : IRequestHandler<Query, PagedResult<RecipeListItemDto>>
     {
         public Task<PagedResult<RecipeListItemDto>> Handle(Query query, CancellationToken ct)
         {
             var now = time.GetUtcNow();
+            var mediaUrl = storage.PublicBaseUrl;
             var search = query.Search.IsSet() ? query.Search.Trim().ToLowerInvariant() : null;
             var tag = query.Tag.IsSet() ? query.Tag.Trim().ToLowerInvariant() : null;
 
@@ -99,7 +101,10 @@ public static class GetRecipes
                         r.CategoryName,
                         r.Item.Tags,
                         r.Item.PublishedAt,
-                        r.Item.UpdatedAt),
+                        r.Item.UpdatedAt,
+                        r.Item.CoverImage == null
+                            ? null
+                            : MediaVariantDto.Thumbnail(mediaUrl, r.Item.CoverImage.BlobPath, r.Item.CoverImage.Width, r.Item.CoverImage.Height)),
                     query.Page,
                     query.PageSize,
                     ct);

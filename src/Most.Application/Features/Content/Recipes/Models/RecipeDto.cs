@@ -1,10 +1,12 @@
 using System.Linq.Expressions;
+using Most.Application.Features.Content.Media.Models;
 using Most.Core.Entities.Content;
 using Most.Core.Enums;
 
 namespace Most.Application.Features.Content.Recipes.Models;
 
 /// <param name="Status">Computed for <c>now</c>: a published recipe with a future date is scheduled.</param>
+/// <param name="CoverImage">The cover with the URLs of its variants; empty when there is none.</param>
 /// <param name="Version">Send it back with <c>PUT</c>; a stale one is a 409 <c>content.concurrency_conflict</c>.</param>
 public sealed record RecipeDto(
     Guid Id,
@@ -17,6 +19,7 @@ public sealed record RecipeDto(
     DateTimeOffset? PublishedAt,
     string? SeoTitle,
     string? SeoDescription,
+    MediaAssetDto? CoverImage,
     RecipeDetailsDto Recipe,
     DateTimeOffset CreatedAt,
     Guid CreatedBy,
@@ -24,7 +27,8 @@ public sealed record RecipeDto(
     Guid UpdatedBy,
     uint Version)
 {
-    public static Expression<Func<ContentItem, RecipeDto>> AsDto(DateTimeOffset now) =>
+    /// <param name="publicMediaUrl"><c>IMediaStorage.PublicBaseUrl</c>; image URLs are built after the query.</param>
+    public static Expression<Func<ContentItem, RecipeDto>> AsDto(DateTimeOffset now, string publicMediaUrl) =>
         c => new RecipeDto(
             c.Id,
             c.Title,
@@ -38,6 +42,17 @@ public sealed record RecipeDto(
             c.PublishedAt,
             c.SeoTitle,
             c.SeoDescription,
+            c.CoverImage == null
+                ? null
+                : new MediaAssetDto(
+                    c.CoverImage.Id,
+                    c.CoverImage.ContentType,
+                    c.CoverImage.Width,
+                    c.CoverImage.Height,
+                    c.CoverImage.SizeBytes,
+                    c.CoverImage.AltText,
+                    MediaVariantDto.For(publicMediaUrl, c.CoverImage.BlobPath, c.CoverImage.Width, c.CoverImage.Height),
+                    c.CoverImage.CreatedAt),
             new RecipeDetailsDto(
                 c.Recipe!.Servings,
                 c.Recipe.PrepMinutes,
