@@ -190,7 +190,9 @@ export class SessionManager {
     if (token) {
       extra.Authorization = `Bearer ${token}`
     }
-    if (init.body !== undefined) {
+    // FormData (uploads): the browser sets multipart/form-data with its boundary itself. A FormData body can be
+    // sent again as it is, so the repeat after a refresh works for uploads too (a stream body could not).
+    if (init.body !== undefined && !(init.body instanceof FormData)) {
       extra['Content-Type'] = 'application/json'
     }
     return this.call(path, {

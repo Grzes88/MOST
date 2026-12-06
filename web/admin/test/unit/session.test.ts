@@ -119,6 +119,56 @@ describe('SessionManager', () => {
     expect(calls).toBe(3)
   })
 
+  it('sends FormData without the JSON content type and repeats it after a refresh', async () => {
+    const uploads: { auth: string; contentType: string | undefined; body: unknown }[] = []
+    fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
+      const headers = init.headers as Record<string, string>
+      if (url === '/api/account/sign-in') return json(200, token('old'))
+      if (url === '/api/account/refresh') return json(200, token('new'))
+      uploads.push({
+        auth: headers.Authorization ?? '',
+        contentType: headers['Content-Type'],
+        body: init.body,
+      })
+      return headers.Authorization === 'Bearer new'
+        ? json(201, { id: 'img-1' })
+        : error(401, 'common.unauthorized')
+    })
+    const session = create()
+    await session.signIn('anna@example.com', 'secret')
+    const form = new FormData()
+    form.append('file', new Blob(['jpeg'], { type: 'image/jpeg' }), 'photo.jpg')
+    form.append('altText', 'Żurek')
+
+    const result = await session.request('/api/workspaces/w-1/media', {
+      method: 'POST',
+      body: form,
+    })
+
+    expect(result).toEqual({ id: 'img-1' })
+    expect(fetchMock.mock.calls.filter(([u]) => u === '/api/account/refresh')).toHaveLength(1)
+    expect(uploads.map((u) => u.auth)).toEqual(['Bearer old', 'Bearer new'])
+    // No JSON header: the browser adds multipart/form-data with the boundary.
+    expect(uploads.every((u) => u.contentType === undefined)).toBe(true)
+    // The same FormData, still complete, goes out again.
+    expect(uploads[1]?.body).toBe(form)
+    expect((uploads[1]?.body as FormData).get('altText')).toBe('Żurek')
+    expect((uploads[1]?.body as FormData).get('file')).toBeInstanceOf(Blob)
+  })
+
+  it('still sends JSON bodies with the JSON content type', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url === '/api/account/sign-in' ? json(200, token('old')) : json(204),
+    )
+    const session = create()
+    await session.signIn('anna@example.com', 'secret')
+
+    await session.request('/api/x', { method: 'PUT', body: JSON.stringify({ a: 1 }) })
+
+    const headers = fetchMock.mock.calls.at(-1)?.[1].headers as Record<string, string>
+    expect(headers['Content-Type']).toBe('application/json')
+  })
+
   it.each([
     ['429', () => error(429, 'common.too_many_requests')],
     ['500', () => error(500, 'common.unexpected')],
