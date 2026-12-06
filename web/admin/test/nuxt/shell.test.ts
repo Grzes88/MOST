@@ -113,6 +113,43 @@ describe('workspace overview', () => {
     expect(wrapper.find('h1').text()).toBe('Przegląd')
     expect(wrapper.text()).toContain('Twoja rola: Właściciel.')
     expect(wrapper.find('a[href="/w/w-1/members"]').exists()).toBe(true)
+    // Without Content.View neither the recipes card nor the menu entry is there.
+    expect(wrapper.text()).not.toContain('Wszystkie przepisy')
+  })
+
+  it('shows the cards of the layers (most.overview) the user may see', async () => {
+    await signedInAs(anna, ['Members.View', 'Content.View'])
+    const page = (items: unknown[], totalCount: number) => ({
+      items,
+      page: 1,
+      pageSize: 1,
+      totalCount,
+      totalPages: totalCount,
+    })
+    fakeApi.recipes.list.mockImplementation((_: string, filter: { status?: string }) =>
+      Promise.resolve(
+        filter.status === 'Draft'
+          ? page([], 3)
+          : filter.status === 'Scheduled'
+            ? page([{ id: 'r-9', title: 'Pierniki', publishedAt: '2026-12-20T08:00:00Z' }], 1)
+            : page([], 12),
+      ),
+    )
+    clearNuxtData()
+
+    const wrapper = await mountSuspended(OverviewPage, { route: '/w/w-1' })
+    await settle()
+
+    expect(fakeApi.recipes.list).toHaveBeenCalledWith('w-1', {
+      status: 'Scheduled',
+      sort: 'publishedAt',
+      pageSize: 1,
+    })
+    expect(wrapper.text()).toContain('Wszystkie przepisy')
+    expect(wrapper.text()).toContain('12')
+    expect(wrapper.text()).toContain('Szkice')
+    expect(wrapper.find('a[href="/w/w-1/recipes/r-9"]').text()).toBe('Pierniki')
+    expect(wrapper.find('a[href="/w/w-1/recipes"]').exists()).toBe(true)
   })
 })
 

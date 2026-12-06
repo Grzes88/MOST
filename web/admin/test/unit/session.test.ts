@@ -140,7 +140,10 @@ describe('SessionManager', () => {
     form.append('file', new Blob(['jpeg'], { type: 'image/jpeg' }), 'photo.jpg')
     form.append('altText', 'Żurek')
 
-    const result = await session.request('/api/workspaces/w-1/media', { method: 'POST', body: form })
+    const result = await session.request('/api/workspaces/w-1/media', {
+      method: 'POST',
+      body: form,
+    })
 
     expect(result).toEqual({ id: 'img-1' })
     expect(fetchMock.mock.calls.filter(([u]) => u === '/api/account/refresh')).toHaveLength(1)

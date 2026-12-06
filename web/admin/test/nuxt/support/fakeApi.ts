@@ -19,6 +19,23 @@ export const fakeApi = {
     changePassword: vi.fn(),
   },
   members: { list: vi.fn(), add: vi.fn(), change: vi.fn(), remove: vi.fn() },
+  recipes: {
+    list: vi.fn(),
+    get: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    publish: vi.fn(),
+    unpublish: vi.fn(),
+    remove: vi.fn(),
+  },
+  contentCategories: {
+    list: vi.fn(),
+    create: vi.fn(),
+    rename: vi.fn(),
+    reorder: vi.fn(),
+    remove: vi.fn(),
+  },
+  media: { upload: vi.fn(), updateAltText: vi.fn(), remove: vi.fn() },
   operator: {
     workspaces: vi.fn(),
     createWorkspace: vi.fn(),
