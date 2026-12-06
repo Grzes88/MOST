@@ -28,24 +28,26 @@ public static partial class ContentSlug
     /// </summary>
     public static string FromTitle(string title, int maxLength, string fallback)
     {
-        var builder = new StringBuilder(title.Length);
+        var transliterated = new StringBuilder(title.Length);
         foreach (var c in title.ToLowerInvariant())
         {
             if (Transliterations.TryGetValue(c, out var replacement))
             {
-                builder.Append(replacement);
-                continue;
+                transliterated.Append(replacement);
             }
-
-            // Other accented letters (é, ü, č…) lose their marks.
-            foreach (var part in c.ToString().Normalize(NormalizationForm.FormD))
+            else
             {
-                if (CharUnicodeInfo.GetUnicodeCategory(part) == UnicodeCategory.NonSpacingMark)
-                {
-                    continue;
-                }
+                transliterated.Append(c);
+            }
+        }
 
-                builder.Append(part is (>= 'a' and <= 'z') or (>= '0' and <= '9') ? part : '-');
+        // Other accented letters (é, ü, č…) lose their marks; everything else that is not a–z or 0–9 is a hyphen.
+        var builder = new StringBuilder(transliterated.Length);
+        foreach (var c in transliterated.ToString().Normalize(NormalizationForm.FormD))
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+            {
+                builder.Append(c is (>= 'a' and <= 'z') or (>= '0' and <= '9') ? c : '-');
             }
         }
 
