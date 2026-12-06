@@ -44,6 +44,7 @@ a `infra.yml` przejmuje obrazy bieżące (niżej).
 | `modules/backup-storage.bicep` | Konto Storage na kopie logiczne, kontener `pg-backups`, lifecycle 84 dni |
 | `modules/static-web-app.bicep` | Static Web App `swa-most-panel` (Free, `eastus2`), domena panelu (`cname-delegation`) |
 | `scripts/prepare-deployment.sh` | Ustala hasło administratora bazy, bieżące obrazy API i obu jobów oraz wystawione certyfikaty zarządzane przed what-if/deploy |
+| `scripts/deploy-bicep.sh` | `az deployment group create --no-wait`, odpytywanie stanu (limit 45 min), odświeżanie logowania OIDC, przy porażce lista nieudanych operacji (`deploy.yml`, `infra.yml`) |
 | `scripts/run-migrations.sh` | Uruchamia job migracji, czeka na wynik, pobiera jego log z Log Analytics (`deploy.yml`) |
 | `scripts/deploy-api-image.sh` | Zmienia obraz API, czeka na rewizję, test dymny `/health/ready`, w razie porażki powrót do poprzedniego obrazu (`deploy.yml`) |
 | `scripts/redact-azure-ids.sh` | Filtr: id subskrypcji i tenanta → `<subscription>` / `<tenant>` przed zapisem do podsumowania joba |
@@ -262,7 +263,9 @@ wdrożenie nigdy nie jest anulowane.
 
 1. Maskowanie id subskrypcji i tenanta, logowanie OIDC.
 2. **Bicep**: `prepare-deployment.sh` (hasło z Key Vault, bieżące obrazy), potem `MIGRATIONS_IMAGE` i `BACKUP_IMAGE`
-   nadpisane nowymi obrazami jobów (`<sha>`), `CONTAINER_IMAGE` zostaje bieżący → `az deployment group create`.
+   nadpisane nowymi obrazami jobów (`<sha>`), `CONTAINER_IMAGE` zostaje bieżący → `scripts/deploy-bicep.sh`
+   (`az deployment group create --no-wait` i odpytywanie stanu, limit 45 min, odświeżanie logowania OIDC —
+   „Lekcje z v0.3.0”).
    Dzięki temu konfiguracja Container App (port, sondy, sekrety, domeny) zawsze odpowiada wdrażanemu kodowi.
    Przy pierwszym wdrożeniu z domeną ten krok obejmuje trzy fazy z „Własne domeny”.
 3. **Migracje**: `scripts/run-migrations.sh` — `az containerapp job start`, odpytywanie statusu wykonania
@@ -314,7 +317,8 @@ najpierw przez `infra.yml`.
 
 1. **validate** — `az bicep build` + `az bicep lint`, potem `az deployment group what-if`; wynik trafia
    do podsumowania joba.
-2. **deploy** — `az deployment group create` z tymi samymi parametrami, outputy w podsumowaniu.
+2. **deploy** — `az deployment group create` z tymi samymi parametrami przez `scripts/deploy-bicep.sh`
+   (jak w `deploy.yml`), outputy w podsumowaniu.
 
 Oba joby używają environmentu `production`, bo federated credential w Entra ID ufa tylko podmiotowi tego
 environmentu (job bez environmentu nie dostałby tokenu do what-if; format podmiotu — `docs/deploy.md`, krok 3). Skutek:
@@ -370,6 +374,31 @@ Aplikacja czyta go jako `Postgres:ConnectionString` (zmienna `Postgres__Connecti
 **Na później:** aplikacja łączy się jako administrator serwera. Osobny użytkownik aplikacyjny z minimalnymi
 uprawnieniami (i osobny dla migracji) to temat na kolejne zadanie — wymaga utworzenia roli w samej bazie,
 czego Bicep nie robi.
+
+## Lekcje z v0.3.0
+
+**1. Wdrożenie wisiało 3 h 27 min na domenie panelu.**
+Objaw: moduł `static-web-app` (dodanie `panel.goodpages.eu`) w stanie `Running` przez godziny, potem
+`AuthorizationFailed` dla `Microsoft.Web/locations/staticSitesOperationStatuses/read`; domena mimo to się dodała.
+Przyczyna: status operacji asynchronicznej Static Web Apps leży na poziomie **subskrypcji**
+(`/subscriptions/…/providers/Microsoft.Web/locations/eastus2/staticSitesOperationStatuses/…`), a
+`github-most-infra` miał role tylko na `rg-most-prod`, więc Azure Resource Manager nie mógł odczytać wyniku.
+Rozwiązanie: rola **Reader na subskrypcji** dla service principal `github-most-infra` (dodana ręcznie; opis
+i sprawdzenie: `docs/deploy.md`, krok 4). Reader niczego nie zmienia i nie czyta sekretów.
+
+**2. „Apply Bicep” padł po 56 min z `AADSTS700024`.**
+Objaw: `Client assertion is not within its valid time range` w trakcie `az deployment group create`.
+Przyczyna: `azure/login` loguje się raz, tokenem OIDC GitHuba ważnym kilka minut; gdy po ok. godzinie az
+potrzebuje nowego tokenu Azure, stary token GitHuba jest już nieważny, a synchroniczne `az deployment group create`
+czekało dłużej.
+Rozwiązanie: `scripts/deploy-bicep.sh` (oba workflowy) uruchamia wdrożenie z `--no-wait` i odpytuje
+`az deployment group show … properties.provisioningState` co 30 s. Co 4 min (i po błędzie uwierzytelnienia)
+pobiera nowy token GitHuba (`ACTIONS_ID_TOKEN_REQUEST_URL` / `ACTIONS_ID_TOKEN_REQUEST_TOKEN`, audience
+`api://AzureADTokenExchange`, wymaga `id-token: write`) i loguje się ponownie
+(`az login --service-principal --federated-token`). Limit 45 min (`DEPLOYMENT_TIMEOUT_SECONDS`) — po nim krok
+kończy się błędem, ale **wdrożenia w Azure nie anuluje** (sprawdzenie: `az deployment group show`). Przy porażce
+skrypt wypisuje operacje ze stanem innym niż `Succeeded` z kodem i komunikatem błędu, także do podsumowania joba
+(przez `redact-azure-ids.sh`). Kolejne kroki `deploy.yml` (migracje, obraz API) startują ze świeżym logowaniem.
 
 ## Uwagi
 
