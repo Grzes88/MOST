@@ -77,6 +77,8 @@
   --color-page: #f6f5f1;
   --color-pill: #f3f6f2;
   --color-accent: #c2410c;
+  /* Title of a search result in the SEO preview (mock-up AdminRecipeEdit). */
+  --color-serp: #1a0dab;
 
   /* Workspace panel sidebar. */
   --color-sidebar: #14211b;
