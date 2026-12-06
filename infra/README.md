@@ -277,10 +277,10 @@ wdrożenie nigdy nie jest anulowane.
 5. **Test dymny**: `GET https://<fqdn>/health/ready` = 200, ponawiany do 3 min (zimny start przy `minReplicas: 0`).
    Porażka (rewizja niegotowa albo test dymny) → **powrót do zapamiętanego obrazu** i job kończy się błędem.
 
-**Deploy panel** (krok 6): `npm ci` + `npm run build` z `VITE_API_BASE_URL` = zmienna `API_BASE_URL`
+**Deploy panel** (krok 6): `npm ci` + `npm run generate` z `NUXT_PUBLIC_API_BASE` = zmienna `API_BASE_URL`
 environmentu `production`; token wdrożeniowy Static Web App **pobierany w locie**
 (`az staticwebapp secrets list … --query properties.apiKey`), maskowany, nigdzie nie zapisywany (ani w sekretach
-GitHuba, ani w Key Vault); upload gotowego `dist/` akcją `Azure/static-web-apps-deploy` (bez budowania Oryx);
+GitHuba, ani w Key Vault); upload gotowego `.output/public/` akcją `Azure/static-web-apps-deploy` (bez budowania Oryx);
 test dymny: `/` i `/sign-in` (fallback SPA) na domyślnym hoście = 200.
 
 **Wycofanie.** Migracje nie są cofane automatycznie — dlatego muszą być zgodne wstecz z poprzednią wersją API
@@ -305,13 +305,14 @@ najpierw przez `infra.yml`.
 
 ### Panel: `web/admin/public/staticwebapp.config.json`
 
-- `navigationFallback` → `/index.html` (trasy Vue Routera), z wyjątkiem `/assets/*` i plików statycznych.
+- `navigationFallback` → `/index.html` (trasy panelu Nuxt w trybie SPA), z wyjątkiem `/_nuxt/*` i plików statycznych.
 - Nagłówki: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
   `X-Frame-Options: DENY` oraz CSP (`default-src 'self'`, bez `unsafe-inline`/`unsafe-eval`,
-  `frame-ancestors 'none'`).
+  `frame-ancestors 'none'`). `script-src` dopuszcza dodatkowo skróty (sha256) skryptów inline powłoki — wpisuje je
+  `npm run generate` w miejsce `__INLINE_SCRIPT_HASHES__` (`docs/frontend.md`, „CSP”).
 - `connect-src 'self' __API_ORIGIN__`: placeholder zamieniany w `deploy.yml` na origin z `API_BASE_URL` — tej samej
   zmiennej, z której budowany jest panel, więc CSP nie rozjedzie się z adresem API (także po zmianie adresu w 003d:
-  zmiana zmiennej + nowe wdrożenie). Lokalnie plik nie ma znaczenia (serwer Vite go nie używa).
+  zmiana zmiennej + nowe wdrożenie). Lokalnie plik nie ma znaczenia (`npm run dev` go nie używa).
 
 ## Jak działa `infra.yml`
 

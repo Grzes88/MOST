@@ -1,0 +1,37 @@
+{
+  "workspace": {
+    "nav": {
+      "overview": "Przegląd"
+    },
+    "overview": {
+      "title": "Przegląd",
+      "yourRole": "Twoja rola: {role}.",
+      "operatorView": "Przeglądasz jako operator (pełny dostęp).",
+      "suspended": "Ta przestrzeń jest zawieszona. Członkowie nie mają do niej dostępu.",
+      "empty": "W tej przestrzeni nie ma jeszcze dostępnych modułów."
+    }
+  },
+  "members": {
+    "nav": "Członkowie",
+    "navDescription": "Osoby z dostępem do przestrzeni i ich role.",
+    "title": "Członkowie",
+    "count": "{count} członek | {count} członków | {count} członków",
+    "person": "Osoba",
+    "email": "E-mail",
+    "role": "Rola",
+    "roleOf": "Rola: {name}",
+    "publishApproval": "Wymaga akceptacji publikacji",
+    "publishApprovalOf": "Wymaga akceptacji publikacji: {name}",
+    "since": "Od",
+    "empty": "W tej przestrzeni nie ma jeszcze członków.",
+    "loadFailed": "Nie udało się wczytać członków.",
+    "add": "Dodaj członka",
+    "addTitle": "Nowy członek",
+    "addHint": "Osoba musi mieć już konto w MOST.",
+    "added": "Dodano {email} do przestrzeni.",
+    "remove": "Usuń",
+    "removeTitle": "Usunąć członka?",
+    "confirmRemove": "Usunąć {name} z przestrzeni?",
+    "removed": "Usunięto {name} z przestrzeni."
+  }
+}

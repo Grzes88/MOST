@@ -314,7 +314,7 @@ Bicep → migracje → nowy obraz API z testem dymnym → panel. Szczegóły kol
 
 ### 8.1. Zmienna `API_BASE_URL`
 
-Adres API wkompilowywany w panel (`VITE_API_BASE_URL`) i jedyny adres, z którym panel może się łączyć (CSP
+Adres API wkompilowywany w panel (`NUXT_PUBLIC_API_BASE` przy `npm run generate`) i jedyny adres, z którym panel może się łączyć (CSP
 `connect-src`). Do czasu domeny (003d) — domyślny adres Container App; w 003d zmieniamy na `https://api.goodpages.eu`
 (krok 12.1).
 
@@ -430,20 +430,15 @@ wyłącznie z `master`: automatycznie po scaleniu wydania albo `gh workflow run 
    Wdrażamy zawsze po sha (`ghcr.io/grzes88/most-api:<sha>`); etykieta `org.opencontainers.image.version`
    pochodzi z `git describe --tags --always` w chwili budowania obrazu — tag dodany po scaleniu nie trafi do
    etykiety tego wdrożenia (zobaczysz sam sha albo np. `v0.3.0-12-g<sha>` przy kolejnym wydaniu).
-5. **`master` → `develop` po wydaniu nie scalamy.** PR-y scalamy wyłącznie przez squash, więc `master` dostaje jeden
-   commit z treścią `develop` z chwili wydania — w `develop` ta treść już jest, a scalenie zwrotne (też squashem)
-   dodałoby pusty commit bez żadnej korzyści. Zasada: **`develop` zawiera wszystko, co jest w `master`**. Dlatego
-   hotfix: `hotfix/<opis>` → PR do `master` (wdrożenie jak wyżej), a **ta sama zmiana** osobnym PR `fix/<opis>` →
-   `develop` (np. `git cherry-pick`), zanim powstanie następne wydanie.
-6. **Uwaga od drugiego wydania (otwarte).** Squash nie zapisuje rodziców, więc baza scalenia `master` i `develop`
-   zostaje na „Initial commit”. PR `release/v0.4.0` → `master` pokaże konflikt w każdej linii zmienionej zarówno
-   w `v0.3.0`, jak i w `v0.4.0` (Git widzi dwie różne zmiany względem wspólnej bazy). Pierwsze wydanie (`v0.3.0`)
-   tego problemu nie ma (`master` = „Initial commit”). Przed `v0.4.0` trzeba wybrać jedno:
-   - **PR-y `release/*` → `master` scalane przez „Create a merge commit”** (zalecane; w ustawieniach repo włączyć
-     merge commity, w rulesecie dla `master` zostawić tylko `merge`, dla `develop` tylko `squash`) — wtedy `master`
-     zawiera historię `develop` i baza scalenia przesuwa się z każdym wydaniem; zmienia to zasadę „tylko squash”
-     z `CLAUDE.md` dla tej jednej ścieżki;
-   - albo pozostać przy squashu i rozwiązywać konflikty na gałęzi pomocniczej przy każdym wydaniu (pracochłonne).
+5. **Sposób scalania (decyzja).** PR-y do `develop` i `release/**` — tylko **Squash and merge**; PR
+   `release/vX.Y.Z` → `master` — **Create a merge commit** (osobne rulesety „develop-release” i „Master”, tytuł
+   merge commitu = tytuł PR, np. `chore(release): v0.4.0`). Merge commit zapisuje obu rodziców, więc `master`
+   zawiera historię `develop`, a baza scalenia przesuwa się z każdym wydaniem: PR następnego wydania pokazuje tylko
+   nowe zmiany, bez konfliktów w liniach zmienionych w poprzednim wydaniu. Tak scalono już `v0.3.0`.
+6. **`master` → `develop` po wydaniu nie scalamy.** `master` dostaje tylko merge commit, którego treść jest już
+   w `develop`; scalenie zwrotne nic by nie wniosło. Zasada: **`develop` zawiera wszystko, co jest w `master`**.
+   Dlatego hotfix: `hotfix/<opis>` → PR do `master` (merge commit, wdrożenie jak wyżej), a **ta sama zmiana**
+   osobnym PR `fix/<opis>` → `develop` (np. `git cherry-pick`, squash), zanim powstanie następne wydanie.
 
 ## 10. Szacunek kosztów
 
@@ -556,7 +551,7 @@ Zasady gałęzi wydania, tagu i braku scalania `master` → `develop`: krok 9.
 
 ### 12.3. Scalenie i wdrożenie
 
-1. Poczekaj na checki PR (**Backend (.NET)**, **Admin panel (Vue)**), scal przez **Squash and merge**.
+1. Poczekaj na checki PR (**Backend (.NET)**, **Admin panel (Vue)**), scal przez **Create a merge commit** (krok 9, pkt 5).
 2. `deploy.yml` startuje sam (push do `master`). Joby **Test** i **Images** idą bez zatwierdzenia.
 3. **Po jobie Images, przed zatwierdzeniem Deploy API**: ustaw widoczność nowego pakietu `most-backup` na
    **Public** (krok 14.1) — jak przy `most-api` i `most-migrate` w kroku 8.3.
@@ -614,8 +609,8 @@ i wykonaj dowolną akcję.
 
 ### 13.2. Zmiana hasła operatora
 
-Operator ma hasło z sekretu `Bootstrap--Operator--Password`. Zmieniasz je przez API (ekran w panelu przyjdzie
-z przejściem na Nuxt, spec 004). Nowe hasło: co najmniej 8 znaków, mała i wielka litera, cyfra, znak specjalny,
+Operator ma hasło z sekretu `Bootstrap--Operator--Password`. Zmieniasz je w panelu (menu użytkownika →
+„Zmień hasło”, od spec 004) albo przez API, jak niżej. Nowe hasło: co najmniej 8 znaków, mała i wielka litera, cyfra, znak specjalny,
 inne niż obecne. Zapisz je od razu w menedżerze haseł.
 
 ```powershell
