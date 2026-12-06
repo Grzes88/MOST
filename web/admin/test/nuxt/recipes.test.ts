@@ -387,8 +387,11 @@ describe('recipe editing', () => {
     const eggs = [...document.body.querySelectorAll('label')].find(
       (l) => l.textContent?.trim() === 'jajka',
     )
-    // The checkbox of that label (UCheckbox: the box and the label are siblings in one root).
-    eggs!.parentElement!.parentElement!.querySelector<HTMLElement>('[role="checkbox"]')!.click()
+    // Every box has its own id: inside a form field they would all share the field's id,
+    // and clicking any label would tick the first ingredient.
+    const ids = [...document.body.querySelectorAll('[role="checkbox"]')].map((c) => c.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    eggs!.click()
     await settle()
     expect(wrapper.text()).toContain('jajka')
 

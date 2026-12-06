@@ -10,6 +10,8 @@ const props = defineProps<{
 }>()
 
 const { t } = useI18n()
+// Inside a form field every UCheckbox would take the field's id, and all labels would point at the first box.
+const idPrefix = useId()
 
 /** Quantity, unit and name, e.g. "400 g biała kiełbasa". */
 function label(ingredient: IngredientRow): string {
@@ -81,6 +83,7 @@ function toggle(key: string, on: boolean): void {
             </p>
             <UCheckbox
               v-for="ingredient in choosable"
+              :id="`${idPrefix}-${ingredient.key}`"
               :key="ingredient.key"
               :model-value="keys.includes(ingredient.key)"
               :label="label(ingredient)"
