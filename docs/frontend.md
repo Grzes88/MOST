@@ -130,7 +130,7 @@ defineProps<{ title: string; description?: string; icon: string; to: string }>()
 
 ### Przykład: strona listy (CRUD)
 
-Moduł Przepisy (spec 005) jeszcze nie istnieje — przykład pokazuje układ.
+Skrócony układ; pełna wersja: `layers/content/app/pages/w/[workspaceId]/recipes/index.vue` (filtry, kategorie).
 
 ```vue
 <!-- layers/content/app/pages/w/[workspaceId]/recipes/index.vue -->
@@ -267,6 +267,23 @@ else apiError.notify(error)
   (auto-import, `~/…`).
 - Pokazujemy tylko pozycje menu funkcji, które istnieją.
 
+- Karty na „Przeglądzie”: warstwa dopisuje kartę do `most.overview` (rekord po identyfikatorze `<moduł>.<karta>`,
+  jak menu). Pola: `component` (nazwa komponentu globalnego), `order`, `permission`. Komponent leży w
+  `layers/<moduł>/app/components/global/` (Nuxt rejestruje go globalnie), więc Przegląd z warstwy `workspaces`
+  renderuje go po nazwie (`<component :is="…">`) bez importu z innej warstwy. Karta to widżet: sama pobiera swoje
+  dane przez `useApi()` (jak komponenty powłoki). Przykład: `content.recipes` → `RecipeOverviewCard`.
+
+  ```ts
+  // layers/content/app/app.config.ts (fragment)
+  overview: {
+    'content.recipes': {
+      component: 'RecipeOverviewCard',
+      order: 10,
+      permission: { area: 'Content', action: 'View' },
+    },
+  },
+  ```
+
 ### Przykład: nowa warstwa z pozycją menu
 
 Sprawdzone przy 004 (kryterium akceptacji 5): ten katalog, `npm run generate` — pozycja „Notatki” w menu
@@ -316,6 +333,43 @@ const { t } = useI18n()
 
 Do tego wyjątek `^example\.nav` w `no-unused-keys` (`eslint.config.mjs`) i testy ekranu w `test/nuxt/`.
 
+### Warstwa `content` (spec 005)
+
+Przepisy i ich kategorie: `layers/content/` — menu „Przepisy” (`Content.View`), karta na Przeglądzie, strony
+`/w/[workspaceId]/recipes` (lista i zakładka Kategorie, `?tab=categories`), `recipes/new` (tytuł → szkic → edycja)
+i `recipes/[recipeId]` (edycja według makiety `AdminRecipeEdit`). Czysta logika w `layers/content/app/utils/`
+(`recipeForm.ts`, `recipeTimer.ts`, `recipePublishAt.ts`, `recipeSchema.ts`) z testami w `test/unit/recipe*.test.ts`.
+
+**Klucze składników nadaje panel.** Nowy wiersz składnika dostaje klucz od razu (`crypto.randomUUID()`), więc krok
+może go wskazać w „Potrzebne w tym kroku” jeszcze przed pierwszym zapisem; klucze z API wracają w `PUT` bez zmian.
+Zmiana kolejności nie zmienia kluczy, a usunięcie składnika od razu usuwa jego klucz ze wszystkich kroków
+(`removeIngredient`). API przyjmuje taki klucz jako klucz nowego składnika (`docs/api/admin-content.md`).
+
+### Wzór: edycja złożonego formularza
+
+Ekran edycji przepisu to wzór dla kolejnych dużych formularzy (oferta, wydarzenie):
+
+- **Stan formularza ≠ model API.** Strona trzyma `RecipeFormState` (teksty tak, jak je wpisano: ilość `1,5`,
+  minutnik `20:00`, puste pola jako `''`); `toFormState` / `toRecipeUpdate` mapują w obie strony i mają testy
+  jednostkowe. Zod sprawdza stan formularza z tymi samymi limitami co backend (`recipeLimits`).
+- **Jeden `UForm` na cały ekran**, karty to komponenty z `defineModel<RecipeFormState>()` zmieniające zagnieżdżone
+  pola; pola list mają nazwy ze ścieżką (`ingredients.0.name`, `steps.2.timer`), tak samo jak błędy Zod.
+  Błędy z API mapuje `formFieldName` (`recipe.Ingredients[0].Name` → `ingredients.0.name`) i `form.setErrors`.
+- **Zapis ręczny**: przycisk „Zapisz” i `Ctrl+S` (`defineShortcuts` z `usingInput`), bez autozapisu. Stan zapisu
+  z porównania migawki (`JSON.stringify` stanu) z ostatnio zapisaną; po zapisie strona bierze z API tylko to, co API
+  znormalizowało (wersja, slug, tagi, zdjęcie), bez podmieniania formularza (fokus zostaje).
+- **Niezapisane zmiany**: `onBeforeRouteLeave` / `onBeforeRouteUpdate` pytają przed wyjściem w panelu,
+  `beforeunload` — przed zamknięciem karty.
+- **Konflikt wersji (409)**: okno z „Przeładuj” i „Kopiuj moje zmiany” (stan formularza jako JSON); to, co wpisano,
+  zostaje w formularzu do chwili przeładowania.
+- **Uprawnienia w UI**: `UForm :disabled` dla trybu tylko do odczytu, przyciski bez uprawnienia są ukryte; API i tak
+  sprawdza każde uprawnienie.
+- **Przeciąganie** listy: natywne HTML5 drag and drop (`useDragReorder`: uchwyt `handle(i)`, wiersz `target(i)`)
+  i zawsze przyciski ↑/↓ z `aria-label` dla klawiatury (`RecipeReorderButtons`). Bez paczki.
+- **Wgrywanie plików**: `FormData` przez ten sam `SessionManager.request` (bez nagłówka JSON, ponowienie po
+  odświeżeniu tokenu działa, bo `FormData` da się wysłać ponownie); w UI stan „Wgrywanie…” ze spinnerem i
+  zablokowanym przyciskiem; typ i rozmiar sprawdzone przed wysłaniem.
+
 ## Wygląd
 
 Punkt odniesienia: makiety „Blog kulinarny – makiety frontu i panelu admina” (`docs/vision.md`), ekrany
@@ -334,6 +388,7 @@ i rozmiary komponentów: `app/app.config.ts`.
 | Tło strony | `bg-page` | `#F6F5F1` |
 | Pigułki, znaczniki | `bg-pill` | `#F3F6F2` |
 | Akcent | `text-accent` | `#C2410C` |
+| Tytuł wyniku w podglądzie SEO | `text-serp` | `#1A0DAB` |
 | Sidebar przestrzeni | `bg-sidebar`, `bg-sidebar-active`, `text-sidebar-text` | `#14211B`, `#24362D`, `#B9C7BF` |
 | Sidebar Centrum | `bg-operator`, `bg-operator-active`, `text-operator-heading`, `text-operator-accent` | `#101A15`, `#22352B`, `#7F9488`, `#8FD3AE` |
 | Czcionki | `font-display` (nagłówki, H1 32 px), `font-sans` (tekst 15 px) | Bricolage Grotesque, Inter |
