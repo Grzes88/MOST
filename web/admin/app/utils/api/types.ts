@@ -102,3 +102,125 @@ export interface PasswordChange {
   currentPassword: string
   newPassword: string
 }
+
+// Content (spec 005, docs/api/admin-content.md)
+
+/** Computed by the API: a published recipe with a future date is scheduled. */
+export type ContentPublicationState = 'Draft' | 'Scheduled' | 'Published'
+
+export type Difficulty = 'Easy' | 'Medium' | 'Hard'
+
+export const difficulties: readonly Difficulty[] = ['Easy', 'Medium', 'Hard']
+
+export interface MediaVariant {
+  url: string
+  width: number
+  height: number
+}
+
+export interface MediaAsset {
+  id: string
+  contentType: string
+  width: number
+  height: number
+  sizeBytes: number
+  altText: string | null
+  /** WebP variants, smallest first (400, 800, 1600 px, never upscaled). */
+  variants: MediaVariant[]
+  createdAt: string
+}
+
+export interface ContentCategory {
+  id: string
+  type: 'Recipe'
+  name: string
+  slug: string
+  sortOrder: number
+}
+
+export interface RecipeListItem {
+  id: string
+  title: string
+  slug: string
+  status: ContentPublicationState
+  categoryId: string | null
+  categoryName: string | null
+  tags: string[]
+  publishedAt: string | null
+  updatedAt: string
+  /** The smallest variant of the cover (at most 400 px wide); null without a cover. */
+  thumbnail: MediaVariant | null
+}
+
+export interface RecipeListQuery {
+  search?: string
+  status?: ContentPublicationState
+  categoryId?: string
+  tag?: string
+  page?: number
+  pageSize?: number
+  sort?: string
+}
+
+export interface RecipeIngredient {
+  /** Stable id within the recipe; kept on edits and reorders. Null only for a new one the server should key. */
+  key: string | null
+  quantity: number | null
+  unit: string | null
+  name: string
+  note: string | null
+  group: string | null
+}
+
+export interface RecipeStep {
+  text: string
+  timerSeconds: number | null
+  timerLabel: string | null
+  /** "Needed in this step": keys of the recipe's ingredients. */
+  ingredientKeys: string[]
+}
+
+export interface RecipeDetails {
+  servings: number | null
+  prepMinutes: number | null
+  cookMinutes: number | null
+  difficulty: Difficulty | null
+  tip: string | null
+  ingredients: RecipeIngredient[]
+  steps: RecipeStep[]
+}
+
+export interface Recipe {
+  id: string
+  title: string
+  slug: string
+  summary: string | null
+  categoryId: string | null
+  tags: string[]
+  status: ContentPublicationState
+  publishedAt: string | null
+  seoTitle: string | null
+  seoDescription: string | null
+  coverImage: MediaAsset | null
+  recipe: RecipeDetails
+  createdAt: string
+  createdBy: string
+  updatedAt: string
+  updatedBy: string
+  /** Send back with the update; a stale one is a 409 content.concurrency_conflict. */
+  version: number
+}
+
+/** Body of PUT recipes/{id}: the whole recipe with the version it was read at. */
+export interface RecipeUpdate {
+  version: number
+  title: string
+  slug: string
+  summary: string | null
+  categoryId: string | null
+  tags: string[]
+  seoTitle: string | null
+  seoDescription: string | null
+  coverImageId: string | null
+  recipe: RecipeDetails
+}

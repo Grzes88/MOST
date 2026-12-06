@@ -34,4 +34,82 @@ describe('createApiClient', () => {
       '/api/operator/workspaces?page=2&pageSize=12&search=kuchnia',
     )
   })
+
+  it('lists recipes with only the filters that are set', async () => {
+    const session = fakeSession({ items: [] })
+    const api = createApiClient(session as unknown as SessionManager)
+
+    await api.recipes.list('w-1', { search: ' żurek ', status: 'Draft', page: 2 })
+    await api.recipes.list('w-1')
+
+    expect(session.request).toHaveBeenNthCalledWith(
+      1,
+      '/api/workspaces/w-1/recipes?search=%C5%BCurek&status=Draft&page=2&pageSize=20',
+    )
+    expect(session.request).toHaveBeenNthCalledWith(
+      2,
+      '/api/workspaces/w-1/recipes?page=1&pageSize=20',
+    )
+  })
+
+  it('creates, saves, publishes and withdraws a recipe', async () => {
+    const session = fakeSession(undefined)
+    const api = createApiClient(session as unknown as SessionManager)
+    const base = '/api/workspaces/w-1/recipes'
+
+    await api.recipes.create('w-1', 'Żurek')
+    await api.recipes.publish('w-1', 'r-1', '2026-12-24T07:00:00.000Z')
+    await api.recipes.publish('w-1', 'r-1', null)
+    await api.recipes.unpublish('w-1', 'r-1')
+
+    expect(session.request).toHaveBeenNthCalledWith(1, base, {
+      method: 'POST',
+      body: JSON.stringify({ title: 'Żurek' }),
+    })
+    expect(session.request).toHaveBeenNthCalledWith(2, `${base}/r-1/publish`, {
+      method: 'POST',
+      body: JSON.stringify({ publishAt: '2026-12-24T07:00:00.000Z' }),
+    })
+    expect(session.request).toHaveBeenNthCalledWith(3, `${base}/r-1/publish`, {
+      method: 'POST',
+      body: JSON.stringify({ publishAt: null }),
+    })
+    expect(session.request).toHaveBeenNthCalledWith(4, `${base}/r-1/unpublish`, { method: 'POST' })
+  })
+
+  it('manages recipe categories', async () => {
+    const session = fakeSession(undefined)
+    const api = createApiClient(session as unknown as SessionManager)
+    const base = '/api/workspaces/w-1/content-categories'
+
+    await api.contentCategories.list('w-1')
+    await api.contentCategories.create('w-1', 'Zupy')
+    await api.contentCategories.reorder('w-1', ['c-2', 'c-1'])
+
+    expect(session.request).toHaveBeenNthCalledWith(1, `${base}?type=Recipe&page=1&pageSize=100`)
+    expect(session.request).toHaveBeenNthCalledWith(2, base, {
+      method: 'POST',
+      body: JSON.stringify({ type: 'Recipe', name: 'Zupy' }),
+    })
+    expect(session.request).toHaveBeenNthCalledWith(3, `${base}/order`, {
+      method: 'PUT',
+      body: JSON.stringify({ type: 'Recipe', ids: ['c-2', 'c-1'] }),
+    })
+  })
+
+  it('uploads an image as FormData with the file and the alternative text', async () => {
+    const session = fakeSession({ id: 'img-1' })
+    const api = createApiClient(session as unknown as SessionManager)
+    const file = new File(['jpeg'], 'zurek.jpg', { type: 'image/jpeg' })
+
+    await api.media.upload('w-1', file, ' Żurek w misce ')
+
+    const [path, init] = session.request.mock.calls[0] as [string, RequestInit]
+    expect(path).toBe('/api/workspaces/w-1/media')
+    expect(init.method).toBe('POST')
+    const body = init.body as FormData
+    expect(body).toBeInstanceOf(FormData)
+    expect((body.get('file') as File).name).toBe('zurek.jpg')
+    expect(body.get('altText')).toBe('Żurek w misce')
+  })
 })
