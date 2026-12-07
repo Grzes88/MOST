@@ -74,4 +74,5 @@ public static class ContentErrors
     /// recipe), so a reader cannot tell them apart.
     /// </summary>
     public const string DeliveryNotFound = "content.delivery_not_found";
+    public const string RelatedLimitInvalid = "content.related_limit_invalid";
 }
