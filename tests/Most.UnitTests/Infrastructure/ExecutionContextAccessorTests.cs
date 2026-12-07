@@ -39,4 +39,20 @@ public sealed class ExecutionContextAccessorTests
         context.Actor.Kind.ShouldBe(ActorKind.System);
         context.PreferredLanguage.ShouldBeNull();
     }
+
+    [Fact]
+    public void SetAnonymous_ReplacesOperatorAndCanDoNothing()
+    {
+        var context = new ExecutionContextAccessor();
+        context.SetUser(new UserSnapshot(Guid.CreateVersion7(), "Operator", IsOperator: true, "en"));
+
+        context.SetAnonymous();
+        context.SetWorkspace(
+            new Most.Application.Abstractions.WorkspaceScope(Guid.CreateVersion7(), "Rondelek", WorkspaceRole.Viewer),
+            defaultLanguage: null);
+
+        context.Actor.Kind.ShouldBe(ActorKind.Anonymous);
+        context.PreferredLanguage.ShouldBeNull();
+        context.Can(Area.Content, PermissionAction.View).ShouldBeFalse();
+    }
 }

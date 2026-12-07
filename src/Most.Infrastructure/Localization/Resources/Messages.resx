@@ -328,4 +328,7 @@
   <data name="resource.media_asset" xml:space="preserve">
     <value>Zdjęcie</value>
   </data>
+  <data name="content.delivery_not_found" xml:space="preserve">
+    <value>Nie znaleziono strony.</value>
+  </data>
 </root>

@@ -115,6 +115,9 @@ public static class Extensions
         // After the execution context: the user's profile language comes before Accept-Language.
         app.UseRequestLocalization();
         app.UseRateLimiter();
+        // Public Delivery API: anonymous reader and the workspace from the address. After the rate limiter,
+        // so requests for unknown workspaces count towards the limit too.
+        app.UseMiddleware<DeliveryContextMiddleware>();
         app.UseAuthorization();
 
         app.MapHealthEndpoints();

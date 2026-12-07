@@ -68,4 +68,10 @@ public static class ContentErrors
     public const string CoverImageInvalid = "content.cover_image_invalid";
     public const string CoverImageRequired = "content.cover_image_required";
     public const string CoverImageAltTextRequired = "content.cover_image_alt_text_required";
+
+    /// <summary>
+    /// Delivery API: one answer for every reason (unknown, suspended or demo workspace, draft, scheduled, no such
+    /// recipe), so a reader cannot tell them apart.
+    /// </summary>
+    public const string DeliveryNotFound = "content.delivery_not_found";
 }
