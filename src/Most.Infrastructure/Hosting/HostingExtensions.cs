@@ -97,14 +97,14 @@ internal static class HostingExtensions
         return app;
     }
 
-    /// <summary>After routing and before authentication, so preflight requests are answered without a token.</summary>
+    /// <summary>
+    /// After routing and before authentication, so preflight requests are answered without a token. Always in the
+    /// pipeline: endpoints with <c>[DisableCors]</c> (Delivery) need the middleware even when no origin is configured;
+    /// without origins there is no default policy, so no response gets CORS headers.
+    /// </summary>
     public static WebApplication UseCorsIfConfigured(this WebApplication app)
     {
-        if (app.Services.GetRequiredService<IOptions<PanelCorsOptions>>().Value.AllowedOrigins.Length > 0)
-        {
-            app.UseCors();
-        }
-
+        app.UseCors();
         return app;
     }
 

@@ -328,4 +328,10 @@
   <data name="resource.media_asset" xml:space="preserve">
     <value>Image</value>
   </data>
+  <data name="content.delivery_not_found" xml:space="preserve">
+    <value>The page was not found.</value>
+  </data>
+  <data name="content.related_limit_invalid" xml:space="preserve">
+    <value>The number of related recipes must be between {From} and {To}.</value>
+  </data>
 </root>

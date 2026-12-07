@@ -328,4 +328,10 @@
   <data name="resource.media_asset" xml:space="preserve">
     <value>Zdjęcie</value>
   </data>
+  <data name="content.delivery_not_found" xml:space="preserve">
+    <value>Nie znaleziono strony.</value>
+  </data>
+  <data name="content.related_limit_invalid" xml:space="preserve">
+    <value>Liczba podobnych przepisów musi być od {From} do {To}.</value>
+  </data>
 </root>

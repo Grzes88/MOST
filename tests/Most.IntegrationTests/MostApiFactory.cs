@@ -20,6 +20,9 @@ public sealed class MostApiFactory : WebApplicationFactory<Program>, IAsyncLifet
 
     public const string MediaContainerName = "media";
 
+    /// <summary>The API's clock; move it with <see cref="TestClock.Advance"/>.</summary>
+    public TestClock Clock { get; } = new();
+
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
     // Same version as docker-compose.yml; newer Storage SDK API versions are accepted.
@@ -56,6 +59,7 @@ public sealed class MostApiFactory : WebApplicationFactory<Program>, IAsyncLifet
             ["RateLimiting:SignIn:PermitLimit"] = "10000",
             ["RateLimiting:Refresh:PermitLimit"] = "10000",
             ["RateLimiting:ChangePassword:PermitLimit"] = "10000",
+            ["RateLimiting:Delivery:PermitLimit"] = "10000",
             ["Bootstrap:Operator:Email"] = BootstrapOperatorEmail,
             ["Bootstrap:Operator:DisplayName"] = "Test Operator",
             ["Bootstrap:Operator:Password"] = BootstrapOperatorPassword
@@ -68,6 +72,7 @@ public sealed class MostApiFactory : WebApplicationFactory<Program>, IAsyncLifet
             services.AddControllers().AddApplicationPart(testAssembly);
             services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(testAssembly));
             services.AddValidatorsFromAssembly(testAssembly, includeInternalTypes: true);
+            services.AddSingleton<TimeProvider>(Clock);
         });
     }
 }

@@ -14,13 +14,14 @@ internal static class TestWorkspaces
         this MostApiFactory factory,
         string defaultLanguage = "pl",
         bool suspended = false,
+        bool demo = false,
         params (User User, WorkspaceRole Role)[] members)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<IAppDbContext>();
         var now = DateTimeOffset.UtcNow;
 
-        var workspace = Workspace.Create("Test Workspace", $"ws-{Guid.NewGuid():N}", null, defaultLanguage, false, now);
+        var workspace = Workspace.Create("Test Workspace", $"ws-{Guid.NewGuid():N}", null, defaultLanguage, demo, now);
         if (suspended)
         {
             workspace.Suspend();
