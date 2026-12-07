@@ -41,6 +41,7 @@
       "category": "Category",
       "status": "Status",
       "updatedAt": "Changed",
+      "updatedOn": "Changed {date}",
       "noCategory": "No category",
       "loadFailed": "The recipes could not be loaded.",
       "notFound": "No recipe matches the filters.",

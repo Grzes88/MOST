@@ -41,6 +41,7 @@
       "category": "Kategoria",
       "status": "Status",
       "updatedAt": "Zmieniono",
+      "updatedOn": "Zmieniono {date}",
       "noCategory": "Bez kategorii",
       "loadFailed": "Nie udało się wczytać przepisów.",
       "notFound": "Żaden przepis nie pasuje do filtrów.",

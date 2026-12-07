@@ -23,6 +23,8 @@
     "publishApproval": "Wymaga akceptacji publikacji",
     "publishApprovalOf": "Wymaga akceptacji publikacji: {name}",
     "since": "Od",
+    "sinceDate": "Od {date}",
+    "actionsOf": "Akcje: {name}",
     "empty": "W tej przestrzeni nie ma jeszcze członków.",
     "loadFailed": "Nie udało się wczytać członków.",
     "add": "Dodaj członka",

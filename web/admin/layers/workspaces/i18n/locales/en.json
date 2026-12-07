@@ -23,6 +23,8 @@
     "publishApproval": "Requires publish approval",
     "publishApprovalOf": "Requires publish approval: {name}",
     "since": "Since",
+    "sinceDate": "Since {date}",
+    "actionsOf": "Actions: {name}",
     "empty": "This workspace has no members yet.",
     "loadFailed": "Could not load the members.",
     "add": "Add member",
