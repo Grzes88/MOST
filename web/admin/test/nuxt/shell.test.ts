@@ -1,7 +1,10 @@
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { UApp } from '#components'
+import DefaultLayout from '~/layouts/default.vue'
+import OperatorLayout from '~/layouts/operator.vue'
 import type { MostNavigationItem } from '~/app.config'
 import ForbiddenPage from '~/pages/forbidden.vue'
 import AppTopBar from '~/components/app/AppTopBar.vue'
@@ -183,5 +186,114 @@ describe('forbidden page', () => {
 
     expect(wrapper.text()).toContain('Nie masz dostępu do tej strony.')
     expect(wrapper.find('a[href="/"]').exists()).toBe(true)
+  })
+})
+
+/*
+ * Menu below lg (004c). happy-dom does not evaluate media queries, so the tests check the classes that show the
+ * menu button below lg and the sidebar from lg, and drive the drawer itself; the screenshots show the result.
+ */
+describe('menu drawer', () => {
+  const mounted: { unmount: () => void }[] = []
+  // The language test above leaves English chosen in this browser.
+  beforeEach(() => localStorage.removeItem('most.locale'))
+  /** Signed in, then Polish again: the language test above saved English in the profile of the fake API. */
+  async function signedInPolish(me = anna) {
+    await signedInAs(me)
+    await usePolish()
+  }
+  /** Lets the router finish a navigation (lazy page component, middleware) and the drawer close. */
+  const navigated = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    await settle()
+  }
+  afterEach(() => {
+    while (mounted.length > 0) mounted.pop()!.unmount()
+  })
+
+  async function mountLayout(layout: typeof DefaultLayout, route: string) {
+    const Shell = defineComponent({
+      setup: () => () =>
+        h(UApp, null, { default: () => h(layout, null, { default: () => h('p', 'page') }) }),
+    })
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const wrapper = await mountSuspended(Shell, { route, attachTo: host })
+    mounted.push(wrapper)
+    await settle()
+    return wrapper
+  }
+
+  const drawer = () => document.body.querySelector<HTMLElement>('[role="dialog"]')
+  const toggle = (wrapper: Awaited<ReturnType<typeof mountLayout>>) =>
+    wrapper.find('[data-testid="menu-toggle"]')
+
+  it('shows the menu button below lg and the sidebar with the collapse button from lg', async () => {
+    await signedInPolish()
+    const wrapper = await mountLayout(DefaultLayout, '/w/w-1')
+
+    expect(toggle(wrapper).classes()).toContain('lg:hidden')
+    expect(toggle(wrapper).attributes('aria-label')).toBe('Otwórz pasek boczny')
+    expect(toggle(wrapper).attributes('aria-expanded')).toBe('false')
+    // The collapse button was hidden at every width ("hidden lg:flex" + "lg:hidden"); now it is there from lg.
+    const collapse = wrapper.find('[data-testid="sidebar-collapse"]')
+    expect(collapse.classes()).toEqual(expect.arrayContaining(['hidden', 'lg:flex']))
+    expect(collapse.classes()).not.toContain('lg:hidden')
+    const sidebar = wrapper.find('[data-slot="root"][data-collapsed]')
+    expect(sidebar.classes()).toEqual(expect.arrayContaining(['hidden', 'lg:flex']))
+    expect(sidebar.text()).toContain('Członkowie')
+    expect(drawer()).toBeNull()
+  })
+
+  it('opens the workspace menu as a drawer and closes it after choosing an entry', async () => {
+    await signedInPolish()
+    const wrapper = await mountLayout(DefaultLayout, '/w/w-1')
+
+    await toggle(wrapper).trigger('click')
+    await settle()
+
+    const opened = drawer()!
+    expect(opened).not.toBeNull()
+    expect(opened.textContent).toContain('Moja Kuchnia')
+    const link = opened.querySelector<HTMLAnchorElement>('a[href="/w/w-1/members"]')!
+    expect(link.textContent).toContain('Członkowie')
+    expect(toggle(wrapper).attributes('aria-expanded')).toBe('true')
+
+    link.click()
+    await navigated()
+
+    expect(useRouter().currentRoute.value.path).toBe('/w/w-1/members')
+    expect(drawer()).toBeNull()
+    expect(toggle(wrapper).attributes('aria-expanded')).toBe('false')
+  })
+
+  it('closes the drawer with Escape', async () => {
+    await signedInPolish()
+    const wrapper = await mountLayout(DefaultLayout, '/w/w-1')
+
+    await toggle(wrapper).trigger('click')
+    await settle()
+    drawer()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await settle()
+
+    expect(drawer()).toBeNull()
+  })
+
+  it('opens the Operator Center menu as a drawer too', async () => {
+    await signedInPolish(operator)
+    const wrapper = await mountLayout(OperatorLayout, '/operator/workspaces')
+
+    expect(toggle(wrapper).classes()).toContain('lg:hidden')
+    await toggle(wrapper).trigger('click')
+    await navigated()
+
+    const opened = drawer()!
+    expect(opened.textContent).toContain('Centrum')
+    expect(opened.querySelector('nav a[href="/operator/workspaces"]')?.textContent).toContain(
+      'Klienci',
+    )
+    expect(opened.querySelector('nav a[href="/operator/users"]')?.textContent).toContain(
+      'Użytkownicy',
+    )
   })
 })

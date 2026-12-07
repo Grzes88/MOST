@@ -5,6 +5,7 @@ import { supportedLocales } from '~/utils/locale'
 const { t } = useI18n()
 const session = useSessionStore()
 const { locale, change } = useLocaleSwitch()
+const role = useCurrentRole()
 
 const items = computed<DropdownMenuItem[][]>(() => [
   [
@@ -13,6 +14,17 @@ const items = computed<DropdownMenuItem[][]>(() => [
       label: session.me?.displayName ?? '',
       description: session.me?.email ?? '',
     },
+    // The role pill of the top bar is hidden below sm; there the role is shown here.
+    ...(role.value
+      ? [
+          {
+            type: 'label' as const,
+            label: t('shell.rolePill', { role: role.value }),
+            icon: 'i-lucide-badge-check',
+            class: 'sm:hidden',
+          },
+        ]
+      : []),
   ],
   [
     {
@@ -50,6 +62,7 @@ const items = computed<DropdownMenuItem[][]>(() => [
       :label="session.me?.displayName"
       :aria-label="t('shell.userMenu')"
       class="max-w-56"
+      :ui="{ label: 'hidden sm:inline' }"
     />
   </UDropdownMenu>
 </template>
