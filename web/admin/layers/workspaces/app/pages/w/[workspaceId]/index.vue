@@ -37,13 +37,13 @@ const widgets = useOverviewWidgets()
 
     <div
       v-if="widgets.length > 0"
-      class="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-4"
+      class="grid grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))] gap-4"
     >
       <!-- A string resolves a globally registered component (components/global/ of a layer). -->
       <component :is="widget.component" v-for="widget in widgets" :key="widget.id" />
     </div>
 
-    <div class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
+    <div class="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-4">
       <WorkspaceShortcutCard
         v-for="item in shortcuts"
         :key="String(item.to)"

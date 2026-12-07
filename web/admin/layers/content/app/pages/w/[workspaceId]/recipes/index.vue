@@ -175,26 +175,26 @@ async function confirmRemoveCategory(): Promise<void> {
     <UTabs v-model="tab" :items="tabs" variant="link" :content="false" class="w-full" />
 
     <template v-if="tab === 'recipes'">
-      <div class="flex flex-wrap items-center gap-3">
+      <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <UInput
           v-model="search"
           type="search"
           icon="i-lucide-search"
           :placeholder="t('recipes.filters.search')"
           :aria-label="t('recipes.filters.search')"
-          class="w-64"
+          class="w-full sm:w-64"
         />
         <USelect
           v-model="statusFilter"
           :items="statusItems"
           :aria-label="t('recipes.filters.status')"
-          class="w-48"
+          class="w-full sm:w-48"
         />
         <USelect
           v-model="categoryFilter"
           :items="categoryItems"
           :aria-label="t('recipes.filters.category')"
-          class="w-52"
+          class="w-full sm:w-52"
         />
       </div>
 

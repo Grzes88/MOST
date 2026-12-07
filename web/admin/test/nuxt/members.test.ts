@@ -159,3 +159,52 @@ describe('members page with view permission only', () => {
     expect(wrapper.findAll('button').filter((b) => b.text() === 'Usuń')).toHaveLength(0)
   })
 })
+
+describe('MemberTable on a phone and the only owner', () => {
+  beforeEach(() => usePolish())
+
+  const props = (list: Member[]) => ({
+    members: list,
+    assignableRoles: ['Owner', 'Editor', 'Viewer'] as const,
+    canTouchOwners: true,
+    canEdit: true,
+    canDelete: true,
+  })
+  const removeButtons = (wrapper: { findAll: (s: string) => { text: () => string }[] }) =>
+    wrapper.findAll('button').filter((b) => b.text() === 'Usuń')
+
+  it('renders cards below md and the table from md', async () => {
+    const wrapper = await mountSuspended(MemberTable, { props: props(members) })
+
+    // happy-dom does not evaluate media queries: the breakpoint classes switch the two views.
+    expect(wrapper.find('[data-testid="member-table"]').classes()).toEqual(
+      expect.arrayContaining(['hidden', 'md:block']),
+    )
+    const cards = wrapper.find('[data-testid="member-cards"]')
+    expect(cards.classes()).toContain('md:hidden')
+    const items = cards.findAll('[data-testid="member-card"]')
+    expect(items).toHaveLength(2)
+    expect(items[1]!.text()).toContain('jan@example.com')
+    expect(items[1]!.text()).toContain('Wymaga akceptacji publikacji')
+    // Removing is in the "⋯" menu of the card (44 × 44 px).
+    expect(items[1]!.find('button[aria-label="Akcje: Jan Kowalski"]').classes()).toContain(
+      'size-11',
+    )
+  })
+
+  it('does not offer to remove the only owner', async () => {
+    const wrapper = await mountSuspended(MemberTable, { props: props(members) })
+
+    // Jan only: Anna is the only owner (table and no "⋯" on her card).
+    expect(removeButtons(wrapper)).toHaveLength(1)
+    expect(wrapper.find('button[aria-label="Akcje: Anna Nowak"]').exists()).toBe(false)
+  })
+
+  it('offers to remove an owner when there is another one', async () => {
+    const twoOwners = [members[0]!, { ...members[1]!, role: 'Owner' as const }]
+    const wrapper = await mountSuspended(MemberTable, { props: props(twoOwners) })
+
+    expect(removeButtons(wrapper)).toHaveLength(2)
+    expect(wrapper.find('button[aria-label="Akcje: Anna Nowak"]').exists()).toBe(true)
+  })
+})

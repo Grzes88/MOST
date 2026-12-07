@@ -58,7 +58,7 @@ function toggle(key: string, on: boolean): void {
           color="neutral"
           variant="ghost"
           size="xs"
-          class="rounded-full p-0.5"
+          class="relative rounded-full p-0.5 max-md:after:absolute max-md:after:-inset-3 max-md:after:content-['']"
           :aria-label="t('recipes.steps.unpick', { name: ingredient.name, n: stepNumber })"
           @click="toggle(ingredient.key, false)"
         />
@@ -72,7 +72,7 @@ function toggle(key: string, on: boolean): void {
           color="neutral"
           variant="outline"
           size="sm"
-          class="rounded-full border border-dashed border-accented ring-0"
+          class="rounded-full border border-dashed border-accented ring-0 max-md:min-h-11"
           :label="t('recipes.steps.pick')"
           :aria-label="t('recipes.steps.pickFor', { n: stepNumber })"
         />

@@ -60,7 +60,7 @@ function cancel(): void {
           color="neutral"
           variant="ghost"
           size="xs"
-          class="rounded-full p-0.5"
+          class="relative rounded-full p-0.5 max-md:after:absolute max-md:after:-inset-3 max-md:after:content-['']"
           :aria-label="t('recipes.tags.remove', { tag })"
           @click="remove(tag)"
         />
@@ -70,7 +70,7 @@ function cancel(): void {
           v-if="adding"
           v-model="draft"
           size="sm"
-          class="w-40"
+          class="w-40 max-md:[&_input]:min-h-11"
           autofocus
           :aria-label="t('recipes.tags.new')"
           :placeholder="t('recipes.tags.placeholder')"
@@ -84,7 +84,7 @@ function cancel(): void {
           color="neutral"
           variant="outline"
           size="sm"
-          class="rounded-full border border-dashed border-accented ring-0"
+          class="rounded-full border border-dashed border-accented ring-0 max-md:min-h-11"
           :label="t('recipes.tags.add')"
           @click="adding = true"
         />
