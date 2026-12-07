@@ -631,7 +631,7 @@ describe('recipes on a phone', () => {
     expect(bar.classes()).toEqual(
       expect.arrayContaining([
         'sticky',
-        'bottom-0',
+        '-bottom-5',
         'md:hidden',
         'pb-[calc(0.75rem+env(safe-area-inset-bottom))]',
       ]),

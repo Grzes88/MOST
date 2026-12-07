@@ -486,7 +486,7 @@ const showPrimary = computed(
     <div
       v-if="state && (showSave || showPrimary)"
       data-testid="mobile-actions"
-      class="sticky bottom-0 z-10 -mx-5 -mb-5 flex gap-2 border-t border-default bg-default px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:-mx-8 sm:-mb-12 sm:px-8 md:hidden"
+      class="sticky -bottom-5 z-10 -mx-5 -mb-5 flex gap-2 border-t border-default bg-default px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:-bottom-12 sm:-mx-8 sm:-mb-12 sm:px-8 md:hidden"
     >
       <UButton
         v-if="showSave"

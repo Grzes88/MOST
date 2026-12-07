@@ -448,10 +448,11 @@ fokus wraca na przycisk. Działa w obu layoutach (przestrzeń i Centrum).
   wiersza od `@2xl:` (42 rem), poniżej karta na element (`RecipeIngredientsCard`). Etykiety pól widoczne na kartach,
   w układzie wiersza `@2xl:sr-only` (nagłówki kolumn są nad wierszami).
 - **Pasek akcji na dole.** Długi formularz na telefonie ma główne akcje (Zapisz / Opublikuj) w pasku
-  `sticky bottom-0 … md:hidden` na końcu strony, z `pb-[calc(0.75rem+env(safe-area-inset-bottom))]`; od `md` te same
+  `sticky -bottom-5 sm:-bottom-12 … md:hidden` na końcu strony, z `pb-[calc(0.75rem+env(safe-area-inset-bottom))]`; od `md` te same
   przyciski są w nagłówku. Pasek jest w przepływie (nie `fixed`), więc przewinięty do końca stoi pod ostatnią kartą,
   zamiast ją zasłaniać. Ujemne marginesy (`-mx-5 -mb-5 sm:-mx-8 sm:-mb-12`) wyrównują go do krawędzi treści
-  layoutu. Przykład: `recipes/[recipeId].vue`.
+  layoutu, a ujemne `bottom` — do dolnej krawędzi ekranu (`sticky` liczy odstęp od wnętrza paddingu przewijanego
+  `UDashboardPanel`, więc `bottom-0` zostawiłoby pasek 20 px nad krawędzią). Przykład: `recipes/[recipeId].vue`.
 - **Modal → arkusz.** Poniżej `sm` każdy `UModal` jest arkuszem od dołu ekranu na pełną szerokość — globalnie
   w `app.config.ts` (`modal.compoundVariants`), bez zmian w ekranach.
 - **Przesuwanie na liście.** Uchwyt do przeciągania tylko od `md` (HTML5 drag and drop nie działa dotykiem);
