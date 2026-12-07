@@ -106,10 +106,10 @@ defineExpose({
           @move="move"
         />
         <div v-if="editing === category.id" class="flex min-w-0 flex-1 flex-col gap-1">
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
             <UInput
               v-model="editName"
-              class="flex-1"
+              class="min-w-0 flex-1 basis-full sm:basis-auto"
               :aria-label="t('recipes.categories.name')"
               autofocus
               @keydown.enter.prevent="saveEdit(category)"
@@ -138,6 +138,7 @@ defineExpose({
             variant="ghost"
             size="md"
             icon="i-lucide-pencil"
+            class="max-md:size-11 max-md:justify-center"
             :aria-label="t('recipes.categories.rename', { name: category.name })"
             :disabled="busy"
             @click="startEdit(category)"
@@ -148,6 +149,7 @@ defineExpose({
             variant="ghost"
             size="md"
             icon="i-lucide-trash-2"
+            class="max-md:size-11 max-md:justify-center"
             :aria-label="t('recipes.categories.remove', { name: category.name })"
             :disabled="busy"
             @click="emit('remove', category)"
@@ -161,10 +163,10 @@ defineExpose({
       ref="addForm"
       :schema="addSchema"
       :state="addState"
-      class="flex items-start gap-2"
+      class="flex flex-col gap-2 sm:flex-row sm:items-start"
       @submit="onAdd"
     >
-      <UFormField name="name" class="flex-1">
+      <UFormField name="name" class="min-w-0 flex-1">
         <UInput
           v-model="addState.name"
           class="w-full"
@@ -175,6 +177,7 @@ defineExpose({
       <UButton
         type="submit"
         icon="i-lucide-plus"
+        class="max-sm:justify-center"
         :loading="busy"
         :label="t('recipes.categories.add')"
       />

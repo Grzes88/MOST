@@ -33,6 +33,7 @@ const recipesPath = computed(() => `/w/${workspaceId.value}/recipes`)
         :to="recipesPath"
         variant="link"
         size="sm"
+        class="max-md:min-h-11"
         trailing-icon="i-lucide-arrow-right"
         :label="t('recipes.overview.open')"
       />
