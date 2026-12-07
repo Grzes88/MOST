@@ -4,12 +4,13 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Testcontainers.Azurite;
 using Testcontainers.PostgreSql;
 
 namespace Most.IntegrationTests;
 
 /// <summary>
-/// Hosts the API in memory against a real PostgreSQL instance started with Testcontainers.
+/// Hosts the API in memory against a real PostgreSQL instance and Azurite (media) started with Testcontainers.
 /// Also exposes the test-only endpoints from this assembly (see <c>TestEndpoints/</c>).
 /// </summary>
 public sealed class MostApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
@@ -17,14 +18,26 @@ public sealed class MostApiFactory : WebApplicationFactory<Program>, IAsyncLifet
     public const string BootstrapOperatorEmail = "operator@most.test";
     public const string BootstrapOperatorPassword = "Operator-Password-1";
 
+    public const string MediaContainerName = "media";
+
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
-    public async ValueTask InitializeAsync() => await _postgres.StartAsync();
+    // Same version as docker-compose.yml; newer Storage SDK API versions are accepted.
+    private readonly AzuriteContainer _azurite = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:3.38.0")
+        .WithInMemoryPersistence()
+        .WithCommand("--skipApiVersionCheck")
+        .Build();
+
+    /// <summary>Connection string of the Azurite instance, for checking stored media files.</summary>
+    public string MediaConnectionString => _azurite.GetConnectionString();
+
+    public async ValueTask InitializeAsync() => await Task.WhenAll(_postgres.StartAsync(), _azurite.StartAsync());
 
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
         await _postgres.DisposeAsync();
+        await _azurite.DisposeAsync();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -34,6 +47,10 @@ public sealed class MostApiFactory : WebApplicationFactory<Program>, IAsyncLifet
         {
             ["Postgres:ConnectionString"] = _postgres.GetConnectionString(),
             ["Database:MigrateOnStartup"] = "true",
+            ["Media:ConnectionString"] = _azurite.GetConnectionString(),
+            ["Media:ContainerName"] = MediaContainerName,
+            ["Media:PublicBaseUrl"] = $"{_azurite.GetBlobEndpoint().TrimEnd('/')}/{MediaContainerName}",
+            ["Media:CreateContainerOnStartup"] = "true",
             ["Jwt:SigningKey"] = "integration-tests-signing-key-0123456789",
             // Many tests sign in from the same (unknown) client address; the limit itself is tested separately.
             ["RateLimiting:SignIn:PermitLimit"] = "10000",

@@ -15,6 +15,7 @@ using Most.Infrastructure.DAL;
 using Most.Infrastructure.Exceptions;
 using Most.Infrastructure.Hosting;
 using Most.Infrastructure.Localization;
+using Most.Infrastructure.Media;
 using Serilog;
 using Serilog.Events;
 
@@ -53,6 +54,8 @@ public static class Extensions
         // Registered before other hosted services, so the schema exists when they start.
         services.AddOptions<DatabaseOptions>().Bind(configuration.GetSection(DatabaseOptions.SectionName));
         services.AddHostedService<DatabaseInitializer>();
+
+        services.AddMedia(configuration);
 
         services.AddAccounts();
         services.AddJwtAuthentication(configuration);

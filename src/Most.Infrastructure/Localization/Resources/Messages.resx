@@ -145,4 +145,187 @@
   <data name="resource.workspace_membership" xml:space="preserve">
     <value>Członkostwo</value>
   </data>
+  <data name="content.type_invalid" xml:space="preserve">
+    <value>Nieznany typ treści.</value>
+  </data>
+  <data name="content.title_required" xml:space="preserve">
+    <value>Podaj tytuł.</value>
+  </data>
+  <data name="content.title_length" xml:space="preserve">
+    <value>Tytuł musi mieć od {MinLength} do {MaxLength} znaków.</value>
+  </data>
+  <data name="content.slug_required" xml:space="preserve">
+    <value>Podaj adres.</value>
+  </data>
+  <data name="content.slug_invalid" xml:space="preserve">
+    <value>Adres może zawierać tylko małe litery a–z, cyfry i pojedyncze myślniki (najwyżej {MaxLength} znaków).</value>
+  </data>
+  <data name="content.slug_taken" xml:space="preserve">
+    <value>Ten adres jest już zajęty przez inną treść tej przestrzeni.</value>
+  </data>
+  <data name="content.summary_required" xml:space="preserve">
+    <value>Podaj krótki opis.</value>
+  </data>
+  <data name="content.summary_too_long" xml:space="preserve">
+    <value>Krótki opis może mieć najwyżej {MaxLength} znaków.</value>
+  </data>
+  <data name="content.tags_too_many" xml:space="preserve">
+    <value>Możesz dodać najwyżej 15 tagów.</value>
+  </data>
+  <data name="content.tag_invalid" xml:space="preserve">
+    <value>Tag musi mieć od 2 do 40 znaków i składać się z małych liter.</value>
+  </data>
+  <data name="content.tag_duplicate" xml:space="preserve">
+    <value>Każdy tag może wystąpić tylko raz.</value>
+  </data>
+  <data name="content.seo_title_too_long" xml:space="preserve">
+    <value>Tytuł SEO może mieć najwyżej {MaxLength} znaków.</value>
+  </data>
+  <data name="content.seo_description_too_long" xml:space="preserve">
+    <value>Opis SEO może mieć najwyżej {MaxLength} znaków.</value>
+  </data>
+  <data name="content.category_required" xml:space="preserve">
+    <value>Wybierz kategorię.</value>
+  </data>
+  <data name="content.category_invalid" xml:space="preserve">
+    <value>Wybrana kategoria nie istnieje albo nie pasuje do tego typu treści.</value>
+  </data>
+  <data name="content.servings_required" xml:space="preserve">
+    <value>Podaj liczbę porcji.</value>
+  </data>
+  <data name="content.servings_invalid" xml:space="preserve">
+    <value>Liczba porcji musi być od {From} do {To}.</value>
+  </data>
+  <data name="content.prep_minutes_invalid" xml:space="preserve">
+    <value>Czas przygotowania musi być od {From} do {To} minut.</value>
+  </data>
+  <data name="content.cook_minutes_invalid" xml:space="preserve">
+    <value>Czas gotowania musi być od {From} do {To} minut.</value>
+  </data>
+  <data name="content.difficulty_invalid" xml:space="preserve">
+    <value>Nieznany poziom trudności.</value>
+  </data>
+  <data name="content.tip_too_long" xml:space="preserve">
+    <value>Wskazówka może mieć najwyżej {MaxLength} znaków.</value>
+  </data>
+  <data name="content.ingredients_required" xml:space="preserve">
+    <value>Dodaj co najmniej jeden składnik.</value>
+  </data>
+  <data name="content.ingredients_too_many" xml:space="preserve">
+    <value>Przepis może mieć najwyżej 60 składników.</value>
+  </data>
+  <data name="content.ingredient_key_duplicate" xml:space="preserve">
+    <value>Dwa składniki mają ten sam klucz.</value>
+  </data>
+  <data name="content.ingredient_name_length" xml:space="preserve">
+    <value>Nazwa składnika musi mieć od {MinLength} do {MaxLength} znaków.</value>
+  </data>
+  <data name="content.ingredient_quantity_invalid" xml:space="preserve">
+    <value>Ilość musi być większa od zera albo pusta.</value>
+  </data>
+  <data name="content.ingredient_unit_too_long" xml:space="preserve">
+    <value>Jednostka może mieć najwyżej {MaxLength} znaków.</value>
+  </data>
+  <data name="content.ingredient_note_too_long" xml:space="preserve">
+    <value>Uwagi do składnika mogą mieć najwyżej {MaxLength} znaków.</value>
+  </data>
+  <data name="content.ingredient_group_too_long" xml:space="preserve">
+    <value>Nazwa grupy składników może mieć najwyżej {MaxLength} znaków.</value>
+  </data>
+  <data name="content.steps_required" xml:space="preserve">
+    <value>Dodaj co najmniej jeden krok.</value>
+  </data>
+  <data name="content.steps_too_many" xml:space="preserve">
+    <value>Przepis może mieć najwyżej 40 kroków.</value>
+  </data>
+  <data name="content.step_text_length" xml:space="preserve">
+    <value>Opis kroku musi mieć od {MinLength} do {MaxLength} znaków.</value>
+  </data>
+  <data name="content.step_timer_invalid" xml:space="preserve">
+    <value>Minutnik musi trwać od 1 sekundy do 24 godzin.</value>
+  </data>
+  <data name="content.step_timer_label_too_long" xml:space="preserve">
+    <value>Nazwa minutnika może mieć najwyżej {MaxLength} znaków.</value>
+  </data>
+  <data name="content.step_ingredients_too_many" xml:space="preserve">
+    <value>Krok może wskazywać najwyżej 20 składników.</value>
+  </data>
+  <data name="content.step_ingredient_unknown" xml:space="preserve">
+    <value>Krok wskazuje składnik, którego nie ma w przepisie.</value>
+  </data>
+  <data name="content.step_ingredient_duplicate" xml:space="preserve">
+    <value>Krok wskazuje ten sam składnik więcej niż raz.</value>
+  </data>
+  <data name="content.recipe_incomplete" xml:space="preserve">
+    <value>Przepis nie jest gotowy do publikacji. Uzupełnij brakujące pola.</value>
+  </data>
+  <data name="content.publish_at_in_past" xml:space="preserve">
+    <value>Data publikacji nie może być w przeszłości.</value>
+  </data>
+  <data name="content.published_edit_requires_publish" xml:space="preserve">
+    <value>Zmiana opublikowanego przepisu wymaga uprawnienia do publikacji.</value>
+  </data>
+  <data name="content.published_cannot_be_deleted" xml:space="preserve">
+    <value>Usunąć można tylko szkic. Najpierw wycofaj publikację.</value>
+  </data>
+  <data name="content.concurrency_conflict" xml:space="preserve">
+    <value>Ktoś zmienił tę treść w międzyczasie. Wczytaj ją ponownie i powtórz zmiany.</value>
+  </data>
+  <data name="content.sort_invalid" xml:space="preserve">
+    <value>Nieznany sposób sortowania.</value>
+  </data>
+  <data name="content.category_name_required" xml:space="preserve">
+    <value>Podaj nazwę kategorii.</value>
+  </data>
+  <data name="content.category_name_length" xml:space="preserve">
+    <value>Nazwa kategorii musi mieć od {MinLength} do {MaxLength} znaków.</value>
+  </data>
+  <data name="content.category_in_use" xml:space="preserve">
+    <value>Kategoria ma przypisane treści. Najpierw przenieś je do innej kategorii.</value>
+  </data>
+  <data name="content.category_order_invalid" xml:space="preserve">
+    <value>Kolejność musi zawierać każdą kategorię tego typu dokładnie raz.</value>
+  </data>
+  <data name="resource.content_item" xml:space="preserve">
+    <value>Treść</value>
+  </data>
+  <data name="resource.content_category" xml:space="preserve">
+    <value>Kategoria</value>
+  </data>
+  <data name="common.request_too_large" xml:space="preserve">
+    <value>Przesłane dane są za duże.</value>
+  </data>
+  <data name="content.media_file_required" xml:space="preserve">
+    <value>Wybierz plik ze zdjęciem.</value>
+  </data>
+  <data name="content.media_too_large" xml:space="preserve">
+    <value>Plik może mieć najwyżej {MaxMegabytes} MB.</value>
+  </data>
+  <data name="content.media_type_unsupported" xml:space="preserve">
+    <value>Obsługiwane formaty zdjęć to JPEG, PNG i WebP.</value>
+  </data>
+  <data name="content.media_too_many_pixels" xml:space="preserve">
+    <value>Zdjęcie może mieć najwyżej {MaxMegapixels} megapikseli.</value>
+  </data>
+  <data name="content.media_invalid" xml:space="preserve">
+    <value>Nie udało się odczytać zdjęcia. Plik może być uszkodzony.</value>
+  </data>
+  <data name="content.media_alt_text_too_long" xml:space="preserve">
+    <value>Tekst alternatywny może mieć najwyżej {MaxLength} znaków.</value>
+  </data>
+  <data name="content.media_in_use" xml:space="preserve">
+    <value>Zdjęcie jest używane w treści. Najpierw je z niej usuń.</value>
+  </data>
+  <data name="content.cover_image_invalid" xml:space="preserve">
+    <value>Wybrane zdjęcie nie istnieje.</value>
+  </data>
+  <data name="content.cover_image_required" xml:space="preserve">
+    <value>Dodaj zdjęcie główne.</value>
+  </data>
+  <data name="content.cover_image_alt_text_required" xml:space="preserve">
+    <value>Dodaj tekst alternatywny zdjęcia głównego.</value>
+  </data>
+  <data name="resource.media_asset" xml:space="preserve">
+    <value>Zdjęcie</value>
+  </data>
 </root>

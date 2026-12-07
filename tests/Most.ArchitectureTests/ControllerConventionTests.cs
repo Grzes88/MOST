@@ -73,11 +73,24 @@ public sealed class ControllerConventionTests
             .Where(m => !m.IsSpecialName && m.GetCustomAttribute<NonActionAttribute>() is null)
             .ToList();
 
+    /// <summary>Modules whose controllers work inside a workspace (routes api/workspaces/{workspaceId}/...).</summary>
+    private static readonly string[] WorkspaceModuleNamespaces =
+        [
+            "Most.Api.Controllers.Workspaces",
+            "Most.Api.Controllers.Content"
+        ];
+
     [Fact]
     public void WorkspaceControllers_ShouldRequirePermission()
     {
-        var violations = ControllerActions()
-            .Where(m => m.DeclaringType!.Namespace == "Most.Api.Controllers.Workspaces")
+        var actions = ControllerActions()
+            .Where(m => WorkspaceModuleNamespaces.Contains(m.DeclaringType!.Namespace))
+            .ToList();
+
+        actions.Select(m => m.DeclaringType!.Namespace).Distinct().Order()
+            .ShouldBe(WorkspaceModuleNamespaces.Order(), "Every workspace module listed here has controllers.");
+
+        var violations = actions
             .Where(m => m.GetCustomAttributes<RequiresPermissionAttribute>().Any() is false)
             .Select(m => $"{m.DeclaringType!.FullName}.{m.Name}")
             .ToList();

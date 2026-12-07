@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Most.Application.Abstractions;
 using Most.Core.Common;
+using Most.Core.Entities.Content;
 using Most.Core.Entities.Identity;
 using Most.Core.Entities.Workspaces;
 using Most.Infrastructure.Auth;
@@ -45,6 +46,14 @@ public class MostDbContext : IdentityUserContext<UserAccount, Guid>, IAppDbConte
     public DbSet<WorkspaceMembership> WorkspaceMemberships => Set<WorkspaceMembership>();
 
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+
+    public DbSet<ContentItem> ContentItems => Set<ContentItem>();
+
+    public DbSet<ContentCategory> ContentCategories => Set<ContentCategory>();
+
+    public DbSet<ContentSlugRedirect> ContentSlugRedirects => Set<ContentSlugRedirect>();
+
+    public DbSet<MediaAsset> MediaAssets => Set<MediaAsset>();
 
     /// <summary>
     /// Read by the workspace filter on every query. Throws outside a workspace, so a query on workspace data

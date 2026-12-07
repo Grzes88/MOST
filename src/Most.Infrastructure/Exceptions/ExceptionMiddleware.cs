@@ -63,7 +63,15 @@ internal sealed partial class ExceptionMiddleware(
             ForbiddenException e => new MappedError(StatusCodes.Status403Forbidden, e.Code, e.Arguments),
             UnauthorizedException e => new MappedError(StatusCodes.Status401Unauthorized, e.Code, e.Arguments),
             ConflictException e => new MappedError(StatusCodes.Status409Conflict, e.Code, e.Arguments),
+            DomainException { FieldErrors.Count: > 0 } e => new MappedError(
+                StatusCodes.Status400BadRequest,
+                e.Code,
+                e.Arguments,
+                e.FieldErrors.ToDictionary(f => f.Key, f => f.Value.Select(code => localizer.Localize(code)).ToArray())),
             CustomException e => new MappedError(StatusCodes.Status400BadRequest, e.Code, e.Arguments),
+            // A body over the endpoint limit ([RequestSizeLimit], e.g. media upload), thrown by the server while reading it.
+            BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } =>
+                new MappedError(StatusCodes.Status413PayloadTooLarge, CommonErrors.RequestTooLarge),
             DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } } =>
                 new MappedError(StatusCodes.Status409Conflict, CommonErrors.Duplicate),
             _ => new MappedError(StatusCodes.Status500InternalServerError, CommonErrors.Unexpected)

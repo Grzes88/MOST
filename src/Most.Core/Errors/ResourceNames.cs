@@ -13,6 +13,9 @@ public static class ResourceNames
     public const string User = Prefix + "user";
     public const string Workspace = Prefix + "workspace";
     public const string WorkspaceMembership = Prefix + "workspace_membership";
+    public const string ContentItem = Prefix + "content_item";
+    public const string ContentCategory = Prefix + "content_category";
+    public const string MediaAsset = Prefix + "media_asset";
 
     /// <summary>Returns the resource code for an entity type, e.g. <c>RecipeIngredient</c> → <c>resource.recipe_ingredient</c>.</summary>
     public static string For(Type type)

@@ -22,11 +22,26 @@ export interface MostNavigationItem {
   exact?: boolean
 }
 
+/**
+ * A card a layer adds to the workspace overview (layers/<module>/app/app.config.ts). The component lives in the
+ * layer's components/global/, so the overview can render it by name without importing another layer.
+ */
+export interface MostOverviewWidget {
+  /** Name of a global component (components/global/<Name>.vue in the layer). */
+  component: string
+  /** Position on the overview (ascending). */
+  order: number
+  /** Shown only when the API grants this permission in the current workspace. */
+  permission?: { area: Area; action: PermissionAction }
+}
+
 declare module 'nuxt/schema' {
   interface AppConfigInput {
     most?: {
       /** Keyed by id, so the configs of all layers merge into one menu. */
       navigation?: Record<string, MostNavigationItem>
+      /** Overview cards, keyed by id (`<module>.<card>`) like the menu. */
+      overview?: Record<string, MostOverviewWidget>
     }
   }
 }
@@ -77,5 +92,6 @@ export default defineAppConfig({
   },
   most: {
     navigation: {},
+    overview: {},
   },
 })

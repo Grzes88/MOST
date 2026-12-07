@@ -12,6 +12,8 @@ const suspended = computed(
 )
 /** Shortcuts to the modules available in this workspace (everything in the menu but the overview). */
 const shortcuts = computed(() => items.value.filter((item) => !item.exact))
+/** Cards of the modules (most.overview), rendered by the name of their global component. */
+const widgets = useOverviewWidgets()
 </script>
 
 <template>
@@ -32,6 +34,14 @@ const shortcuts = computed(() => items.value.filter((item) => !item.exact))
       icon="i-lucide-pause-circle"
       :title="t('workspace.overview.suspended')"
     />
+
+    <div
+      v-if="widgets.length > 0"
+      class="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-4"
+    >
+      <!-- A string resolves a globally registered component (components/global/ of a layer). -->
+      <component :is="widget.component" v-for="widget in widgets" :key="widget.id" />
+    </div>
 
     <div class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
       <WorkspaceShortcutCard
