@@ -347,6 +347,10 @@ const primaryAction = computed(() => {
     ? { label: t('recipes.publish.schedule'), icon: 'i-lucide-calendar-clock', run: publish }
     : { label: t('recipes.publish.publish'), icon: 'i-lucide-send', run: publish }
 })
+const showSave = computed(() => !readonly.value)
+const showPrimary = computed(
+  () => primaryAction.value !== null && (meta.status !== 'Draft' || !readonly.value),
+)
 </script>
 
 <template>
@@ -365,37 +369,40 @@ const primaryAction = computed(() => {
             <span class="text-xs text-muted" role="status" data-testid="save-state">{{
               saveState
             }}</span>
-            <UTooltip :text="t('recipes.edit.previewSoon')">
-              <span tabindex="0" class="rounded-md">
-                <UButton
-                  color="neutral"
-                  variant="outline"
-                  icon="i-lucide-eye"
-                  disabled
-                  :label="t('recipes.edit.preview')"
-                />
-              </span>
-            </UTooltip>
-            <UButton
-              v-if="!readonly"
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-save"
-              :loading="saving"
-              :disabled="busy && !saving"
-              :label="t('recipes.edit.save')"
-              @click="save"
-            />
-            <UButton
-              v-if="primaryAction && (meta.status !== 'Draft' || !readonly)"
-              :color="meta.status === 'Draft' ? 'primary' : 'neutral'"
-              :variant="meta.status === 'Draft' ? 'solid' : 'outline'"
-              :icon="primaryAction.icon"
-              :loading="publishing"
-              :disabled="busy && !publishing"
-              :label="primaryAction.label"
-              @click="primaryAction.run"
-            />
+            <!-- Below md the actions are in the bar at the bottom of the screen. -->
+            <div class="hidden flex-wrap items-center gap-2 md:flex">
+              <UTooltip :text="t('recipes.edit.previewSoon')">
+                <span tabindex="0" class="rounded-md">
+                  <UButton
+                    color="neutral"
+                    variant="outline"
+                    icon="i-lucide-eye"
+                    disabled
+                    :label="t('recipes.edit.preview')"
+                  />
+                </span>
+              </UTooltip>
+              <UButton
+                v-if="showSave"
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-save"
+                :loading="saving"
+                :disabled="busy && !saving"
+                :label="t('recipes.edit.save')"
+                @click="save"
+              />
+              <UButton
+                v-if="primaryAction && showPrimary"
+                :color="meta.status === 'Draft' ? 'primary' : 'neutral'"
+                :variant="meta.status === 'Draft' ? 'solid' : 'outline'"
+                :icon="primaryAction.icon"
+                :loading="publishing"
+                :disabled="busy && !publishing"
+                :label="primaryAction.label"
+                @click="primaryAction.run"
+              />
+            </div>
           </div>
         </template>
       </AppPageHeader>
@@ -471,6 +478,39 @@ const primaryAction = computed(() => {
         </div>
       </UForm>
     </template>
+
+    <!--
+      Phone: Save and Publish stick to the bottom edge (above the iPhone home indicator). The bar stays in the
+      flow at the end of the page, so scrolled to the end it sits below the last card instead of covering it.
+    -->
+    <div
+      v-if="state && (showSave || showPrimary)"
+      data-testid="mobile-actions"
+      class="sticky bottom-0 z-10 -mx-5 -mb-5 flex gap-2 border-t border-default bg-default px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:-mx-8 sm:-mb-12 sm:px-8 md:hidden"
+    >
+      <UButton
+        v-if="showSave"
+        color="neutral"
+        variant="outline"
+        icon="i-lucide-save"
+        class="flex-1 justify-center"
+        :loading="saving"
+        :disabled="busy && !saving"
+        :label="t('recipes.edit.save')"
+        @click="save"
+      />
+      <UButton
+        v-if="primaryAction && showPrimary"
+        :color="meta.status === 'Draft' ? 'primary' : 'neutral'"
+        :variant="meta.status === 'Draft' ? 'solid' : 'outline'"
+        :icon="primaryAction.icon"
+        class="flex-1 justify-center"
+        :loading="publishing"
+        :disabled="busy && !publishing"
+        :label="primaryAction.label"
+        @click="primaryAction.run"
+      />
+    </div>
 
     <RecipeConflictModal
       v-model:open="conflictOpen"

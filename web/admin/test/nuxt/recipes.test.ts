@@ -588,3 +588,68 @@ describe('cover photo', () => {
     expect(wrapper.find('img[src*="800.webp"]').exists()).toBe(false)
   })
 })
+
+/*
+ * Responsive layout (004c). happy-dom does not evaluate media or container queries, so these tests check the
+ * structure and the breakpoint classes that switch it; the screenshots in docs/screenshots/004c show the result.
+ */
+describe('recipes on a phone', () => {
+  beforeEach(() => openWorkspace())
+
+  it('renders the list as cards below md and as a table from md', async () => {
+    fakeApi.recipes.list.mockResolvedValue(
+      paged([listItem(), listItem({ id: 'r-2', title: 'Sernik', thumbnail: null })]),
+    )
+    const wrapper = await mountPage(RecipesPage, '/w/w-1/recipes')
+    await settle()
+
+    const table = wrapper.find('[data-testid="recipe-table"]')
+    const cards = wrapper.find('[data-testid="recipe-cards"]')
+    expect(table.classes()).toEqual(expect.arrayContaining(['hidden', 'md:block']))
+    expect(cards.classes()).toContain('md:hidden')
+    const items = cards.findAll('[data-testid="recipe-card"]')
+    expect(items).toHaveLength(2)
+    expect(items[1]!.find('a').attributes('href')).toBe('/w/w-1/recipes/r-2')
+    expect(items[1]!.text()).toContain('Sernik')
+    expect(items[1]!.text()).toContain('Zmieniono')
+  })
+
+  it('edits ingredients as cards with 44 px arrows and keeps Save and Publish at the bottom', async () => {
+    fakeApi.recipes.get.mockResolvedValue(recipe())
+    const wrapper = await mountPage(EditInApp, '/w/w-1/recipes/r-1')
+    await settle()
+
+    // One card per ingredient (rows only in a container at least @2xl wide), arrows of 44 × 44 px on phones.
+    const rows = wrapper.findAll('[data-testid="ingredient-row"]')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]!.classes()).toEqual(expect.arrayContaining(['grid-cols-2', '@2xl:p-0']))
+    expect(rows[0]!.text()).toContain('Składnik 1')
+    expect(byLabel('Przesuń składnik biała kiełbasa w górę')!.className).toContain('max-md:size-11')
+
+    // The bar at the bottom: sticky, only below md, above the iPhone home indicator.
+    const bar = wrapper.find('[data-testid="mobile-actions"]')
+    expect(bar.classes()).toEqual(
+      expect.arrayContaining([
+        'sticky',
+        'bottom-0',
+        'md:hidden',
+        'pb-[calc(0.75rem+env(safe-area-inset-bottom))]',
+      ]),
+    )
+    expect(bar.findAll('button').map((b) => b.text())).toEqual(['Zapisz', 'Opublikuj'])
+
+    await wrapper.find('input[aria-label="Nazwa składnika 2"]').setValue('kiełbasa')
+    await bar.findAll('button')[0]!.trigger('click')
+    await settle()
+    expect(fakeApi.recipes.update).toHaveBeenCalledOnce()
+  })
+
+  it('has no bottom bar for a viewer', async () => {
+    await openWorkspace(['Content.View'], 'Viewer')
+    fakeApi.recipes.get.mockResolvedValue(recipe())
+    const wrapper = await mountPage(EditInApp, '/w/w-1/recipes/r-1')
+    await settle()
+
+    expect(wrapper.find('[data-testid="mobile-actions"]').exists()).toBe(false)
+  })
+})

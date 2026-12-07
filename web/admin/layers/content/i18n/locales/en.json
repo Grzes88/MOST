@@ -135,6 +135,7 @@
       "group": "Group",
       "groups": "Ingredient groups",
       "row": "ingredient {n}",
+      "rowTitle": "Ingredient {n}",
       "quantityOf": "Quantity: {name}",
       "unitOf": "Unit: {name}",
       "nameOf": "Name of ingredient {n}",

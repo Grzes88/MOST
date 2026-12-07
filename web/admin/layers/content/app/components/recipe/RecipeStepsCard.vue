@@ -39,10 +39,12 @@ function normalizeTimer(index: number): void {
           v-for="(step, index) in state.steps"
           :key="step.id"
           v-bind="disabled ? {} : drag.target(index)"
-          class="flex gap-3 rounded-md p-1"
+          data-testid="step-row"
+          class="flex flex-col gap-2 rounded-md p-1 sm:flex-row sm:gap-3"
           :class="drag.over.value === index ? 'bg-pill' : ''"
         >
-          <div class="flex shrink-0 flex-col items-center gap-1">
+          <!-- Phone: number, arrows and remove in one row above the text; from sm a column at the side. -->
+          <div class="flex shrink-0 items-center gap-1 sm:flex-col">
             <span
               class="flex size-8 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
               aria-hidden="true"
@@ -57,14 +59,23 @@ function normalizeTimer(index: number): void {
               :up-label="t('recipes.steps.moveUp', { n: index + 1 })"
               :down-label="t('recipes.steps.moveDown', { n: index + 1 })"
               :grip-label="t('recipes.reorder.grip')"
-              class="flex-col"
+              class="sm:flex-col"
               @move="move"
+            />
+            <UButton
+              v-if="!disabled"
+              icon="i-lucide-trash-2"
+              color="neutral"
+              variant="ghost"
+              class="ms-auto size-11 justify-center sm:hidden"
+              :aria-label="t('recipes.steps.remove', { n: index + 1 })"
+              @click="remove(index)"
             />
           </div>
 
           <div class="flex min-w-0 flex-1 flex-col gap-2">
-            <div class="flex items-start gap-2">
-              <UFormField :name="`steps.${index}.text`" class="flex-1">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-start">
+              <UFormField :name="`steps.${index}.text`" class="min-w-0 sm:flex-1">
                 <UTextarea
                   v-model="step.text"
                   :rows="2"
@@ -73,7 +84,7 @@ function normalizeTimer(index: number): void {
                   :aria-label="t('recipes.steps.textOf', { n: index + 1 })"
                 />
               </UFormField>
-              <UFormField :name="`steps.${index}.timer`" class="w-[110px] shrink-0">
+              <UFormField :name="`steps.${index}.timer`" class="w-full shrink-0 sm:w-[110px]">
                 <UInput
                   v-model="step.timer"
                   icon="i-lucide-timer"
@@ -88,6 +99,7 @@ function normalizeTimer(index: number): void {
                 icon="i-lucide-trash-2"
                 color="neutral"
                 variant="ghost"
+                class="hidden sm:inline-flex"
                 :aria-label="t('recipes.steps.remove', { n: index + 1 })"
                 @click="remove(index)"
               />
@@ -136,7 +148,7 @@ function normalizeTimer(index: number): void {
         icon="i-lucide-plus"
         color="neutral"
         variant="outline"
-        class="self-start border border-dashed border-accented ring-0"
+        class="self-start border border-dashed border-accented ring-0 max-sm:w-full max-sm:justify-center"
         :label="t('recipes.steps.add')"
         @click="add"
       />

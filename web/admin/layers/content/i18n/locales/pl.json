@@ -135,6 +135,7 @@
       "group": "Grupa",
       "groups": "Grupy składników",
       "row": "składnik {n}",
+      "rowTitle": "Składnik {n}",
       "quantityOf": "Ilość: {name}",
       "unitOf": "Jednostka: {name}",
       "nameOf": "Nazwa składnika {n}",
