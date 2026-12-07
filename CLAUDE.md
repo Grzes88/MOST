@@ -466,6 +466,10 @@ hotfix/<opis>        ──PR──►  master (+ scalenie z powrotem do develop
   (albo merge commitu w `master`):
   `feat(002): add workspaces and permissions`. Zadanie bez specyfikacji: zakres modułu zamiast numeru, np. `fix(content): reject empty recipe title`.
 - Opis PR po polsku: co i dlaczego, link do specyfikacji, jak sprawdzić, co zostało otwarte.
+- **Definition of Done dla zmian w UI** (panel, a od 006 także blog): każdy PR zmieniający ekran sprawdza go
+  w przeglądarce na **390 px i 1440 px** i dołącza zrzuty z obu szerokości (`docs/screenshots/<nr>/`); na **360 px**
+  nic nie przewija się w poziomie (wynik w opisie PR). Zasady i szerokości kontrolne: `docs/frontend.md`,
+  „Responsywność”. Specyfikacje ekranów opisują też układ na telefonie.
 - Nigdy nie pushuj bezpośrednio do `develop`, `release/*` ani `master`.
 
 ## Sposób pracy
