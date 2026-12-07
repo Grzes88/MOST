@@ -252,6 +252,12 @@ Zasady kontrolerów:
 - Trasy przestrzeni: `api/workspaces/{workspaceId:guid}/...`. Trasy Centrum operatora: `api/operator/...` z `[RequiresOperator]`.
 - `PermissionAction`: `View`, `Create`, `Edit`, `Publish`, `Delete`.
 - Uprawnienia sprawdza **tylko** kontroler. Handlery ufają kontekstowi wykonania.
+- **Delivery API** (publiczne, tylko GET, `docs/api/delivery.md`): trasy `api/delivery/{workspaceSlug}/...`,
+  kontrolery w `Controllers/<Moduł>/Delivery/` z `[AllowAnonymous]` na każdej akcji oraz
+  `[EnableRateLimiting(RateLimitPolicies.Delivery)]`, `[DisableCors]` i `[DeliveryCache]` na klasie; zapytania
+  w `Features/<Moduł>/Delivery/` z osobnymi DTO (bez id użytkowników i wersji). Przestrzeń ze slugu ustawia
+  `DeliveryContextMiddleware` (czytelnik anonimowy) — handlery Delivery nie używają `context.Actor`, a filtr
+  przestrzeni działa jak wszędzie. `[AllowAnonymous]` poza Delivery tylko przy logowaniu, odświeżaniu sesji i health.
 
 ### 6. Kontekst wykonania (`IExecutionContext`)
 
