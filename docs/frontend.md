@@ -409,9 +409,74 @@ z `/_nuxt/fonts/` — przeglądarka nie łączy się z Google Fonts.
 - `layouts/operator.vue` — Centrum operatora: ciemniejszy sidebar „Centrum / OPERATOR”, menu w sekcjach
   z nagłówkami.
 - `layouts/auth.vue` — logowanie, 403: wyśrodkowana karta.
-- Górny pasek (`AppTopBar`): zwijanie sidebara, „Przestrzeń” + `WorkspaceSwitcher` (operator: „Wszyscy klienci
-  (Centrum)”), pigułka roli („Ty · Operator” / rola), menu użytkownika (język, „Zmień hasło”, wylogowanie).
-- Sidebar zwijany; szerokość i stan zapamiętane w `localStorage` (`UDashboardGroup storage="local"`).
+- Górny pasek (`AppTopBar`), zawsze jeden rząd: przycisk menu (`UDashboardSidebarToggle`, poniżej `lg`) albo
+  zwijanie sidebara (`UDashboardSidebarCollapse`, od `lg`), „Przestrzeń” + `WorkspaceSwitcher` (operator:
+  „Wszyscy klienci (Centrum)”), pigułka roli („Ty · Operator” / rola), menu użytkownika (język, „Zmień hasło”,
+  wylogowanie). Szczegóły na wąskim ekranie: „Responsywność”.
+- Sidebar zwijany (od `lg`); szerokość i stan zapamiętane w `localStorage` (`UDashboardGroup storage="local"`).
+  Klas widoczności przycisków `UDashboardSidebarToggle` / `UDashboardSidebarCollapse` nie nadpisujemy — mają je
+  w motywie Nuxt UI (`lg:hidden` / `hidden lg:flex`); dopisanie `lg:hidden` do „Collapse” ukryło go na każdej
+  szerokości i zostawiło telefon bez menu (004c).
+
+## Responsywność
+
+Panel działa na telefonie, tablecie i desktopie. **Mobile-first**: klasy bez prefiksu opisują telefon, a `sm:`,
+`md:`, `lg:` rozszerzają układ na szersze ekrany (nie odwrotnie). Wyjątek: drobne poprawki tylko dla telefonu
+przy komponencie, którego wygląd desktopowy jest wzorcem (`max-sm:`, `max-md:`).
+
+### Progi (Tailwind) i co się na nich dzieje
+
+| Próg | Szerokość | Panel |
+|---|---|---|
+| bazowo | < 640 px (telefon) | górny pasek: menu, skrócony przełącznik przestrzeni (wielokropek), ikona użytkownika; rola w menu użytkownika; nagłówek strony: tytuł nad akcjami, przyciski na pełną szerokość; okna (`UModal`) jako arkusz od dołu; pola 16 px |
+| `sm` | ≥ 640 px | „Przestrzeń” i pigułka roli w górnym pasku, imię przy ikonie użytkownika; tytuł i akcje obok siebie; okna wyśrodkowane |
+| `md` | ≥ 768 px | tabele zamiast kart (Członkowie, Przepisy); akcje edycji przepisu w nagłówku zamiast paska na dole; cele dotyku jak na desktopie |
+| `lg` | ≥ 1024 px | sidebar widoczny i zwijany; formularze dwukolumnowe (edycja przepisu: treść + Publikacja/Zdjęcia/SEO) |
+
+Poniżej `lg` sidebar to **szuflada** (`USlideover` z `UDashboardSidebar`, ten sam nagłówek i menu): otwiera ją
+przycisk menu po lewej w górnym pasku, zamyka wybór pozycji (zmiana trasy), Escape, kliknięcie obok i „×”;
+fokus wraca na przycisk. Działa w obu layoutach (przestrzeń i Centrum).
+
+### Wzorce
+
+- **Tabela → karty.** Komponent listy renderuje oba widoki: `UTable` z `hidden md:block` i listę kart z
+  `md:hidden` (`data-testid="…-table"` / `"…-cards"`). Karta: najważniejsze pola, akcje w menu „⋯”
+  (`UDropdownMenu`, przycisk 44 × 44 px), cała karta jako link, gdy wiersz prowadzi do szczegółów. Czysty CSS,
+  bez `useBreakpoints` — brak mignięcia układu i jednej ścieżki w testach. Przykłady: `MemberTable`, `RecipeTable`.
+- **Wiersze formularza zależne od szerokości karty.** Gdy wiersz ma się zmieścić w kolumnie, a nie w oknie
+  (składniki przepisu w lewej kolumnie na 1024 px), używamy container queries: `@container` na opakowaniu, układ
+  wiersza od `@2xl:` (42 rem), poniżej karta na element (`RecipeIngredientsCard`). Etykiety pól widoczne na kartach,
+  w układzie wiersza `@2xl:sr-only` (nagłówki kolumn są nad wierszami).
+- **Pasek akcji na dole.** Długi formularz na telefonie ma główne akcje (Zapisz / Opublikuj) w pasku
+  `sticky -bottom-5 sm:-bottom-12 … md:hidden` na końcu strony, z `pb-[calc(0.75rem+env(safe-area-inset-bottom))]`; od `md` te same
+  przyciski są w nagłówku. Pasek jest w przepływie (nie `fixed`), więc przewinięty do końca stoi pod ostatnią kartą,
+  zamiast ją zasłaniać. Ujemne marginesy (`-mx-5 -mb-5 sm:-mx-8 sm:-mb-12`) wyrównują go do krawędzi treści
+  layoutu, a ujemne `bottom` — do dolnej krawędzi ekranu (`sticky` liczy odstęp od wnętrza paddingu przewijanego
+  `UDashboardPanel`, więc `bottom-0` zostawiłoby pasek 20 px nad krawędzią). Przykład: `recipes/[recipeId].vue`.
+- **Modal → arkusz.** Poniżej `sm` każdy `UModal` jest arkuszem od dołu ekranu na pełną szerokość — globalnie
+  w `app.config.ts` (`modal.compoundVariants`), bez zmian w ekranach.
+- **Przesuwanie na liście.** Uchwyt do przeciągania tylko od `md` (HTML5 drag and drop nie działa dotykiem);
+  ↑/↓ zawsze, poniżej `md` obok siebie i 44 × 44 px (`RecipeReorderButtons`).
+
+### Zasady
+
+- **Cele dotyku min. 44 × 44 px** poniżej `md`: przyciski z ikoną `size-11` / `max-md:size-11`, małe „×” na
+  pigułkach z powiększonym polem kliknięcia (`after:-inset-3`), przełączniki i pola wyboru z etykietą
+  `min-h-11`. Kontrolki `lg` (domyślne) mają już 44 px wysokości.
+- **Nic tylko po najechaniu myszą**: akcja jest widoczna albo w menu „⋯”; `hover:` tylko jako ozdoba.
+- **Pola**: właściwy `type` / `inputmode` (`email`, `search`, `inputmode="decimal"` dla ilości, `UInputNumber`
+  dla liczb); na telefonie 16 px (`max-sm:text-base` w `app.config.ts`), więc iOS nie powiększa strony przy
+  fokusie. Meta viewport: `width=device-width, initial-scale=1` (`nuxt.config.ts`), **bez** `maximum-scale` /
+  `user-scalable=no` — powiększanie zostaje dostępne.
+- **Bez przewijania strony w poziomie** na żadnej szerokości od 360 px: elementy flex/grid z tekstem mają
+  `min-w-0`, siatki kart `minmax(min(<szerokość>,100%),1fr)`, stałe szerokości (`w-64`) dopiero od `sm:`.
+  Przewijanie w poziomie dozwolone tylko wewnątrz elementu, który jest do tego przeznaczony (np. szeroka tabela od `md`).
+- **Szerokości kontrolne: 360, 390, 768, 1024, 1440 px.** Każdy ekran sprawdzamy na nich w przeglądarce
+  (emulacja szerokości); na 360 px: `document.documentElement.scrollWidth <= clientWidth` (i to samo dla
+  przewijanego `UDashboardPanel`).
+- **Testy progów**: happy-dom nie liczy media ani container queries, więc testy sprawdzają strukturę obu widoków i
+  klasy progów (`md:hidden`, `hidden md:block`, `lg:hidden`), a zachowanie na progach potwierdzają zrzuty.
+- Specyfikacja ekranu opisuje także układ na telefonie (co się chowa, co przechodzi do menu, co staje się kartą).
 
 ## CSP
 

@@ -1,7 +1,10 @@
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { UApp } from '#components'
+import DefaultLayout from '~/layouts/default.vue'
+import OperatorLayout from '~/layouts/operator.vue'
 import type { MostNavigationItem } from '~/app.config'
 import ForbiddenPage from '~/pages/forbidden.vue'
 import AppTopBar from '~/components/app/AppTopBar.vue'
@@ -183,5 +186,152 @@ describe('forbidden page', () => {
 
     expect(wrapper.text()).toContain('Nie masz dostępu do tej strony.')
     expect(wrapper.find('a[href="/"]').exists()).toBe(true)
+  })
+})
+
+/*
+ * Menu below lg (004c). happy-dom does not evaluate media queries, so the tests check the classes that show the
+ * menu button below lg and the sidebar from lg, and drive the drawer itself; the screenshots show the result.
+ */
+describe('menu drawer', () => {
+  const mounted: { unmount: () => void }[] = []
+  // The language test above leaves English chosen in this browser.
+  beforeEach(() => localStorage.removeItem('most.locale'))
+  /** Signed in, then Polish again: the language test above saved English in the profile of the fake API. */
+  async function signedInPolish(me = anna) {
+    await signedInAs(me)
+    await usePolish()
+  }
+  afterEach(() => {
+    while (mounted.length > 0) mounted.pop()!.unmount()
+  })
+
+  async function mountLayout(layout: typeof DefaultLayout, route: string) {
+    const Shell = defineComponent({
+      setup: () => () =>
+        h(UApp, null, { default: () => h(layout, null, { default: () => h('p', 'page') }) }),
+    })
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const wrapper = await mountSuspended(Shell, { route, attachTo: host })
+    mounted.push(wrapper)
+    await settle()
+    // The router is shared between tests (an earlier test may have navigated away): a route change that lands
+    // later would close a drawer opened in the meantime, so start only once the router is on this route.
+    await vi.waitFor(() => expect(useRouter().currentRoute.value.path).toBe(route), {
+      timeout: 4000,
+      interval: 20,
+    })
+    return wrapper
+  }
+
+  const drawer = () => document.body.querySelector<HTMLElement>('[role="dialog"]')
+  const toggle = (wrapper: Awaited<ReturnType<typeof mountLayout>>) =>
+    wrapper.find('[data-testid="menu-toggle"]')
+
+  it('shows the menu button below lg and the sidebar with the collapse button from lg', async () => {
+    await signedInPolish()
+    const wrapper = await mountLayout(DefaultLayout, '/w/w-1')
+
+    expect(toggle(wrapper).classes()).toContain('lg:hidden')
+    expect(toggle(wrapper).attributes('aria-label')).toBe('Otwórz pasek boczny')
+    expect(toggle(wrapper).attributes('aria-expanded')).toBe('false')
+    // The collapse button was hidden at every width ("hidden lg:flex" + "lg:hidden"); now it is there from lg.
+    const collapse = wrapper.find('[data-testid="sidebar-collapse"]')
+    expect(collapse.classes()).toEqual(expect.arrayContaining(['hidden', 'lg:flex']))
+    expect(collapse.classes()).not.toContain('lg:hidden')
+    const sidebar = wrapper.find('[data-slot="root"][data-collapsed]')
+    expect(sidebar.classes()).toEqual(expect.arrayContaining(['hidden', 'lg:flex']))
+    expect(sidebar.text()).toContain('Członkowie')
+    expect(drawer()).toBeNull()
+  })
+
+  /*
+   * The drawer opens and closes asynchronously (lazily loaded slideover, portal, transition), and choosing an
+   * entry navigates (lazy page, middleware): the tests wait for the state, never for a fixed time.
+   */
+  const waitFor = <T>(check: () => T) => vi.waitFor(check, { timeout: 4000, interval: 20 })
+
+  /** Opens the drawer and waits until the given menu link is rendered inside it (the menu fills in after the dialog). */
+  async function openDrawer(
+    wrapper: Awaited<ReturnType<typeof mountLayout>>,
+    href: string,
+  ): Promise<HTMLAnchorElement> {
+    await waitFor(() => expect(drawer()).toBeNull())
+    await toggle(wrapper).trigger('click')
+    return waitFor(() => {
+      const link = drawer()?.querySelector<HTMLAnchorElement>(`nav a[href="${href}"]`)
+      expect(link).toBeTruthy()
+      return link!
+    })
+  }
+
+  it('opens the workspace menu as a drawer and closes it after choosing an entry', async () => {
+    await signedInPolish()
+    const wrapper = await mountLayout(DefaultLayout, '/w/w-1')
+
+    const link = await openDrawer(wrapper, '/w/w-1/members')
+    expect(drawer()?.textContent).toContain('Moja Kuchnia')
+    expect(link.textContent).toContain('Członkowie')
+    await waitFor(() => expect(toggle(wrapper).attributes('aria-expanded')).toBe('true'))
+
+    link.click()
+
+    await waitFor(() => expect(useRouter().currentRoute.value.path).toBe('/w/w-1/members'))
+    await waitFor(() => expect(drawer()).toBeNull())
+    await waitFor(() => expect(toggle(wrapper).attributes('aria-expanded')).toBe('false'))
+  })
+
+  it('closes the drawer with Escape', async () => {
+    await signedInPolish()
+    const wrapper = await mountLayout(DefaultLayout, '/w/w-1')
+
+    await openDrawer(wrapper, '/w/w-1/members')
+    drawer()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+
+    await waitFor(() => expect(drawer()).toBeNull())
+    expect(useRouter().currentRoute.value.path).toBe('/w/w-1')
+  })
+
+  it('closes the drawer with a click next to it', async () => {
+    await signedInPolish()
+    const wrapper = await mountLayout(DefaultLayout, '/w/w-1')
+
+    await openDrawer(wrapper, '/w/w-1/members')
+    // The dimmed overlay next to the drawer (outside the dialog content).
+    const overlay = await waitFor(() => {
+      const element = document.body.querySelector<HTMLElement>('[data-slot="overlay"]')
+      expect(element).toBeTruthy()
+      return element!
+    })
+    // Reka starts listening for clicks outside on the next task after the drawer mounts, so the click is
+    // repeated until the drawer is gone (a click on a closing drawer does nothing).
+    await waitFor(() => {
+      if (overlay.isConnected) {
+        overlay.dispatchEvent(
+          new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }),
+        )
+        overlay.dispatchEvent(
+          new PointerEvent('pointerup', { bubbles: true, pointerType: 'mouse' }),
+        )
+        overlay.click()
+      }
+      expect(drawer()).toBeNull()
+    })
+    expect(useRouter().currentRoute.value.path).toBe('/w/w-1')
+  })
+
+  it('opens the Operator Center menu as a drawer too', async () => {
+    await signedInPolish(operator)
+    const wrapper = await mountLayout(OperatorLayout, '/operator/workspaces')
+
+    expect(toggle(wrapper).classes()).toContain('lg:hidden')
+    const users = await openDrawer(wrapper, '/operator/users')
+
+    expect(drawer()?.textContent).toContain('Centrum')
+    expect(users.textContent).toContain('Użytkownicy')
+    expect(drawer()?.querySelector('nav a[href="/operator/workspaces"]')?.textContent).toContain(
+      'Klienci',
+    )
   })
 })

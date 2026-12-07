@@ -50,6 +50,16 @@ internal sealed class ExecutionContextAccessor : IExecutionContext
         PreferredLanguage = null;
     }
 
+    /// <summary>
+    /// A reader of the Delivery API: replaces any signed-in user, so public answers never depend on who asks.
+    /// No permissions and no profile language.
+    /// </summary>
+    public void SetAnonymous()
+    {
+        _actor = new Actor(Guid.Empty, ActorKind.Anonymous, nameof(ActorKind.Anonymous));
+        PreferredLanguage = null;
+    }
+
     /// <param name="permissions">What the actor's role allows here (empty for the operator, who may do everything).</param>
     public void SetWorkspace(
         WorkspaceScope workspace,

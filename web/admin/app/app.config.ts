@@ -71,17 +71,40 @@ export default defineAppConfig({
       ],
       defaultVariants: { size: 'lg' },
     },
+    // Phone: fields at 16 px, so iOS does not zoom the page in on focus (the page stays zoomable).
     input: {
+      slots: { base: 'max-sm:text-base' },
       variants: { size: { lg: { base: 'min-h-11 text-[15px]' } } },
       defaultVariants: { size: 'lg' },
     },
     select: {
+      slots: { base: 'max-sm:text-base' },
       variants: { size: { lg: { base: 'min-h-11 text-[15px]' } } },
       defaultVariants: { size: 'lg' },
     },
     selectMenu: {
+      slots: { base: 'max-sm:text-base' },
       variants: { size: { lg: { base: 'min-h-11 text-[15px]' } } },
       defaultVariants: { size: 'lg' },
+    },
+    inputNumber: {
+      slots: { base: 'max-sm:text-base' },
+    },
+    textarea: {
+      slots: { base: 'max-sm:text-base' },
+    },
+    // Below sm a dialog is a sheet from the bottom edge (full width, above the iPhone home indicator).
+    modal: {
+      compoundVariants: [
+        {
+          scrollable: false,
+          fullscreen: false,
+          class: {
+            content:
+              'max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-none max-sm:rounded-b-none max-sm:max-h-[90dvh] max-sm:pb-[env(safe-area-inset-bottom)]',
+          },
+        },
+      ],
     },
     formField: {
       slots: { label: 'text-sm font-medium text-highlighted' },

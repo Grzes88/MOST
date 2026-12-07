@@ -49,7 +49,7 @@ const actions = computed<DropdownMenuItem[]>(() => [
       </div>
       <UDropdownMenu :items="actions" :content="{ align: 'end' }">
         <UButton
-          class="ms-auto"
+          class="ms-auto max-md:size-11 max-md:justify-center"
           color="neutral"
           variant="ghost"
           size="md"

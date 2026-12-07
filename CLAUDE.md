@@ -252,6 +252,12 @@ Zasady kontrolerów:
 - Trasy przestrzeni: `api/workspaces/{workspaceId:guid}/...`. Trasy Centrum operatora: `api/operator/...` z `[RequiresOperator]`.
 - `PermissionAction`: `View`, `Create`, `Edit`, `Publish`, `Delete`.
 - Uprawnienia sprawdza **tylko** kontroler. Handlery ufają kontekstowi wykonania.
+- **Delivery API** (publiczne, tylko GET, `docs/api/delivery.md`): trasy `api/delivery/{workspaceSlug}/...`,
+  kontrolery w `Controllers/<Moduł>/Delivery/` z `[AllowAnonymous]` na każdej akcji oraz
+  `[EnableRateLimiting(RateLimitPolicies.Delivery)]`, `[DisableCors]` i `[DeliveryCache]` na klasie; zapytania
+  w `Features/<Moduł>/Delivery/` z osobnymi DTO (bez id użytkowników i wersji). Przestrzeń ze slugu ustawia
+  `DeliveryContextMiddleware` (czytelnik anonimowy) — handlery Delivery nie używają `context.Actor`, a filtr
+  przestrzeni działa jak wszędzie. `[AllowAnonymous]` poza Delivery tylko przy logowaniu, odświeżaniu sesji i health.
 
 ### 6. Kontekst wykonania (`IExecutionContext`)
 
@@ -466,6 +472,10 @@ hotfix/<opis>        ──PR──►  master (+ scalenie z powrotem do develop
   (albo merge commitu w `master`):
   `feat(002): add workspaces and permissions`. Zadanie bez specyfikacji: zakres modułu zamiast numeru, np. `fix(content): reject empty recipe title`.
 - Opis PR po polsku: co i dlaczego, link do specyfikacji, jak sprawdzić, co zostało otwarte.
+- **Definition of Done dla zmian w UI** (panel, a od 006 także blog): każdy PR zmieniający ekran sprawdza go
+  w przeglądarce na **390 px i 1440 px** i dołącza zrzuty z obu szerokości (`docs/screenshots/<nr>/`); na **360 px**
+  nic nie przewija się w poziomie (wynik w opisie PR). Zasady i szerokości kontrolne: `docs/frontend.md`,
+  „Responsywność”. Specyfikacje ekranów opisują też układ na telefonie.
 - Nigdy nie pushuj bezpośrednio do `develop`, `release/*` ani `master`.
 
 ## Sposób pracy

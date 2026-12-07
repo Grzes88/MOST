@@ -101,7 +101,7 @@ async function toggleSuspension(workspace: OperatorWorkspace): Promise<void> {
           icon="i-lucide-search"
           :placeholder="t('operator.workspaces.search')"
           :aria-label="t('operator.workspaces.search')"
-          class="w-60"
+          class="w-full sm:w-60"
         />
       </template>
     </AppPageHeader>
@@ -123,7 +123,7 @@ async function toggleSuspension(workspace: OperatorWorkspace): Promise<void> {
         />
         <div
           v-else-if="status === 'pending' && workspaces.length === 0"
-          class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4"
+          class="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-4"
         >
           <USkeleton v-for="i in 4" :key="i" class="h-64 rounded-lg" />
         </div>
@@ -134,7 +134,7 @@ async function toggleSuspension(workspace: OperatorWorkspace): Promise<void> {
             :description="query ? undefined : t('operator.workspaces.emptyHint')"
           />
         </UCard>
-        <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4">
+        <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-4">
           <OperatorWorkspaceCard
             v-for="workspace in workspaces"
             :key="workspace.id"

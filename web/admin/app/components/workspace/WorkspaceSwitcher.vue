@@ -55,6 +55,7 @@ const selected = computed({
     :placeholder="t('switcher.choose')"
     :search-input="items.length > 7 ? { placeholder: t('switcher.search') } : false"
     :aria-label="t('shell.workspace')"
-    class="w-72 max-w-full font-semibold"
+    class="w-full min-w-0 font-semibold sm:w-72"
+    :ui="{ content: 'w-72 max-w-[calc(100vw-1.5rem)]' }"
   />
 </template>

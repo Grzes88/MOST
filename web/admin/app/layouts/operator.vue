@@ -12,9 +12,15 @@ const { sections } = useNavigation('operator')
       :min-size="200"
       :max-size="320"
       :collapsed-size="64"
+      toggle-side="right"
+      :toggle="{
+        color: 'neutral',
+        variant: 'ghost',
+        class: 'text-white hover:bg-white/10 hover:text-white',
+      }"
       :ui="{
         root: 'border-e-0 bg-operator text-white',
-        content: 'bg-operator text-white',
+        content: 'bg-operator text-white divide-white/10',
         header: 'h-auto px-4 pt-6 pb-2',
         body: 'px-3.5',
       }"

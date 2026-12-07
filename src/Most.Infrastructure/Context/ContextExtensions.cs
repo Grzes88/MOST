@@ -19,6 +19,8 @@ internal static class ContextExtensions
         services.AddScoped<WorkspaceAccessStore>();
         services.AddScoped<IWorkspaceAccessCache>(sp => sp.GetRequiredService<WorkspaceAccessStore>());
 
+        services.AddScoped<DeliveryWorkspaceStore>();
+
         return services;
     }
 }

@@ -18,6 +18,8 @@ export default defineNuxtConfig({
     head: {
       title: 'MOST',
       htmlAttrs: { lang: 'pl' },
+      // Zoom stays allowed (no maximum-scale / user-scalable); phones get 16 px fields instead (app.config.ts).
+      viewport: 'width=device-width, initial-scale=1',
       meta: [{ name: 'robots', content: 'noindex, nofollow' }],
     },
   },

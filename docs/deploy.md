@@ -28,6 +28,7 @@ Kolejność:
 14. [Kopie logiczne bazy](#14-kopie-logiczne-bazy)
 15. [Próba odtworzenia](#15-próba-odtworzenia)
 16. [Media: pierwsze wdrożenie ze zdjęciami (005b)](#16-media-pierwsze-wdrożenie-ze-zdjęciami-005b)
+17. [Delivery API: sprawdzenie po wdrożeniu v0.5.0 (005d)](#17-delivery-api-sprawdzenie-po-wdrożeniu-v050-005d)
 
 Od 003d kolejność kroków ręcznych przy pierwszym wydaniu: **DNS (11) → zmienna `API_BASE_URL` i wydanie (12) →
 sprawdzenie, hasło operatora, sekrety Bootstrap (13) → kopia (14) → próba odtworzenia (15)**.
@@ -915,3 +916,61 @@ Na zdjęcie zapisujemy 1–3 warianty WebP, łącznie zwykle 150–600 KB (orygi
 Razem: poniżej 0,10 USD/mies. przy obecnej skali. Ryzyko kosztowe to ruch wychodzący powyżej 100 GB/mies.
 (popularny blog) — wtedy CDN z własną domeną `media.goodpages.eu` (spec 005, „później”). Przeglądarki trzymają
 pliki do roku (`immutable`), więc powracający czytelnicy nie generują kolejnych odczytów.
+
+## 17. Delivery API: sprawdzenie po wdrożeniu v0.5.0 (005d)
+
+Delivery API (`docs/api/delivery.md`) nie wymaga żadnych zmian w infrastrukturze. Limit 120 żądań/min na IP to
+wartość domyślna, więc Bicep jej nie ustawia. Inny limit można wpisać zmienną `RateLimiting__Delivery__PermitLimit`
+w Container App. Po wdrożeniu wydania `v0.5.0` sprawdź poniższe w Windows PowerShell 5.1.
+
+### 17.1. Przepis z panelu widoczny publicznie
+
+1. W panelu (`https://panel.goodpages.eu`) w przestrzeni `rondelek` dodaj przepis, uzupełnij go (opis, kategoria,
+   porcje, składnik, krok, zdjęcie z tekstem alternatywnym) i **Opublikuj**. Zapisz jego slug, np. `zurek-na-zakwasie`.
+2. Dodaj drugi przepis i zostaw go jako **szkic**, np. `szkic-testowy`.
+3. Bez logowania (Delivery API jest publiczne):
+
+   ```powershell
+   $delivery = 'https://api.goodpages.eu/api/delivery/rondelek'
+   $recipe = Invoke-WebRequest -Uri "$delivery/recipes/zurek-na-zakwasie" -UseBasicParsing
+   $recipe.StatusCode
+   $recipe.Headers['Cache-Control']
+   $recipe.Headers['ETag']
+   $json = $recipe.Content | ConvertFrom-Json
+   $json.title
+   $json.times.totalTime
+   $json.ingredients | Format-Table key, quantity, unit, name, group, text
+   $json.image.variants | Format-Table width, url
+   ```
+
+   Oczekiwane: `200`, `public, max-age=60`, `ETag` w cudzysłowie, tytuł przepisu, czas w formacie `PT…`, składniki
+   z kluczami i tekstem, 1–3 warianty zdjęcia. W treści nie ma pól `version` ani `createdBy`:
+
+   ```powershell
+   $recipe.Content -match '"version"|"createdBy"'
+   ```
+
+   Oczekiwane: `False`.
+
+### 17.2. Szkic i nieznana przestrzeń dają ten sam 404, ETag daje 304
+
+`Invoke-WebRequest` w PowerShell 5.1 rzuca wyjątek dla 304 i 404, dlatego status jest odczytywany z wyjątku:
+
+```powershell
+function Get-DeliveryStatus([string]$Uri, [hashtable]$Headers = @{}) {
+    try { (Invoke-WebRequest -Uri $Uri -Headers $Headers -UseBasicParsing -MaximumRedirection 0).StatusCode }
+    catch { [int]$_.Exception.Response.StatusCode }
+}
+
+Get-DeliveryStatus "$delivery/recipes/szkic-testowy"
+Get-DeliveryStatus 'https://api.goodpages.eu/api/delivery/nie-ma-takiej-przestrzeni/recipes/zurek-na-zakwasie'
+Get-DeliveryStatus "$delivery/recipes/zurek-na-zakwasie" @{ 'If-None-Match' = $recipe.Headers['ETag'] }
+Get-DeliveryStatus "$delivery/categories?type=Recipe"
+```
+
+Oczekiwane: `404`, `404`, `304`, `200`. Treść obu 404 jest taka sama (`content.delivery_not_found`,
+„Nie znaleziono strony.”).
+
+### 17.3. Sprzątanie
+
+W panelu usuń szkic testowy. Opublikowany przepis wycofaj albo zostaw, jeśli ma zostać na blogu.
