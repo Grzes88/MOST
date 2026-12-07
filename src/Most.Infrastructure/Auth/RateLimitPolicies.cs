@@ -17,7 +17,14 @@ public static class RateLimitPolicies
     /// </summary>
     public const string ChangePassword = "ChangePassword";
 
+    /// <summary>
+    /// Public Delivery API: 120 requests per minute per client IP by default, its own counter. Fronts render on
+    /// their server, so in spec 006 the front's server needs its own key or limit (docs/api/delivery.md).
+    /// </summary>
+    public const string Delivery = "Delivery";
+
     public const int SignInDefaultLimit = 10;
     public const int RefreshDefaultLimit = 60;
     public const int ChangePasswordDefaultLimit = SignInDefaultLimit;
+    public const int DeliveryDefaultLimit = 120;
 }
