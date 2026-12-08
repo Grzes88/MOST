@@ -1,0 +1,187 @@
+// Tests of the PreToolUse guard: node --test .claude/hooks/test (also run by CI, job "Admin panel (Vue)").
+
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { dirname, join } from 'node:path'
+import { describe, it } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { REQUIRED_AUTHOR, checkCommand, simpleCommands } from '../guard-shell.mjs'
+
+const GOOD_IDENT = `${REQUIRED_AUTHOR} 1796759760 +0100`
+
+function context({ ident = GOOD_IDENT, branch = 'feature/006b-api-bloga', files = {} } = {}) {
+  return {
+    cwd: '/repo',
+    authorIdent: () => ident,
+    currentBranch: () => branch,
+    readFile: (path) => {
+      const key = Object.keys(files).find((name) => path.replace(/\\/g, '/').endsWith(name))
+      if (key === undefined) throw new Error('ENOENT')
+      return files[key]
+    },
+  }
+}
+
+const allowed = (command, options) => assert.equal(checkCommand(command, context(options)), null, command)
+const blocked = (command, options, fragment) => {
+  const reason = checkCommand(command, context(options))
+  assert.ok(reason, `expected "${command}" to be blocked`)
+  if (fragment) assert.match(reason, fragment)
+}
+
+describe('allowed commands', () => {
+  const commands = [
+    'git status',
+    'git diff --stat',
+    'git log --oneline -5',
+    'git add -A',
+    'git switch -c feature/006b-api-bloga',
+    'git fetch --prune',
+    'git rebase origin/develop',
+    'git commit -m "feat(content): add recipe servings scaling"',
+    'git commit -am "fix: reject empty recipe title"',
+    `git commit -m "$(cat <<'EOF'\nfeat(006b): add site settings\n\nBody text.\nEOF\n)"`,
+    'git push -u origin feature/006b-api-bloga',
+    'git push origin HEAD',
+    'git push',
+    'git push origin feature/x:feature/x',
+    'gh pr create --base develop --title "feat(006b): x" --body "Opis"',
+    'gh pr view 31',
+    'gh run view 123',
+    'npm run lint',
+    'cd web/admin && npm run test',
+    'dotnet test',
+    'echo "git push --force"',
+    'grep -rn "develop" docs',
+  ]
+  for (const command of commands) {
+    it(command.split('\n')[0], () => allowed(command))
+  }
+})
+
+describe('commit author', () => {
+  it('blocks another configured author with a hint how to set it', () => {
+    blocked('git commit -m "feat: x"', { ident: 'Claude <noreply@anthropic.com> 1796759760 +0100' }, /git config user\.name/)
+  })
+  it('blocks --author with another person', () => {
+    blocked('git commit --author="Someone <a@b.c>" -m "feat: x"', {}, /authored only as/)
+  })
+  it('allows --author with the required author', () => {
+    allowed(`git commit --author="${REQUIRED_AUTHOR}" -m "feat: x"`)
+  })
+  it('blocks -c user.email overrides', () => {
+    blocked('git -c user.email=bot@example.com commit -m "feat: x"')
+  })
+  it('blocks GIT_AUTHOR_NAME prefixes', () => {
+    blocked('GIT_AUTHOR_NAME=Bot git commit -m "feat: x"')
+  })
+  it('blocks when the author cannot be determined', () => {
+    const ctx = context()
+    ctx.authorIdent = () => {
+      throw new Error('no git')
+    }
+    assert.match(checkCommand('git commit -m "feat: x"', ctx) ?? '', /Could not determine/)
+  })
+  it('does not check the author for other git commands', () => {
+    allowed('git status', { ident: 'Claude <noreply@anthropic.com>' })
+  })
+})
+
+describe('commit message trailers', () => {
+  it('blocks Co-Authored-By: Claude in -m', () => {
+    blocked('git commit -m "feat: x" -m "Co-Authored-By: Claude <noreply@anthropic.com>"', {}, /Co-Authored-By/)
+  })
+  it('blocks Co-Authored-By in a heredoc, any case', () => {
+    blocked(`git commit -m "$(cat <<'EOF'\nfeat: x\n\nco-authored-by: Claude Opus <noreply@anthropic.com>\nEOF\n)"`)
+  })
+  it('blocks "Generated with"', () => {
+    blocked('git commit -m "feat: x\n\nGenerated with Claude Code"', {}, /Generated with/)
+  })
+  it('blocks trailers in a message file (-F)', () => {
+    blocked('git commit -F msg.txt', { files: { 'msg.txt': 'feat: x\n\nCo-Authored-By: Claude <c@a.i>\n' } })
+  })
+  it('allows Co-Authored-By of a person', () => {
+    allowed('git commit -m "feat: x" -m "Co-Authored-By: Anna <anna@example.com>"')
+  })
+})
+
+describe('--no-verify', () => {
+  for (const command of [
+    'git commit --no-verify -m "feat: x"',
+    'git commit -n -m "feat: x"',
+    'git commit -nm "feat: x"',
+    'git push --no-verify origin feature/x',
+    'git merge --no-verify feature/x',
+  ]) {
+    it(command, () => blocked(command, {}, /no-verify/))
+  }
+})
+
+describe('force pushes', () => {
+  for (const command of [
+    'git push --force',
+    'git push -f origin feature/x',
+    'git push -uf origin feature/x',
+    'git push --force-with-lease',
+    'git push --force-with-lease=feature/x:abc123 origin feature/x',
+    'git push origin +feature/x',
+    'cd web && git push --force',
+    'bash -c "git push --force origin feature/x"',
+  ]) {
+    it(command, () => blocked(command, {}, /[Ff]orce/))
+  }
+})
+
+describe('pushes to develop and master', () => {
+  for (const command of [
+    'git push origin develop',
+    'git push origin master',
+    'git push origin HEAD:develop',
+    'git push origin feature/x:refs/heads/master',
+    'git push origin --delete develop',
+    'git push --all',
+  ]) {
+    it(command, () => blocked(command))
+  }
+  it('blocks a bare push from develop', () => blocked('git push', { branch: 'develop' }, /develop/))
+  it('blocks push origin HEAD from master', () => blocked('git push origin HEAD', { branch: 'master' }, /master/))
+  it('allows a bare push from a feature branch', () => allowed('git push', { branch: 'chore/agent-tooling' }))
+})
+
+describe('gh pr merge', () => {
+  for (const command of ['gh pr merge 31 --squash', 'gh pr merge', 'git status; gh pr merge --auto']) {
+    it(command, () => blocked(command, {}, /merged by Grzegorz/))
+  }
+})
+
+describe('PowerShell commands', () => {
+  it('blocks a force push after ;', () => blocked('Set-Location web; git push --force'))
+  it('blocks pwsh -Command', () => blocked('pwsh -Command "git push origin master"'))
+  it('blocks git.exe', () => blocked('git.exe push -f'))
+  it('allows ordinary commands', () => allowed('Get-ChildItem; git status'))
+})
+
+describe('simpleCommands', () => {
+  it('splits on control operators and keeps quoted text together', () => {
+    assert.deepEqual(simpleCommands('a "b c" && d | e; f'), [['a', 'b c'], ['d'], ['e'], ['f']])
+  })
+})
+
+describe('hook process', () => {
+  const hook = join(dirname(fileURLToPath(import.meta.url)), '..', 'guard-shell.mjs')
+  const run = (payload) => spawnSync(process.execPath, [hook], { input: JSON.stringify(payload), encoding: 'utf8' })
+
+  it('exits 2 with the reason on stderr for a blocked command', () => {
+    const result = run({ tool_name: 'Bash', tool_input: { command: 'gh pr merge 1' }, cwd: process.cwd() })
+    assert.equal(result.status, 2)
+    assert.match(result.stderr, /guard-shell/)
+  })
+  it('exits 0 for an allowed command', () => {
+    const result = run({ tool_name: 'Bash', tool_input: { command: 'git status' }, cwd: process.cwd() })
+    assert.equal(result.status, 0)
+  })
+  it('exits 0 for input it does not understand', () => {
+    const result = spawnSync(process.execPath, [hook], { input: 'not json', encoding: 'utf8' })
+    assert.equal(result.status, 0)
+  })
+})
