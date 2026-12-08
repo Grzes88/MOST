@@ -267,6 +267,61 @@ public sealed class RecipesTests(MostApiFactory factory)
     }
 
     [Fact]
+    public async Task ReservedSlug_IsSkippedFromTitle_AndRefusedOnSave()
+    {
+        var (client, workspaceId) = await OwnerAsync();
+        var (id, categoryId) = await client.CreateCompleteRecipeAsync(workspaceId, publish: false, "Nowy");
+        var current = await client.GetRecipeAsync(workspaceId, id);
+        current.Slug.ShouldBe("nowy-2");
+
+        using var refused = await client.PutAsJsonAsync(Recipe(workspaceId, id), CompleteBody(current, categoryId, slug: "nowy"), Ct);
+
+        (await refused.ErrorAsync(HttpStatusCode.BadRequest)).Code.ShouldBe(ContentErrors.SlugReserved);
+    }
+
+    [Fact]
+    public async Task GetBySlug_FindsCurrentAndOldSlug_ButNotADraftsOldSlug()
+    {
+        var (client, workspaceId) = await OwnerAsync();
+        var (id, categoryId) = await client.CreateCompleteRecipeAsync(workspaceId, publish: true, "Pierogi ruskie");
+        var current = await client.GetRecipeAsync(workspaceId, id);
+        using (var changed = await client.PutAsJsonAsync(Recipe(workspaceId, id), CompleteBody(current, categoryId, slug: "pierogi-z-serem"), Ct))
+        {
+            changed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        (await GetBySlugAsync(client, workspaceId, "pierogi-z-serem")).Id.ShouldBe(id);
+        var byOld = await GetBySlugAsync(client, workspaceId, "PIEROGI-RUSKIE");
+        (byOld.Id, byOld.Slug).ShouldBe((id, "pierogi-z-serem"));
+
+        var (draftId, draftCategory) = await client.CreateCompleteRecipeAsync(workspaceId, publish: false, "Kopytka");
+        var draft = await client.GetRecipeAsync(workspaceId, draftId);
+        using (var renamed = await client.PutAsJsonAsync(Recipe(workspaceId, draftId), CompleteBody(draft, draftCategory, slug: "kopytka-domowe"), Ct))
+        {
+            renamed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        using var gone = await client.GetAsync(BySlug(workspaceId, "kopytka"), Ct);
+        (await gone.ErrorAsync(HttpStatusCode.NotFound)).Code.ShouldBe(CommonErrors.NotFound);
+    }
+
+    [Fact]
+    public async Task GetBySlug_DoesNotSeeOtherWorkspaces()
+    {
+        var (client, workspaceId) = await OwnerAsync();
+        var (otherClient, otherWorkspaceId) = await OwnerAsync();
+        var otherId = await otherClient.CreateRecipeAsync(otherWorkspaceId, "Sernik wiedeński");
+        var other = await otherClient.GetRecipeAsync(otherWorkspaceId, otherId);
+
+        using var response = await client.GetAsync(BySlug(workspaceId, other.Slug), Ct);
+
+        (await response.ErrorAsync(HttpStatusCode.NotFound)).Code.ShouldBe(CommonErrors.NotFound);
+        using var foreign = await client.GetAsync(BySlug(otherWorkspaceId, other.Slug), Ct);
+        foreign.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        otherClient.Dispose();
+    }
+
+    [Fact]
     public async Task Delete_OnlyDraft()
     {
         var (client, workspaceId) = await OwnerAsync();
@@ -304,6 +359,12 @@ public sealed class RecipesTests(MostApiFactory factory)
         var workspace = await factory.CreateWorkspaceAsync(members: (owner, WorkspaceRole.Owner));
         return (factory.CreateClientFor(owner), workspace.Id);
     }
+
+    private static Uri BySlug(Guid workspaceId, string slug)
+        => new($"/api/workspaces/{workspaceId}/recipes/by-slug/{slug}", UriKind.Relative);
+
+    private static async Task<RecipeDto> GetBySlugAsync(HttpClient client, Guid workspaceId, string slug)
+        => (await client.GetFromJsonAsync<RecipeDto>(BySlug(workspaceId, slug), TestJson.Options, Ct)).ShouldNotBeNull();
 
     private static async Task<PagedResult<RecipeListItemDto>> ListAsync(HttpClient client, Guid workspaceId, string? query = null)
         => (await client.GetFromJsonAsync<PagedResult<RecipeListItemDto>>(Recipes(workspaceId, query), TestJson.Options, Ct)).ShouldNotBeNull();

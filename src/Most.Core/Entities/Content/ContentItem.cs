@@ -24,6 +24,12 @@ public sealed class ContentItem : IWorkspaceOwned
     /// <summary>Used as the slug when nothing of the title is left after transliteration.</summary>
     public const string RecipeSlugFallback = "recipe";
 
+    /// <summary>
+    /// Slugs content may not take: the panel's "new" page sits at the same place as content
+    /// (<c>/{workspace}/przepisy/nowy</c>). A slug made from a title skips them (<c>nowy-2</c>).
+    /// </summary>
+    public static readonly IReadOnlySet<string> ReservedSlugs = new HashSet<string>(StringComparer.Ordinal) { "nowy" };
+
     /// <summary>Field path of the cover image in the list of what is missing for publication.</summary>
     public const string CoverImageField = "recipe.coverImage";
 
@@ -64,6 +70,11 @@ public sealed class ContentItem : IWorkspaceOwned
     /// <param name="slug">A free slug, see <see cref="ContentSlug"/>.</param>
     public static ContentItem CreateRecipe(Guid workspaceId, Guid actorId, string title, string slug, DateTimeOffset now)
     {
+        if (ReservedSlugs.Contains(ContentSlug.Normalize(slug)))
+        {
+            throw new DomainException(ContentErrors.SlugReserved);
+        }
+
         var item = new ContentItem
         {
             Id = Guid.CreateVersion7(),
@@ -155,6 +166,11 @@ public sealed class ContentItem : IWorkspaceOwned
         if (normalized == Slug)
         {
             return null;
+        }
+
+        if (ReservedSlugs.Contains(normalized))
+        {
+            throw new DomainException(ContentErrors.SlugReserved);
         }
 
         var redirect = Status == ContentStatus.Published

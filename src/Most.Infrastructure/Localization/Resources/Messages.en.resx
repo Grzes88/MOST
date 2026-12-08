@@ -103,6 +103,9 @@
   <data name="workspaces.slug_taken" xml:space="preserve">
     <value>A workspace with this address already exists.</value>
   </data>
+  <data name="workspaces.slug_reserved" xml:space="preserve">
+    <value>This address cannot be used because it is reserved for pages of the panel. Choose another one.</value>
+  </data>
   <data name="workspaces.industry_too_long" xml:space="preserve">
     <value>The industry may be at most {MaxLength} characters long.</value>
   </data>
@@ -162,6 +165,9 @@
   </data>
   <data name="content.slug_taken" xml:space="preserve">
     <value>This address is already used by other content of this workspace.</value>
+  </data>
+  <data name="content.slug_reserved" xml:space="preserve">
+    <value>This address cannot be used because it is reserved for pages of the panel. Choose another one.</value>
   </data>
   <data name="content.summary_required" xml:space="preserve">
     <value>Enter a short description.</value>

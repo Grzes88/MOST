@@ -1,4 +1,5 @@
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 using Most.Application.Abstractions;
 using Most.Application.Features.Identity.Account.Models;
 using Most.Core.Enums;
@@ -13,9 +14,9 @@ public static class GetMyWorkspacePermissions
 {
     public sealed record Query : IRequest<MyWorkspacePermissionsDto>;
 
-    internal sealed class Handler(IExecutionContext context) : IRequestHandler<Query, MyWorkspacePermissionsDto>
+    internal sealed class Handler(IAppDbContext db, IExecutionContext context) : IRequestHandler<Query, MyWorkspacePermissionsDto>
     {
-        public Task<MyWorkspacePermissionsDto> Handle(Query query, CancellationToken ct)
+        public async Task<MyWorkspacePermissionsDto> Handle(Query query, CancellationToken ct)
         {
             var permissions =
                 (from area in Enum.GetValues<Area>()
@@ -24,11 +25,18 @@ public static class GetMyWorkspacePermissions
                  select new GrantedPermissionDto(area, action))
                 .ToList();
 
-            return Task.FromResult(new MyWorkspacePermissionsDto(
+            var slug = await db.Workspaces
+                .AsNoTracking()
+                .Where(w => w.Id == context.Workspace.Id)
+                .Select(w => w.Slug)
+                .SingleAsync(ct);
+
+            return new MyWorkspacePermissionsDto(
                 context.Workspace.Id,
                 context.Workspace.Name,
+                slug,
                 context.Workspace.Role,
-                permissions));
+                permissions);
         }
     }
 }

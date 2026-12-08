@@ -60,6 +60,42 @@ public sealed class WorkspaceManagementTests(MostApiFactory factory)
         (await ErrorAsync(response, HttpStatusCode.Conflict)).Code.ShouldBe(WorkspacesErrors.SlugTaken);
     }
 
+    [Theory]
+    [InlineData("operator")]
+    [InlineData("Brak-Dostepu")]
+    [InlineData("konto")]
+    public async Task Create_WithReservedSlug_IsFieldError(string slug)
+    {
+        var owner = await factory.CreateUserAsync();
+        using var client = await OperatorClientAsync();
+        client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("pl");
+
+        using var response = await client.PostAsJsonAsync(Workspaces, new { name = "Zarezerwowana", slug, ownerUserId = owner.Id }, Ct);
+
+        var error = await ErrorAsync(response, HttpStatusCode.BadRequest);
+        error.Errors.ShouldNotBeNull()["slug"].ShouldBe(["Tego adresu nie można użyć, bo jest zarezerwowany dla stron panelu. Wybierz inny."]);
+    }
+
+    [Fact]
+    public async Task GetBySlug_FindsAnyWorkspace_ForTheOperatorOnly()
+    {
+        var workspace = await factory.CreateWorkspaceAsync();
+        using var client = await OperatorClientAsync();
+
+        var found = await client.GetFromJsonAsync<WorkspaceListItemDto>(
+            new Uri($"{Workspaces}/by-slug/{workspace.Slug.ToUpperInvariant()}", UriKind.Relative), Ct);
+
+        found.ShouldNotBeNull().Id.ShouldBe(workspace.Id);
+        found.Slug.ShouldBe(workspace.Slug);
+
+        using var unknown = await client.GetAsync(new Uri($"{Workspaces}/by-slug/nie-ma-{Guid.NewGuid():N}", UriKind.Relative), Ct);
+        (await ErrorAsync(unknown, HttpStatusCode.NotFound)).Code.ShouldBe(CommonErrors.NotFound);
+
+        using var member = factory.CreateClientFor(await factory.CreateUserAsync());
+        using var denied = await member.GetAsync(new Uri($"{Workspaces}/by-slug/{workspace.Slug}", UriKind.Relative), Ct);
+        (await ErrorAsync(denied, HttpStatusCode.Forbidden)).Code.ShouldBe(IdentityErrors.OperatorOnly);
+    }
+
     [Fact]
     public async Task Create_WithUnknownOwner_IsNotFound()
     {

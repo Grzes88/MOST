@@ -49,6 +49,20 @@ public sealed class ContentItemTests
         => Should.Throw<DomainException>(() => ContentItem.CreateRecipe(WorkspaceId, Author, "Żurek", slug, Now))
             .Code.ShouldBe(ContentErrors.SlugInvalid);
 
+    [Theory]
+    [InlineData("nowy")]
+    [InlineData(" NOWY ")]
+    public void ReservedSlug_Throws_OnCreateAndChange(string slug)
+    {
+        Should.Throw<DomainException>(() => ContentItem.CreateRecipe(WorkspaceId, Author, "Nowy", slug, Now))
+            .Code.ShouldBe(ContentErrors.SlugReserved);
+
+        var recipe = ContentItem.CreateRecipe(WorkspaceId, Author, "Nowy", "nowy-2", Now);
+        Should.Throw<DomainException>(() => recipe.ChangeSlug(slug, Editor, Now))
+            .Code.ShouldBe(ContentErrors.SlugReserved);
+        recipe.Slug.ShouldBe("nowy-2");
+    }
+
     [Fact]
     public void UpdateRecipe_SetsEverythingAndTouches()
     {
