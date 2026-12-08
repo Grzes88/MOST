@@ -1,6 +1,7 @@
 // ESLint through @nuxt/eslint (generated .nuxt/eslint.config.mjs) + the i18n rules of the old panel + Prettier.
 import vueI18n from '@intlify/eslint-plugin-vue-i18n'
 import prettier from 'eslint-config-prettier'
+import most from './eslint-rules/no-route-strings.mjs'
 import withNuxt from './.nuxt/eslint.config.mjs'
 
 export default withNuxt(
@@ -39,6 +40,14 @@ export default withNuxt(
       '@intlify/vue-i18n/no-dynamic-keys': 'error',
       '@intlify/vue-i18n/valid-message-syntax': 'error',
     },
+  },
+  {
+    // Addresses only from the route map (useMostLink); docs/frontend.md, "Strony i routing".
+    files: ['app/**/*.{ts,vue}', 'layers/**/*.{ts,vue}'],
+    // The old addresses the panel redirects: the only path strings besides the route map.
+    ignores: ['app/utils/legacyRoutes.ts'],
+    plugins: { most },
+    rules: { 'most/no-route-strings': 'error' },
   },
   {
     files: ['**/*.vue'],
