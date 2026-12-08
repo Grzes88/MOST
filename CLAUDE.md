@@ -39,7 +39,8 @@ przed każdą zmianą frontu.
 │   ├── Most.ArchitectureTests/
 │   └── Most.IntegrationTests/
 ├── web/
-│   └── admin/               ← panel Nuxt: app/ (powłoka), layers/<moduł>/ (moduły), i18n/locales/<język>.json
+│   ├── admin/               ← panel Nuxt: app/ (powłoka), layers/<moduł>/ (moduły), i18n/locales/<język>.json
+│   └── shared/              ← warstwa wspólna: mapa tras (polskie adresy), useMostLink — `docs/frontend.md`
 ├── docker-compose.yml
 ├── Directory.Build.props
 └── Directory.Packages.props
@@ -392,6 +393,9 @@ Szczegóły: `docs/specs/001-lokalizacja.md`. Języki: `pl` (domyślny), `en`. N
 - Klucze zagnieżdżone według obszaru (prefiks modułu), identyczny zestaw w `pl.json` i `en.json` każdej warstwy
   (`i18n/locales/`, `layers/<moduł>/i18n/locales/`; pilnuje `npm run check:locales`).
 - Daty i liczby przez `d()` / `n()`, liczba mnoga przez `t('key', count)`.
+- Adresy stron są po polsku niezależnie od języka (`/{przestrzen}/przepisy`) i pochodzą tylko z mapy tras
+  `web/shared/routes/map.ts`: strona deklaruje `definePageMeta({ name })`, linki przez `useMostLink(nazwa, parametry)`.
+  Ścieżek-napisów w kodzie nie piszemy (reguła ESLint `most/no-route-strings`).
 - CSS: tylko właściwości logiczne (`margin-inline-start`, `padding-inline`, `inset-inline-end`, `text-align: start`;
   w Tailwindzie `ms-*`, `pe-*`, `start-*`, `text-start`), nigdy `left`/`right`.
 
