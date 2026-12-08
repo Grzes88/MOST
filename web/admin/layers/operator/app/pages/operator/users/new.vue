@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { NewUser } from '~/utils/api/types'
 
-definePageMeta({ layout: 'operator', operator: true })
+definePageMeta({ name: 'operator.userNew', layout: 'operator', operator: true })
 
 const { t } = useI18n()
 const api = useApi()
@@ -36,7 +36,7 @@ async function create(user: NewUser): Promise<void> {
   <div class="flex flex-col gap-6">
     <div>
       <UButton
-        to="/operator/users"
+        :to="useMostLink('operator.users')"
         color="neutral"
         variant="link"
         icon="i-lucide-arrow-left"

@@ -21,7 +21,10 @@ const { data, status } = await useAsyncData(
     }
   },
 )
-const recipesPath = computed(() => `/w/${workspaceId.value}/recipes`)
+const workspaceSlug = computed(() => workspace.current?.workspaceSlug ?? '')
+const recipesPath = computed(() =>
+  useMostLink('content.recipes', { workspace: workspaceSlug.value }),
+)
 </script>
 
 <template>
@@ -62,7 +65,7 @@ const recipesPath = computed(() => `/w/${workspaceId.value}/recipes`)
         <p class="text-xs text-muted">{{ t('recipes.overview.nextScheduled') }}</p>
         <NuxtLink
           v-if="data.next"
-          :to="`${recipesPath}/${data.next.id}`"
+          :to="useMostLink('content.recipe', { workspace: workspaceSlug, recipe: data.next.slug })"
           class="font-medium text-highlighted hover:underline"
         >
           {{ data.next.title }}

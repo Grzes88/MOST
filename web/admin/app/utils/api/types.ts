@@ -43,6 +43,7 @@ export interface GrantedPermission {
 export interface MyWorkspacePermissions {
   workspaceId: string
   workspaceName: string
+  workspaceSlug: string
   role: WorkspaceRole
   permissions: GrantedPermission[]
 }

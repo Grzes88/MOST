@@ -100,6 +100,9 @@ export function createApiClient(session: SessionManager) {
       list: (workspaceId: string, filter: RecipeListQuery = {}) =>
         get<PagedResult<RecipeListItem>>(`${recipes(workspaceId)}?${recipeQuery(filter)}`),
       get: (workspaceId: string, id: string) => get<Recipe>(`${recipes(workspaceId)}/${id}`),
+      /** By the slug in the panel address; an old slug of a published recipe returns it with the current slug. */
+      getBySlug: (workspaceId: string, slug: string) =>
+        get<Recipe>(`${recipes(workspaceId)}/by-slug/${encodeURIComponent(slug)}`),
       /** A new draft; returns its id. */
       create: (workspaceId: string, title: string) => post<string>(recipes(workspaceId), { title }),
       update: (workspaceId: string, id: string, recipe: RecipeUpdate) =>
@@ -150,6 +153,9 @@ export function createApiClient(session: SessionManager) {
         get<PagedResult<OperatorWorkspace>>(
           `/api/operator/workspaces?${query(search, page, pageSize)}`,
         ),
+      /** Any workspace by its slug (a workspace the operator is not a member of). */
+      workspaceBySlug: (slug: string) =>
+        get<OperatorWorkspace>(`/api/operator/workspaces/by-slug/${encodeURIComponent(slug)}`),
       createWorkspace: (workspace: NewWorkspace) =>
         post<string>('/api/operator/workspaces', workspace),
       suspendWorkspace: (id: string) => post<undefined>(`/api/operator/workspaces/${id}/suspend`),

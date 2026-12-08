@@ -61,7 +61,7 @@ describe('operator/workspaces', () => {
     expect(wrapper.find('h1').text()).toBe('Klienci')
     expect(wrapper.text()).toContain('Moja Kuchnia')
     expect(wrapper.text()).toContain('1 przestrzeń')
-    expect(wrapper.find('a[href="/w/w-1"]').text()).toContain('Wejdź jako klient')
+    expect(wrapper.find('a[href="/moja-kuchnia"]').text()).toContain('Wejdź jako klient')
     expect(wrapper.text()).toContain('Nowa przestrzeń')
   })
 

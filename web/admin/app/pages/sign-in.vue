@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'auth', public: true })
+definePageMeta({ name: 'auth.signIn', layout: 'auth', public: true })
 
 const { t } = useI18n()
 const route = useRoute()

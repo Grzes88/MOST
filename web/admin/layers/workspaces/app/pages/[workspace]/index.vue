@@ -1,4 +1,6 @@
 <script setup lang="ts">
+definePageMeta({ name: 'workspace.overview' })
+
 const { t } = useI18n()
 const roleLabel = useRoleLabel()
 const session = useSessionStore()

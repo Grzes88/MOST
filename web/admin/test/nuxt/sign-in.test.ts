@@ -35,18 +35,20 @@ describe('sign-in', () => {
 
   it('signs in and goes to the safe redirect target', async () => {
     fakeApi.session.signIn.mockResolvedValue(undefined)
-    const wrapper = await mountSuspended(SignInPage, { route: '/sign-in?redirect=/w/w-1/members' })
+    const wrapper = await mountSuspended(SignInPage, {
+      route: '/logowanie?redirect=/moja-kuchnia/zespol',
+    })
 
     await submit(wrapper)
 
     expect(fakeApi.session.signIn).toHaveBeenCalledWith('anna@example.com', 'secret')
-    expect(navigate).toHaveBeenCalledWith('/w/w-1/members', { replace: true })
+    expect(navigate).toHaveBeenCalledWith('/moja-kuchnia/zespol', { replace: true })
   })
 
   it('never redirects to another site', async () => {
     fakeApi.session.signIn.mockResolvedValue(undefined)
     const wrapper = await mountSuspended(SignInPage, {
-      route: '/sign-in?redirect=//evil.example',
+      route: '/logowanie?redirect=//evil.example',
     })
 
     await submit(wrapper)

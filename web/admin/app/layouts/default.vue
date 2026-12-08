@@ -3,6 +3,11 @@
 const { t } = useI18n()
 const workspace = useWorkspaceStore()
 const { sections } = useNavigation('workspace')
+const brandLink = computed(() =>
+  workspace.current
+    ? useMostLink('workspace.overview', { workspace: workspace.current.workspaceSlug })
+    : useMostLink('home'),
+)
 </script>
 
 <template>
@@ -22,28 +27,19 @@ const { sections } = useNavigation('workspace')
       :ui="{
         root: 'border-e-0 bg-sidebar text-white',
         content: 'bg-sidebar text-white divide-white/10',
-        header: 'h-auto px-4 pt-6 pb-2',
+        // 14 px each side: the 36 px square sits centred in the collapsed 64 px, above the menu icons.
+        header: 'h-auto px-3.5 pt-6 pb-2',
         body: 'px-3.5',
         footer: 'px-3.5 pb-5',
       }"
     >
       <template #header="{ collapsed }">
-        <NuxtLink
-          :to="workspace.current ? `/w/${workspace.current.workspaceId}` : '/'"
-          class="flex min-w-0 flex-col gap-0.5 px-2.5 text-white"
-        >
-          <span v-if="collapsed" class="font-display text-xl font-bold">{{
-            t('shell.title')
-          }}</span>
-          <template v-else>
-            <span class="line-clamp-2 font-display text-xl leading-tight font-bold break-words">
-              {{ workspace.current?.workspaceName ?? t('shell.title') }}
-            </span>
-            <span class="text-xs font-semibold tracking-[0.06em] text-operator-accent">
-              {{ t('shell.admin') }}
-            </span>
-          </template>
-        </NuxtLink>
+        <AppSidebarBrand
+          :name="workspace.current?.workspaceName ?? t('shell.title')"
+          :subtitle="t('shell.admin')"
+          :to="brandLink"
+          :collapsed="collapsed"
+        />
       </template>
 
       <template #default="{ collapsed }">

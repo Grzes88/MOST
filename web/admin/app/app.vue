@@ -7,7 +7,10 @@ watch(
   () => session.status,
   (now, before) => {
     if (now === 'signedOut' && before === 'signedIn' && !route.meta.public) {
-      void navigateTo({ path: '/sign-in', query: { redirect: route.fullPath } }, { replace: true })
+      void navigateTo(
+        { path: useMostLink('auth.signIn'), query: { redirect: route.fullPath } },
+        { replace: true },
+      )
     }
   },
 )

@@ -87,7 +87,7 @@ const actions = computed<DropdownMenuItem[]>(() => [
     </dl>
 
     <UButton
-      :to="`/w/${workspace.id}`"
+      :to="useMostLink('workspace.overview', { workspace: workspace.slug })"
       block
       icon="i-lucide-log-in"
       :label="t('operator.workspaces.enter')"

@@ -1,24 +1,27 @@
 <script setup lang="ts">
 import { ApiError } from '~/utils/api/errors'
 import type { ContentPublicationState, MediaAsset, Recipe } from '~/utils/api/types'
-import type { RecipeFormState } from '../../../../utils/recipeForm'
+import type { RecipeFormState } from '../../../utils/recipeForm'
 
-definePageMeta({ permission: { area: 'Content', action: 'View' } })
+definePageMeta({ name: 'content.recipe', permission: { area: 'Content', action: 'View' } })
 
 const { t, d, locale } = useI18n()
 const api = useApi()
 const toast = useToast()
 const route = useRoute()
-const session = useSessionStore()
+const router = useRouter()
 const workspace = useWorkspaceStore()
 const apiError = useApiError()
 
 const workspaceId = computed(() => workspace.current?.workspaceId ?? '')
-const recipeId = computed(() => String(route.params.recipeId ?? ''))
-const listPath = computed(() => `/w/${workspaceId.value}/recipes`)
-const workspaceSlug = computed(
-  () => session.me?.workspaces.find((w) => w.id === workspaceId.value)?.slug ?? '',
-)
+const workspaceSlug = computed(() => workspace.current?.workspaceSlug ?? '')
+const listPath = computed(() => useMostLink('content.recipes', { workspace: workspaceSlug.value }))
+const routeSlug = () => String(route.params.recipe ?? '')
+/**
+ * The slug the recipe is loaded by. It follows the address only when the address leads to another recipe: after
+ * an old slug or a slug changed by saving, the page replaces the address itself and keeps the form.
+ */
+const requestedSlug = ref(routeSlug())
 
 const canEdit = computed(() => workspace.can('Content', 'Edit'))
 const canCreate = computed(() => workspace.can('Content', 'Create'))
@@ -29,11 +32,11 @@ const {
   data: recipe,
   status,
   error: loadError,
-  refresh,
 } = await useAsyncData(
-  () => `recipe-${workspaceId.value}-${recipeId.value}`,
-  () => api.recipes.get(workspaceId.value, recipeId.value),
+  () => `recipe-${workspaceId.value}-${requestedSlug.value}`,
+  () => api.recipes.getBySlug(workspaceId.value, requestedSlug.value),
 )
+const recipeId = computed(() => recipe.value?.id ?? '')
 const { data: categoryData } = await useAsyncData(
   () => `recipe-categories-${workspaceId.value}`,
   () => api.contentCategories.list(workspaceId.value),
@@ -43,6 +46,7 @@ const categories = computed(() => categoryData.value?.items ?? [])
 // The form, and what the API last confirmed (version, status, dates, the saved cover).
 const state = ref<RecipeFormState | null>(null)
 const meta = reactive({
+  slug: '',
   version: 0,
   status: 'Draft' as ContentPublicationState,
   publishedAt: null as string | null,
@@ -60,6 +64,7 @@ const dirty = computed(() => state.value !== null && snapshot() !== savedSnapsho
 const decimalSeparator = () => (locale.value === 'pl' ? ',' : '.')
 
 function applyMeta(fresh: Recipe): void {
+  meta.slug = fresh.slug
   meta.version = fresh.version
   meta.status = fresh.status
   meta.publishedAt = fresh.publishedAt
@@ -75,6 +80,25 @@ function load(fresh: Recipe): void {
   savedSnapshot.value = snapshot()
 }
 watch(recipe, (fresh) => fresh && load(fresh), { immediate: true })
+
+/** The address always shows the current slug (after an old slug, or a slug changed by saving). */
+let replacingAddress = false
+async function showCurrentSlug(slug: string): Promise<void> {
+  if (!slug || slug === routeSlug()) return
+  replacingAddress = true
+  try {
+    await router.replace(
+      useMostLink('content.recipe', { workspace: workspaceSlug.value, recipe: slug }),
+    )
+  } finally {
+    replacingAddress = false
+  }
+}
+watch(() => meta.slug, showCurrentSlug, { immediate: true })
+// Another recipe in the same page (a link from this one): load it.
+watch(routeSlug, (slug) => {
+  if (slug && slug !== meta.slug) requestedSlug.value = slug
+})
 
 /**
  * Viewer: everything read-only. Editor without Publish: a published or scheduled recipe is read-only, because
@@ -114,6 +138,7 @@ function showFieldErrors(error: unknown): void {
     'content.slug_required': 'slug',
     'content.slug_invalid': 'slug',
     'content.slug_taken': 'slug',
+    'content.slug_reserved': 'slug',
     'content.category_invalid': 'categoryId',
     'content.cover_image_invalid': 'cover',
     'content.publish_at_in_past': 'publishAt',
@@ -306,14 +331,17 @@ async function uploadCover(file: File): Promise<void> {
 async function reloadAfterConflict(): Promise<void> {
   conflictOpen.value = false
   leaving = false
-  await refresh()
-  if (recipe.value) {
-    load(recipe.value)
+  // By id: the slug of the address may have changed since the page was opened.
+  try {
+    load(await api.recipes.get(workspaceId.value, recipeId.value))
+  } catch (error) {
+    apiError.notify(error)
   }
 }
 
 // Unsaved changes: ask before leaving within the panel and before closing or reloading the tab.
-const confirmLeave = () => leaving || !dirty.value || window.confirm(t('recipes.edit.leaveConfirm'))
+const confirmLeave = () =>
+  leaving || replacingAddress || !dirty.value || window.confirm(t('recipes.edit.leaveConfirm'))
 onBeforeRouteLeave(confirmLeave)
 onBeforeRouteUpdate(confirmLeave)
 function onBeforeUnload(event: BeforeUnloadEvent): void {

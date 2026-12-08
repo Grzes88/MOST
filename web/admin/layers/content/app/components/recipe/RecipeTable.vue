@@ -2,7 +2,12 @@
 import type { TableColumn } from '@nuxt/ui'
 import type { RecipeListItem } from '~/utils/api/types'
 
-defineProps<{ recipes: RecipeListItem[]; workspaceId: string; loading?: boolean }>()
+defineProps<{
+  recipes: RecipeListItem[]
+  /** Slug of the workspace (its address). */
+  workspace: string
+  loading?: boolean
+}>()
 
 const { t, d } = useI18n()
 
@@ -40,7 +45,7 @@ const columns = computed<TableColumn<RecipeListItem>[]>(() => [
       </template>
       <template #title-cell="{ row }">
         <NuxtLink
-          :to="`/w/${workspaceId}/recipes/${row.original.id}`"
+          :to="useMostLink('content.recipe', { workspace, recipe: row.original.slug })"
           class="font-semibold text-highlighted hover:underline"
         >
           {{ row.original.title }}
@@ -70,7 +75,7 @@ const columns = computed<TableColumn<RecipeListItem>[]>(() => [
       <ul v-else class="divide-y divide-default">
         <li v-for="recipe in recipes" :key="recipe.id" data-testid="recipe-card">
           <NuxtLink
-            :to="`/w/${workspaceId}/recipes/${recipe.id}`"
+            :to="useMostLink('content.recipe', { workspace, recipe: recipe.slug })"
             class="flex items-start gap-3 p-4 active:bg-elevated/50"
           >
             <img
