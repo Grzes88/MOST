@@ -446,6 +446,25 @@ cd web/admin && npm install && npm run dev
 - Wpisywać tekstów dla użytkownika w kodzie C# lub szablonach Vue (tylko kody i klucze tłumaczeń).
 - Używać `IgnoreQueryFilters()` poza `Features/Operator/`.
 - Zmieniać rzeczy niezwiązane z zadaniem („przy okazji”).
+- Zmieniać narzędzia agenta (`.claude/`, `.mcp.json`) — tylko na wyraźną prośbę.
+
+## Narzędzia agenta
+
+- **Serwery MCP** (`.mcp.json`, bez logowania): `nuxt` (dokumentacja Nuxt), `nuxt-ui` (komponenty Nuxt UI: propsy,
+  sloty, przykłady), `microsoft-learn` (.NET, ASP.NET Core, EF Core, Azure). **Korzystaj z nich, zamiast zgadywać API**
+  — zwłaszcza przy komponentach Nuxt UI i nowych funkcjach frameworków.
+- **Skille** (`.claude/skills/`): `zrzuty` (390/1440 px, 360 px bez przewijania), `nowa-strona-panelu`,
+  `nowy-endpoint-api`, `przed-pr` (lista kontrolna), `wydanie`.
+- **Hooki** (`.claude/hooks/`, Node, testy `node --test ".claude/hooks/test/*.test.mjs"` w CI):
+  - `guard-shell.mjs` (przed poleceniem Bash/PowerShell) blokuje: commit z autorem innym niż
+    `Grzegorz Bączek <98987181+Grzes88@users.noreply.github.com>`, dopiski „Co-Authored-By: … Claude” i
+    „Generated with” w wiadomości commita, `--no-verify`, push z `--force`/`--force-with-lease`/`+refspec`, push na
+    `develop` i `master`, `gh pr merge` (PR-y scala Grzegorz);
+  - `format-web.mjs` (po Edit/Write) formatuje Prettierem zmieniony plik w `web/**`.
+- **Uprawnienia** (`.claude/settings.json`): dozwolone bez pytania typowe polecenia budowania, testów, gita i `gh pr`;
+  zabronione m.in. czytanie `.env*` i plików z sekretami, wymuszony push, push na `develop`/`master`,
+  `gh pr merge`, `az … delete`, `dotnet ef database update --connection …`; zmiana `.claude/settings.json`,
+  `.claude/hooks/**` i `.mcp.json` zawsze pyta o zgodę. Ustawienia osobiste: `.claude/settings.local.json` (poza repo).
 
 ## Gałęzie, commity i pull requesty
 
