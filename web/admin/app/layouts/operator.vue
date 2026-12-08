@@ -21,22 +21,18 @@ const { sections } = useNavigation('operator')
       :ui="{
         root: 'border-e-0 bg-operator text-white',
         content: 'bg-operator text-white divide-white/10',
-        header: 'h-auto px-4 pt-6 pb-2',
+        // 14 px each side: the 36 px square sits centred in the collapsed 64 px, above the menu icons.
+        header: 'h-auto px-3.5 pt-6 pb-2',
         body: 'px-3.5',
       }"
     >
       <template #header="{ collapsed }">
-        <NuxtLink to="/operator/workspaces" class="flex flex-col gap-0.5 px-2.5 text-white">
-          <span class="font-display text-xl font-bold">
-            {{ collapsed ? t('shell.title') : t('shell.operatorTitle') }}
-          </span>
-          <span
-            v-if="!collapsed"
-            class="text-xs font-semibold tracking-[0.06em] text-operator-accent"
-          >
-            {{ t('shell.operatorBadge') }}
-          </span>
-        </NuxtLink>
+        <AppSidebarBrand
+          :name="t('shell.operatorTitle')"
+          :letter="t('shell.operatorLetter')"
+          :to="useMostLink('operator.workspaces')"
+          :collapsed="collapsed"
+        />
       </template>
 
       <template #default="{ collapsed }">

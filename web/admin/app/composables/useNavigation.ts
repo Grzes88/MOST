@@ -1,4 +1,5 @@
 import type { NavigationMenuItem } from '@nuxt/ui'
+import { resolveMostPath, routeParamNames } from '../../../shared/routes/map'
 import type { MostNavigationItem } from '~/app.config'
 
 export interface NavigationSection {
@@ -10,7 +11,6 @@ export interface NavigationSection {
 /** Menu entries of all layers for one menu, filtered by permission, sorted, with translated labels. */
 export function useNavigation(menu: MostNavigationItem['menu']) {
   const appConfig = useAppConfig()
-  const route = useRoute()
   const workspace = useWorkspaceStore()
   const { t } = useI18n()
 
@@ -20,11 +20,17 @@ export function useNavigation(menu: MostNavigationItem['menu']) {
       .filter(
         (item) => !item.permission || workspace.can(item.permission.area, item.permission.action),
       )
+      // A workspace entry needs an open workspace (its slug is in the address).
+      .filter(
+        (item) =>
+          !routeParamNames(item.route).includes('workspace') ||
+          Boolean(workspace.current?.workspaceSlug),
+      )
       .sort((a, b) => a.order - b.order),
   )
 
   const toItem = (item: MostNavigationItem): NavigationMenuItem => {
-    const workspaceId = typeof route.params.workspaceId === 'string' ? route.params.workspaceId : ''
+    const slug = workspace.current?.workspaceSlug
     return {
       // Labels are i18n keys declared by the layers (checked by check:locales and the tests).
       // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
@@ -32,7 +38,7 @@ export function useNavigation(menu: MostNavigationItem['menu']) {
       // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
       description: item.description ? t(item.description) : undefined,
       icon: item.icon,
-      to: item.to.replace(':workspaceId', workspaceId),
+      to: resolveMostPath(item.route, slug ? { workspace: slug } : {}),
       exact: item.exact ?? false,
     }
   }

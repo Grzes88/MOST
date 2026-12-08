@@ -35,6 +35,19 @@ describe('createApiClient', () => {
     )
   })
 
+  it('finds a workspace and a recipe by the slugs of the panel address', async () => {
+    const session = fakeSession({})
+    const api = createApiClient(session as unknown as SessionManager)
+
+    await api.operator.workspaceBySlug('rondelek')
+    await api.recipes.getBySlug('w1', 'zurek-na-zakwasie')
+
+    expect(session.request).toHaveBeenCalledWith('/api/operator/workspaces/by-slug/rondelek')
+    expect(session.request).toHaveBeenCalledWith(
+      '/api/workspaces/w1/recipes/by-slug/zurek-na-zakwasie',
+    )
+  })
+
   it('lists recipes with only the filters that are set', async () => {
     const session = fakeSession({ items: [] })
     const api = createApiClient(session as unknown as SessionManager)

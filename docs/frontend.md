@@ -59,30 +59,107 @@ web/admin/
 ├── layers/<moduł>/           # moduły MOST (workspaces, operator, …)
 ├── public/                   # staticwebapp.config.json, spa-loading.css
 ├── scripts/                  # check-locales.mjs, csp.mjs
+├── eslint-rules/             # most/no-route-strings
 └── test/unit, test/nuxt
+
+web/shared/                   # warstwa wspólna aplikacji MOST (panel; od 006b blog)
+├── routes/map.ts             # mapa tras: nazwa → polski adres (grupy panel, blog)
+├── routes/module.ts          # moduł Nuxt: ścieżki stron z mapy (hak pages:resolved)
+└── app/composables/useMostLink.ts
 ```
 
 ## Strony i routing
 
-- Adres wynika z pliku w `pages/`. CRUD zawsze w tym układzie: `index.vue` — lista/start, `new.vue` — dodawanie,
-  `[recipeId].vue` — szczegóły/edycja. Parametry nazwane pełnie (`[workspaceId]`, `[recipeId]`), nie `[id]`, gdy
-  w ścieżce jest więcej niż jeden.
+### Adresy: zawsze po polsku, ze slugów
+
+Adresy panelu (i od 006b bloga) są **po polsku, niezależnie od języka interfejsu** (pl/en dotyczy tylko tekstów),
+a przestrzeń i treść wskazują **slugi**, nie identyfikatory:
+
+| Nazwa trasy | Adres |
+|---|---|
+| `home` | `/` (start: middleware przenosi do pierwszej przestrzeni albo do Centrum) |
+| `auth.signIn`, `auth.forbidden` | `/logowanie`, `/brak-dostepu` |
+| `account.password` | `/konto/haslo` |
+| `operator.workspaces`, `operator.users`, `operator.userNew` | `/operator/przestrzenie`, `/operator/uzytkownicy`, `/operator/uzytkownicy/nowy` |
+| `workspace.overview`, `workspace.members` | `/{przestrzen}`, `/{przestrzen}/zespol` |
+| `content.recipes`, `content.categories` | `/{przestrzen}/przepisy`, `/{przestrzen}/kategorie` (zakładki jednej strony) |
+| `content.recipeNew`, `content.recipe` | `/{przestrzen}/przepisy/nowy`, `/{przestrzen}/przepisy/{przepis}` |
+| `blog.*` (006b) | `/`, `/przepisy`, `/przepisy/{slug}`, `/kategorie/{slug}`, `/tagi/{slug}`, `/szukaj`, `/o-blogu`, `/polityka-prywatnosci` |
+
+`{przestrzen}` to slug przestrzeni, `{przepis}` — slug przepisu. API zostaje na identyfikatorach
+(`api/workspaces/{workspaceId:guid}/…`): slug zamienia na id middleware (przestrzeń) albo strona (przepis,
+`GET recipes/by-slug/{slug}`).
+
+### Mapa tras (`web/shared`) i `useMostLink`
+
+- **Jedno źródło adresów**: `web/shared/routes/map.ts` — logiczna nazwa trasy → szablon ścieżki, w grupach
+  `panel` i `blog`. Warstwa `web/shared` jest wspólna dla aplikacji MOST (panel: `extends: ['../shared']`).
+- **Strona deklaruje tylko nazwę**: `definePageMeta({ name: 'content.recipe', … })`. Pliki w `pages/` zostają po
+  angielsku (`[workspace]/recipes/[recipe].vue`). Polski adres wpisuje moduł `web/shared/routes/module.ts` w haku
+  `pages:resolved` (Nuxt odczytał już wtedy `name` z `definePageMeta`), rejestrowany w `nuxt.config.ts` aplikacji:
+  `modules: [[mostRoutesModule, { group: 'panel', legacy: … }]]`. Wybrany zamiast `path` w `definePageMeta`, bo
+  ścieżka byłaby wtedy napisem powielonym w każdej stronie — tu jest tylko w mapie.
+- Hak **przerywa build**, gdy: strona ma nazwę spoza mapy (także nazwę nadaną przez Nuxt, czyli brak `name`),
+  trasa z mapy nie ma strony, dwie strony mają tę samą nazwę albo pełna ścieżka dziecka nie zaczyna się od ścieżki
+  rodzica. **Trasy zagnieżdżone**: mapa trzyma ścieżki pełne, a hak wpisuje dziecku część względną
+  (`/:workspace/przepisy/:recipe` → `przepisy/:recipe` pod `[workspace].vue`). Rodzic bez własnej nazwy (układ, jak
+  `pages/[workspace].vue`) bierze ścieżkę swojego dziecka `index`. Testy: `test/unit/routes.test.ts`.
+- **Adres w kodzie tylko przez `useMostLink(nazwa, parametry)`** (auto-import z `web/shared`; czysta funkcja, działa
+  też w middleware i store): `useMostLink('content.recipe', { workspace: 'rondelek', recipe: 'zurek' })` →
+  `/rondelek/przepisy/zurek`. Typowany: zła nazwa, brakujący albo zbędny parametr to błąd TypeScript.
+- **Zakaz ścieżek-napisów.** Reguła ESLint `most/no-route-strings` (`eslint-rules/no-route-strings.mjs`, w `app/` i
+  `layers/`) zgłasza każdy literał i template literal zaczynający się jak ścieżka (`'/sign-in'`, `` `/w/${id}` ``,
+  `to="/operator/users"`). Wolno: sam `'/'`, `/api…`, `/_nuxt…` i pliki z `public/` (z rozszerzeniem, np.
+  `/favicon.svg`). Jedyny wyjątek w kodzie: `app/utils/legacyRoutes.ts` (stare adresy).
+- **Menu warstw** (`most.navigation`) wskazuje trasę nazwą (`route: 'content.recipes'`), nie ścieżką.
+- **Nowa strona** = nazwa w mapie + plik w `pages/` z `definePageMeta({ name })`. Strona w **korzeniu panelu**
+  (pierwszy segment stały, np. `/ustawienia`) dopisuje też swój segment do zarezerwowanych slugów przestrzeni
+  (`src/Most.Core/Entities/Workspaces/WorkspaceReservedSlugs.cs`) — inaczej przestrzeń o takim slugu zasłoniłaby
+  stronę albo odwrotnie. Pilnuje tego `test/unit/routes.test.ts` (czyta listę z pliku C#). Ten sam powód: slug
+  przepisu `nowy` jest zarezerwowany (`content.slug_reserved`).
+
+### Przestrzeń i przepis po slugu
+
+- Middleware otwiera przestrzeń z `:workspace`: członek znajduje slug w swoim profilu (`GET /api/account/me`),
+  operator, który nie jest członkiem — przez `GET /api/operator/workspaces/by-slug/{slug}`. Potem uprawnienia jak
+  wcześniej (`GET /api/account/workspaces/{id}/permissions`, odpowiedź ma też `workspaceSlug`). **Nieznany slug =
+  ta sama strona co brak dostępu** (`/brak-dostepu`): nie zdradzamy, czy przestrzeń istnieje.
+- Edycja przepisu ładuje go po slugu z adresu (`api.recipes.getBySlug`). Stary slug opublikowanego przepisu też go
+  znajduje — strona robi wtedy `router.replace` na aktualny slug. Po zapisie ze zmienionym slugiem strona podmienia
+  adres bez przeładowania formularza (i bez pytania o niezapisane zmiany). Po utworzeniu przepisu panel pobiera go
+  (`create` zwraca id) i przechodzi na `/{przestrzen}/przepisy/{slug}`. Stary slug szkicu nie ma przekierowania → 404.
+
+### Stare adresy (sprzed 006a)
+
+Zakładki i linki z e-maili działają: jedna strona `pages/legacy.vue` odpowiada na `/w/{uuid}/…`, `/sign-in`,
+`/forbidden`, `/account/password`, `/operator/users`, `/operator/users/new` i `/operator/workspaces` (aliasy
+trasy), a middleware przenosi na nowy adres (`replace`, query zostaje). Identyfikatory zamienia na slugi przez API
+(uprawnienia przestrzeni, przepis po id); `?tab=categories` → `/{przestrzen}/kategorie`; usunięty przepis → lista.
+Niezalogowany najpierw loguje się z `redirect` na stary adres. Logika: `app/utils/legacyRoutes.ts` (testy
+`test/unit/legacyRoutes.test.ts`, `test/nuxt/middleware.test.ts`). `staticwebapp.config.json` przepisuje każdą
+ścieżkę bez rozszerzenia na `index.html`, więc nowe adresy działają bez zmian (test `staticwebapp.test.ts`).
+
+### Strony i dostęp
+
+- CRUD zawsze w tym układzie plików: `index.vue` — lista/start, `new.vue` — dodawanie, `[recipe].vue` —
+  szczegóły/edycja. Parametry nazwane pełnie (`[workspace]`, `[recipe]`), nie `[id]`.
 - Trasa zagnieżdżona: `parent.vue` + katalog `parent/`; rodzic renderuje `<NuxtPage />` (tak działa
-  `pages/w/[workspaceId].vue` — układ przestrzeni).
+  `pages/[workspace].vue` — układ przestrzeni).
 - Strony są **cienkie**: pobranie danych, złożenie komponentów, `definePageMeta`. Bez logiki biznesowej i bez
   `fetch` — tylko `useApi()`.
 - Dostęp opisuje wyłącznie `definePageMeta` (typy w `app/types/page-meta.d.ts`), sprawdza go
   `middleware/auth.global.ts`:
 
   ```ts
-  definePageMeta({ layout: 'operator', operator: true })                    // Centrum operatora
-  definePageMeta({ permission: { area: 'Members', action: 'View' } })      // uprawnienie w przestrzeni z trasy
-  definePageMeta({ layout: 'auth', public: true })                          // bez logowania
+  definePageMeta({ name: 'operator.users', layout: 'operator', operator: true })        // Centrum operatora
+  definePageMeta({ name: 'workspace.members', permission: { area: 'Members', action: 'View' } }) // w przestrzeni z trasy
+  definePageMeta({ name: 'auth.signIn', layout: 'auth', public: true })                // bez logowania
   ```
 
-  Middleware: przywraca sesję (raz), wysyła niezalogowanych na `/sign-in?redirect=…`, sprawdza flagę operatora,
-  otwiera przestrzeń z `:workspaceId` (403/404 z API → `/forbidden`) i sprawdza `permission`. Strony konta
-  (`/account/*`) zachowują otwartą przestrzeń (menu i przełącznik zostają).
+  Middleware: przywraca sesję (raz), przenosi stare adresy, wysyła niezalogowanych na
+  `/logowanie?redirect=…` (`redirect` przyjmuje nowe i stare adresy panelu), sprawdza flagę operatora, otwiera
+  przestrzeń ze slugu (brak dostępu albo nieznany slug → `/brak-dostepu`) i sprawdza `permission`. Strony konta
+  (`account.*`) zachowują otwartą przestrzeń (menu i przełącznik zostają).
 - Każda strona ma jeden element główny (`<div class="flex flex-col gap-6">`) i nagłówek `<AppPageHeader>`.
 
 ## Komponenty
@@ -130,17 +207,20 @@ defineProps<{ title: string; description?: string; icon: string; to: string }>()
 
 ### Przykład: strona listy (CRUD)
 
-Skrócony układ; pełna wersja: `layers/content/app/pages/w/[workspaceId]/recipes/index.vue` (filtry, kategorie).
+Skrócony układ; pełna wersja: `layers/content/app/pages/[workspace]/recipes/index.vue` (filtry, kategorie).
 
 ```vue
-<!-- layers/content/app/pages/w/[workspaceId]/recipes/index.vue -->
+<!-- layers/content/app/pages/[workspace]/recipes/index.vue -->
 <script setup lang="ts">
-definePageMeta({ permission: { area: 'Content', action: 'View' } })
+definePageMeta({ name: 'content.recipes', permission: { area: 'Content', action: 'View' } })
 
 const { t } = useI18n()
 const api = useApi()
 const workspace = useWorkspaceStore()
 const workspaceId = computed(() => workspace.current?.workspaceId ?? '')
+const newRecipePath = computed(() =>
+  useMostLink('content.recipeNew', { workspace: workspace.current?.workspaceSlug ?? '' }),
+)
 
 const page = ref(1)
 const { data, status } = await useAsyncData(
@@ -153,7 +233,7 @@ const { data, status } = await useAsyncData(
   <div class="flex flex-col gap-6">
     <AppPageHeader :title="t('recipes.title')" :description="t('recipes.subtitle')">
       <template #actions>
-        <UButton :to="`/w/${workspaceId}/recipes/new`" icon="i-lucide-plus" :label="t('recipes.new')" />
+        <UButton :to="newRecipePath" icon="i-lucide-plus" :label="t('recipes.new')" />
       </template>
     </AppPageHeader>
     <USkeleton v-if="status === 'pending'" class="h-40" />
@@ -164,8 +244,8 @@ const { data, status } = await useAsyncData(
 </template>
 ```
 
-`new.vue` — formularz (`RecipeForm`) i `api.recipes.create`, po sukcesie toast i `navigateTo` do listy;
-`[recipeId].vue` — ten sam formularz z danymi z `useAsyncData`.
+`new.vue` — formularz (`RecipeForm`) i `api.recipes.create`, po sukcesie toast i `navigateTo` na adres nowego przepisu;
+`[recipe].vue` — ten sam formularz z danymi z `useAsyncData` (przepis po slugu z adresu).
 
 ## Formularze
 
@@ -260,7 +340,7 @@ else apiError.notify(error)
   ```
 
 - Menu: warstwa dopisuje pozycje do `most.navigation` (rekord po identyfikatorze `<moduł>.<pozycja>`, więc warstwy
-  się scalają). Pola: `label` (klucz i18n), `icon`, `to` (`:workspaceId` podstawiane), `menu` (`'workspace'` albo
+  się scalają). Pola: `label` (klucz i18n), `icon`, `route` (nazwa trasy z mapy; `:workspace` = slug otwartej przestrzeni), `menu` (`'workspace'` albo
   `'operator'`), `section` (klucz nagłówka sekcji, tylko Centrum), `order`, `permission` (`{ area, action }`, pozycja
   znika bez uprawnienia), `description` (karta na „Przeglądzie”), `exact`.
 - Warstwa nie importuje plików innej warstwy ścieżką względną; wspólne rzeczy są w głównym `app/`
@@ -287,7 +367,7 @@ else apiError.notify(error)
 ### Przykład: nowa warstwa z pozycją menu
 
 Sprawdzone przy 004 (kryterium akceptacji 5): ten katalog, `npm run generate` — pozycja „Notatki” w menu
-przestrzeni, karta na „Przeglądzie” i strona `/w/<id>/notes`; potem katalog usunięty.
+przestrzeni, karta na „Przeglądzie” i strona `/<przestrzen>/notatki`; potem katalog usunięty.
 
 ```ts
 // layers/example/nuxt.config.ts
@@ -304,7 +384,7 @@ export default defineAppConfig({
       'example.notes': {
         label: 'example.nav',
         icon: 'i-lucide-notebook-pen',
-        to: '/w/:workspaceId/notes',
+        route: 'example.notes', // w web/shared/routes/map.ts: '/:workspace/notatki'
         menu: 'workspace',
         order: 30,
       },
@@ -314,8 +394,9 @@ export default defineAppConfig({
 ```
 
 ```vue
-<!-- layers/example/app/pages/w/[workspaceId]/notes.vue -->
+<!-- layers/example/app/pages/[workspace]/notes.vue -->
 <script setup lang="ts">
+definePageMeta({ name: 'example.notes' })
 const { t } = useI18n()
 </script>
 
@@ -336,8 +417,8 @@ Do tego wyjątek `^example\.nav` w `no-unused-keys` (`eslint.config.mjs`) i test
 ### Warstwa `content` (spec 005)
 
 Przepisy i ich kategorie: `layers/content/` — menu „Przepisy” (`Content.View`), karta na Przeglądzie, strony
-`/w/[workspaceId]/recipes` (lista i zakładka Kategorie, `?tab=categories`), `recipes/new` (tytuł → szkic → edycja)
-i `recipes/[recipeId]` (edycja według makiety `AdminRecipeEdit`). Czysta logika w `layers/content/app/utils/`
+`/{przestrzen}/przepisy` i `/{przestrzen}/kategorie` (lista i zakładka Kategorie), `/{przestrzen}/przepisy/nowy`
+(tytuł → szkic → edycja) i `/{przestrzen}/przepisy/{przepis}` (edycja według makiety `AdminRecipeEdit`). Czysta logika w `layers/content/app/utils/`
 (`recipeForm.ts`, `recipeTimer.ts`, `recipePublishAt.ts`, `recipeSchema.ts`) z testami w `test/unit/recipe*.test.ts`.
 
 **Klucze składników nadaje panel.** Nowy wiersz składnika dostaje klucz od razu (`crypto.randomUUID()`), więc krok
@@ -404,10 +485,15 @@ z `/_nuxt/fonts/` — przeglądarka nie łączy się z Google Fonts.
 
 ### Układy
 
-- `layouts/default.vue` — panel przestrzeni: ciemny sidebar (nazwa przestrzeni + „ADMIN”, menu z warstw),
-  górny pasek, treść na `bg-page`.
-- `layouts/operator.vue` — Centrum operatora: ciemniejszy sidebar „Centrum / OPERATOR”, menu w sekcjach
+- `layouts/default.vue` — panel przestrzeni: ciemny sidebar (znak przestrzeni, menu z warstw), górny pasek, treść
+  na `bg-page`.
+- `layouts/operator.vue` — Centrum operatora: ciemniejszy sidebar ze znakiem „Centrum operatora”, menu w sekcjach
   z nagłówkami.
+- Znak w nagłówku sidebara: `AppSidebarBrand` — kwadrat 36×36 z pierwszą literą nazwy (Centrum: „M”,
+  `bg-operator-accent` + `text-sidebar`, kontrast liter ≥ 4.5:1 sprawdza `test/unit/theme.test.ts`). Rozwinięty:
+  nazwa w jednej linii (ucięta wielokropkiem) i „Panel” pod nią (Centrum: bez drugiej linii). Zwinięty: sama
+  litera, wyśrodkowana w 64 px w osi ikon menu, pełna nazwa w `title` i `aria-label`. Ten sam znak w szufladzie
+  na telefonie.
 - `layouts/auth.vue` — logowanie, 403: wyśrodkowana karta.
 - Górny pasek (`AppTopBar`), zawsze jeden rząd: przycisk menu (`UDashboardSidebarToggle`, poniżej `lg`) albo
   zwijanie sidebara (`UDashboardSidebarCollapse`, od `lg`), „Przestrzeń” + `WorkspaceSwitcher` (operator:
@@ -452,7 +538,7 @@ fokus wraca na przycisk. Działa w obu layoutach (przestrzeń i Centrum).
   przyciski są w nagłówku. Pasek jest w przepływie (nie `fixed`), więc przewinięty do końca stoi pod ostatnią kartą,
   zamiast ją zasłaniać. Ujemne marginesy (`-mx-5 -mb-5 sm:-mx-8 sm:-mb-12`) wyrównują go do krawędzi treści
   layoutu, a ujemne `bottom` — do dolnej krawędzi ekranu (`sticky` liczy odstęp od wnętrza paddingu przewijanego
-  `UDashboardPanel`, więc `bottom-0` zostawiłoby pasek 20 px nad krawędzią). Przykład: `recipes/[recipeId].vue`.
+  `UDashboardPanel`, więc `bottom-0` zostawiłoby pasek 20 px nad krawędzią). Przykład: `recipes/[recipe].vue`.
 - **Modal → arkusz.** Poniżej `sm` każdy `UModal` jest arkuszem od dołu ekranu na pełną szerokość — globalnie
   w `app.config.ts` (`modal.compoundVariants`), bez zmian w ekranach.
 - **Przesuwanie na liście.** Uchwyt do przeciągania tylko od `md` (HTML5 drag and drop nie działa dotykiem);

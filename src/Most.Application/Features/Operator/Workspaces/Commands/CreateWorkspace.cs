@@ -34,7 +34,8 @@ public static class CreateWorkspace
             RuleFor(x => x.Slug)
                 .Cascade(CascadeMode.Stop)
                 .NotEmpty().WithErrorCode(WorkspacesErrors.SlugInvalid)
-                .Must(slug => Workspace.IsValidSlug(Workspace.NormalizeSlug(slug))).WithErrorCode(WorkspacesErrors.SlugInvalid);
+                .Must(slug => Workspace.IsValidSlug(Workspace.NormalizeSlug(slug))).WithErrorCode(WorkspacesErrors.SlugInvalid)
+                .Must(slug => !WorkspaceReservedSlugs.Contains(Workspace.NormalizeSlug(slug))).WithErrorCode(WorkspacesErrors.SlugReserved);
 
             RuleFor(x => x.Industry)
                 .MaximumLength(Workspace.IndustryMaxLength).WithErrorCode(WorkspacesErrors.IndustryTooLong);

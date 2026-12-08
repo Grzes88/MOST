@@ -22,6 +22,7 @@ export const fakeApi = {
   recipes: {
     list: vi.fn(),
     get: vi.fn(),
+    getBySlug: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     publish: vi.fn(),
@@ -38,6 +39,7 @@ export const fakeApi = {
   media: { upload: vi.fn(), updateAltText: vi.fn(), remove: vi.fn() },
   operator: {
     workspaces: vi.fn(),
+    workspaceBySlug: vi.fn(),
     createWorkspace: vi.fn(),
     suspendWorkspace: vi.fn(),
     resumeWorkspace: vi.fn(),
@@ -66,6 +68,7 @@ export function permissions(
   return {
     workspaceId: 'w-1',
     workspaceName: 'Moja Kuchnia',
+    workspaceSlug: 'moja-kuchnia',
     role,
     permissions: granted.map((p) => {
       const [area = '', action = ''] = p.split('.')

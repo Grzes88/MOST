@@ -28,6 +28,7 @@ public sealed class MyWorkspacePermissionsTests(MostApiFactory factory)
         var mine = await client.GetFromJsonAsync<MyWorkspacePermissionsDto>(Uri(workspace.Id), TestJson.Options, Ct);
 
         mine!.WorkspaceId.ShouldBe(workspace.Id);
+        mine.WorkspaceSlug.ShouldBe(workspace.Slug);
         mine.Role.ShouldBe(role);
         var expected = DefaultRolePermissions.All
             .Where(p => p.Role == role && p.IsAllowed && p.Area is not Area.Site)

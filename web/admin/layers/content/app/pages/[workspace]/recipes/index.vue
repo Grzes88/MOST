@@ -2,7 +2,7 @@
 import type { TabsItem } from '@nuxt/ui'
 import type { ContentCategory, ContentPublicationState } from '~/utils/api/types'
 
-definePageMeta({ permission: { area: 'Content', action: 'View' } })
+definePageMeta({ name: 'content.recipes', permission: { area: 'Content', action: 'View' } })
 
 const PAGE_SIZE = 20
 
@@ -15,17 +15,24 @@ const workspace = useWorkspaceStore()
 const apiError = useApiError()
 
 const workspaceId = computed(() => workspace.current?.workspaceId ?? '')
+const workspaceSlug = computed(() => workspace.current?.workspaceSlug ?? '')
+const newRecipePath = computed(() =>
+  useMostLink('content.recipeNew', { workspace: workspaceSlug.value }),
+)
 const canCreate = computed(() => workspace.can('Content', 'Create'))
 const canEdit = computed(() => workspace.can('Content', 'Edit'))
 const canDelete = computed(() => workspace.can('Content', 'Delete'))
 
-// Tabs: recipes and categories; the tab is in the address (?tab=categories), so it survives a reload.
+// Tabs: recipes and categories, each with its own address (/{przestrzen}/przepisy, /{przestrzen}/kategorie;
+// pages/[workspace]/categories.vue shows this page), so the tab survives a reload.
 const tab = computed({
-  get: () => (route.query.tab === 'categories' ? 'categories' : 'recipes'),
+  get: () => (route.name === 'content.categories' ? 'categories' : 'recipes'),
   set: (value: string) =>
-    router.replace({
-      query: { ...route.query, tab: value === 'categories' ? 'categories' : undefined },
-    }),
+    router.replace(
+      useMostLink(value === 'categories' ? 'content.categories' : 'content.recipes', {
+        workspace: workspaceSlug.value,
+      }),
+    ),
 })
 const tabs = computed<TabsItem[]>(() => [
   { label: t('recipes.tabs.recipes'), value: 'recipes', icon: 'i-lucide-book-open' },
@@ -165,7 +172,7 @@ async function confirmRemoveCategory(): Promise<void> {
       <template #actions>
         <UButton
           v-if="canCreate"
-          :to="`/w/${workspaceId}/recipes/new`"
+          :to="newRecipePath"
           icon="i-lucide-plus"
           :label="t('recipes.new')"
         />
@@ -214,17 +221,13 @@ async function confirmRemoveCategory(): Promise<void> {
           class="py-12"
         >
           <template v-if="!filtered && canCreate" #actions>
-            <UButton
-              :to="`/w/${workspaceId}/recipes/new`"
-              icon="i-lucide-plus"
-              :label="t('recipes.new')"
-            />
+            <UButton :to="newRecipePath" icon="i-lucide-plus" :label="t('recipes.new')" />
           </template>
         </UEmpty>
         <RecipeTable
           v-else
           :recipes="recipes"
-          :workspace-id="workspaceId"
+          :workspace="workspaceSlug"
           :loading="status === 'pending'"
         />
       </UCard>

@@ -35,6 +35,8 @@ const { t } = useI18n()
             tone === 'operator'
               ? 'data-active:before:bg-operator-active'
               : 'data-active:before:bg-sidebar-active',
+            // Collapsed: icons centred in the 36 px column, under the letter square of AppSidebarBrand.
+            collapsed ? 'justify-center px-0' : '',
           ],
           linkLeadingIcon: 'size-[18px] text-current group-data-active:text-white',
         }"

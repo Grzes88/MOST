@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Member, WorkspaceRole } from '~/utils/api/types'
 
-definePageMeta({ permission: { area: 'Members', action: 'View' } })
+definePageMeta({ name: 'workspace.members', permission: { area: 'Members', action: 'View' } })
 
 const { t, n } = useI18n()
 const api = useApi()

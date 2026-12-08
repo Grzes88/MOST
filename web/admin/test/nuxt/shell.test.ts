@@ -9,7 +9,7 @@ import type { MostNavigationItem } from '~/app.config'
 import ForbiddenPage from '~/pages/forbidden.vue'
 import AppTopBar from '~/components/app/AppTopBar.vue'
 import AppLanguageSwitcher from '~/components/app/AppLanguageSwitcher.vue'
-import OverviewPage from '~~/layers/workspaces/app/pages/w/[workspaceId]/index.vue'
+import OverviewPage from '~~/layers/workspaces/app/pages/[workspace]/index.vue'
 import { anna, fakeApi, operator, permissions, resetFakeApi, usePolish } from './support/fakeApi'
 
 mockNuxtImport('useApi', () => () => fakeApi)
@@ -26,6 +26,7 @@ async function signedInAs(me = anna, granted = ['Members.View']) {
   await usePolish()
   const session = useSessionStore()
   await session.loadMe()
+  fakeApi.operator.workspaceBySlug.mockResolvedValue({ id: 'w-1', slug: 'moja-kuchnia' })
   useWorkspaceStore().close()
   await useWorkspaceStore().open('w-1')
 }
@@ -64,7 +65,7 @@ describe('navigation from the layers', () => {
       },
     })
 
-    const withoutMembers = await mountSuspended(Probe, { route: '/w/w-1' })
+    const withoutMembers = await mountSuspended(Probe, { route: '/moja-kuchnia' })
     expect(withoutMembers.find('#workspace').text()).toBe('Przegląd')
     expect(withoutMembers.find('#operator').text()).toBe('null:1|operator.nav.administration:1')
 
@@ -78,7 +79,7 @@ describe('navigation from the layers', () => {
 describe('top bar', () => {
   it('shows the role of the member and the switcher', async () => {
     await signedInAs(anna)
-    const wrapper = await mountSuspended(AppTopBar, { route: '/w/w-1' })
+    const wrapper = await mountSuspended(AppTopBar, { route: '/moja-kuchnia' })
 
     expect(wrapper.text()).toContain('Przestrzeń')
     expect(wrapper.text()).toContain('Ty · Właściciel')
@@ -86,14 +87,14 @@ describe('top bar', () => {
 
   it('shows "You · Operator" for the operator', async () => {
     await signedInAs(operator)
-    const wrapper = await mountSuspended(AppTopBar, { route: '/operator/workspaces' })
+    const wrapper = await mountSuspended(AppTopBar, { route: '/operator/przestrzenie' })
 
     expect(wrapper.text()).toContain('Ty · Operator')
   })
 
   it('names the client workspace the operator entered without being its member', async () => {
     await signedInAs({ ...operator, workspaces: [] })
-    const wrapper = await mountSuspended(AppTopBar, { route: '/w/w-1' })
+    const wrapper = await mountSuspended(AppTopBar, { route: '/moja-kuchnia' })
 
     expect(wrapper.text()).toContain('Moja Kuchnia')
     expect(wrapper.text()).not.toContain('w-1')
@@ -101,7 +102,7 @@ describe('top bar', () => {
 
   it('keeps the open workspace in the switcher on account pages', async () => {
     await signedInAs(anna)
-    const wrapper = await mountSuspended(AppTopBar, { route: '/account/password' })
+    const wrapper = await mountSuspended(AppTopBar, { route: '/konto/haslo' })
 
     expect(wrapper.text()).toContain('Moja Kuchnia')
   })
@@ -111,11 +112,11 @@ describe('workspace overview', () => {
   beforeEach(() => signedInAs(anna))
 
   it('shows shortcuts to the available modules', async () => {
-    const wrapper = await mountSuspended(OverviewPage, { route: '/w/w-1' })
+    const wrapper = await mountSuspended(OverviewPage, { route: '/moja-kuchnia' })
 
     expect(wrapper.find('h1').text()).toBe('Przegląd')
     expect(wrapper.text()).toContain('Twoja rola: Właściciel.')
-    expect(wrapper.find('a[href="/w/w-1/members"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/moja-kuchnia/zespol"]').exists()).toBe(true)
     // Without Content.View neither the recipes card nor the menu entry is there.
     expect(wrapper.text()).not.toContain('Wszystkie przepisy')
   })
@@ -134,13 +135,23 @@ describe('workspace overview', () => {
         filter.status === 'Draft'
           ? page([], 3)
           : filter.status === 'Scheduled'
-            ? page([{ id: 'r-9', title: 'Pierniki', publishedAt: '2026-12-20T08:00:00Z' }], 1)
+            ? page(
+                [
+                  {
+                    id: 'r-9',
+                    slug: 'pierniki',
+                    title: 'Pierniki',
+                    publishedAt: '2026-12-20T08:00:00Z',
+                  },
+                ],
+                1,
+              )
             : page([], 12),
       ),
     )
     clearNuxtData()
 
-    const wrapper = await mountSuspended(OverviewPage, { route: '/w/w-1' })
+    const wrapper = await mountSuspended(OverviewPage, { route: '/moja-kuchnia' })
     await settle()
 
     expect(fakeApi.recipes.list).toHaveBeenCalledWith('w-1', {
@@ -151,8 +162,8 @@ describe('workspace overview', () => {
     expect(wrapper.text()).toContain('Wszystkie przepisy')
     expect(wrapper.text()).toContain('12')
     expect(wrapper.text()).toContain('Szkice')
-    expect(wrapper.find('a[href="/w/w-1/recipes/r-9"]').text()).toBe('Pierniki')
-    expect(wrapper.find('a[href="/w/w-1/recipes"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/moja-kuchnia/przepisy/pierniki"]').text()).toBe('Pierniki')
+    expect(wrapper.find('a[href="/moja-kuchnia/przepisy"]').exists()).toBe(true)
   })
 })
 
@@ -231,7 +242,7 @@ describe('menu drawer', () => {
 
   it('shows the menu button below lg and the sidebar with the collapse button from lg', async () => {
     await signedInPolish()
-    const wrapper = await mountLayout(DefaultLayout, '/w/w-1')
+    const wrapper = await mountLayout(DefaultLayout, '/moja-kuchnia')
 
     expect(toggle(wrapper).classes()).toContain('lg:hidden')
     expect(toggle(wrapper).attributes('aria-label')).toBe('Otwórz pasek boczny')
@@ -268,36 +279,36 @@ describe('menu drawer', () => {
 
   it('opens the workspace menu as a drawer and closes it after choosing an entry', async () => {
     await signedInPolish()
-    const wrapper = await mountLayout(DefaultLayout, '/w/w-1')
+    const wrapper = await mountLayout(DefaultLayout, '/moja-kuchnia')
 
-    const link = await openDrawer(wrapper, '/w/w-1/members')
+    const link = await openDrawer(wrapper, '/moja-kuchnia/zespol')
     expect(drawer()?.textContent).toContain('Moja Kuchnia')
     expect(link.textContent).toContain('Członkowie')
     await waitFor(() => expect(toggle(wrapper).attributes('aria-expanded')).toBe('true'))
 
     link.click()
 
-    await waitFor(() => expect(useRouter().currentRoute.value.path).toBe('/w/w-1/members'))
+    await waitFor(() => expect(useRouter().currentRoute.value.path).toBe('/moja-kuchnia/zespol'))
     await waitFor(() => expect(drawer()).toBeNull())
     await waitFor(() => expect(toggle(wrapper).attributes('aria-expanded')).toBe('false'))
   })
 
   it('closes the drawer with Escape', async () => {
     await signedInPolish()
-    const wrapper = await mountLayout(DefaultLayout, '/w/w-1')
+    const wrapper = await mountLayout(DefaultLayout, '/moja-kuchnia')
 
-    await openDrawer(wrapper, '/w/w-1/members')
+    await openDrawer(wrapper, '/moja-kuchnia/zespol')
     drawer()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
 
     await waitFor(() => expect(drawer()).toBeNull())
-    expect(useRouter().currentRoute.value.path).toBe('/w/w-1')
+    expect(useRouter().currentRoute.value.path).toBe('/moja-kuchnia')
   })
 
   it('closes the drawer with a click next to it', async () => {
     await signedInPolish()
-    const wrapper = await mountLayout(DefaultLayout, '/w/w-1')
+    const wrapper = await mountLayout(DefaultLayout, '/moja-kuchnia')
 
-    await openDrawer(wrapper, '/w/w-1/members')
+    await openDrawer(wrapper, '/moja-kuchnia/zespol')
     // The dimmed overlay next to the drawer (outside the dialog content).
     const overlay = await waitFor(() => {
       const element = document.body.querySelector<HTMLElement>('[data-slot="overlay"]')
@@ -318,19 +329,37 @@ describe('menu drawer', () => {
       }
       expect(drawer()).toBeNull()
     })
-    expect(useRouter().currentRoute.value.path).toBe('/w/w-1')
+    expect(useRouter().currentRoute.value.path).toBe('/moja-kuchnia')
+  })
+
+  it('shows the letter square and the workspace name at the top of the sidebar and of the drawer', async () => {
+    await signedInPolish()
+    const wrapper = await mountLayout(DefaultLayout, '/moja-kuchnia')
+
+    const brand = wrapper.find('[data-slot="root"] [data-testid="sidebar-brand"]')
+    expect(brand.attributes('href')).toBe('/moja-kuchnia')
+    expect(brand.find('[data-testid="sidebar-brand-letter"]').text()).toBe('M')
+    expect(brand.find('[data-testid="sidebar-brand-text"]').text()).toContain('Moja Kuchnia')
+    expect(brand.find('[data-testid="sidebar-brand-text"]').text()).toContain('Panel')
+
+    await openDrawer(wrapper, '/moja-kuchnia/zespol')
+    const inDrawer = drawer()?.querySelector('[data-testid="sidebar-brand"]')
+    expect(
+      inDrawer?.querySelector('[data-testid="sidebar-brand-letter"]')?.textContent?.trim(),
+    ).toBe('M')
+    expect(inDrawer?.textContent).toContain('Moja Kuchnia')
   })
 
   it('opens the Operator Center menu as a drawer too', async () => {
     await signedInPolish(operator)
-    const wrapper = await mountLayout(OperatorLayout, '/operator/workspaces')
+    const wrapper = await mountLayout(OperatorLayout, '/operator/przestrzenie')
 
     expect(toggle(wrapper).classes()).toContain('lg:hidden')
-    const users = await openDrawer(wrapper, '/operator/users')
+    const users = await openDrawer(wrapper, '/operator/uzytkownicy')
 
-    expect(drawer()?.textContent).toContain('Centrum')
+    expect(drawer()?.textContent).toContain('Centrum operatora')
     expect(users.textContent).toContain('Użytkownicy')
-    expect(drawer()?.querySelector('nav a[href="/operator/workspaces"]')?.textContent).toContain(
+    expect(drawer()?.querySelector('nav a[href="/operator/przestrzenie"]')?.textContent).toContain(
       'Klienci',
     )
   })

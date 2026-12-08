@@ -10,6 +10,7 @@ Błędy w formacie z `CLAUDE.md` (`code`, `reason`, `errors`, `traceId`, `status
 |---|---|---|---|
 | GET | `recipes?status&categoryId&tag&search&page&pageSize&sort` | `Content.View` | `PagedResult<RecipeListItemDto>` |
 | GET | `recipes/{id}` | `Content.View` | `RecipeDto` (z `version`) |
+| GET | `recipes/by-slug/{slug}` | `Content.View` | `RecipeDto`; stary slug opublikowanego przepisu też (zob. „Slug i przekierowania”) |
 | POST | `recipes` `{ title }` | `Content.Create` | 201 + id nowego szkicu |
 | PUT | `recipes/{id}` (całość z `version`) | `Content.Edit`; opublikowany/zaplanowany także `Content.Publish` | 204 |
 | POST | `recipes/{id}/publish` `{ publishAt? }` | `Content.Publish` | 204 |
@@ -101,6 +102,14 @@ Składniki do 60 (nazwa 1–100, jednostka do 20, uwagi do 100, grupa do 40), kr
 Nowy przepis dostaje slug z tytułu (transliteracja polskich znaków, `-2`, `-3`… przy kolizji). Zmiana slugu
 **opublikowanego** przepisu zapisuje stary slug jako przekierowanie (`content.content_slug_redirects`); stary slug
 jest wtedy zajęty dla innych treści (409 `content.slug_taken`). Powrót do własnego starego slugu usuwa przekierowanie.
+
+Slug `nowy` jest zarezerwowany (adres strony dodawania w panelu, `/{przestrzen}/przepisy/nowy`): slug z tytułu go
+pomija (`nowy-2`), a zmiana slugu na `nowy` → 400 `content.slug_reserved`.
+
+`GET recipes/by-slug/{slug}` (`Content.View`) zwraca `RecipeDto` przepisu o tym slugu — panel otwiera tak adres
+`/{przestrzen}/przepisy/{slug}`. Stary slug opublikowanego przepisu (przekierowanie) też go znajduje; wtedy `slug`
+w odpowiedzi jest inny niż w zapytaniu, a panel podmienia adres (`router.replace`). Stary slug szkicu nie zostawia
+przekierowania → 404.
 
 ### Publikacja
 `POST recipes/{id}/publish` bez ciała albo z `{ "publishAt": null }` publikuje teraz; data w przyszłości planuje,

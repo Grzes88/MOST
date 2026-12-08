@@ -19,7 +19,7 @@ const notFound = computed(() => props.error.statusCode === 404)
             {
               label: t('common.backToStart'),
               icon: 'i-lucide-arrow-left',
-              onClick: () => clearError({ redirect: '/' }),
+              onClick: () => clearError({ redirect: useMostLink('home') }),
             },
           ]"
         />

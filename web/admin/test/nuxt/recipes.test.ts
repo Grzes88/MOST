@@ -3,9 +3,9 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { UApp } from '#components'
-import RecipesPage from '~~/layers/content/app/pages/w/[workspaceId]/recipes/index.vue'
-import NewRecipePage from '~~/layers/content/app/pages/w/[workspaceId]/recipes/new.vue'
-import EditRecipePage from '~~/layers/content/app/pages/w/[workspaceId]/recipes/[recipeId].vue'
+import RecipesPage from '~~/layers/content/app/pages/[workspace]/recipes/index.vue'
+import NewRecipePage from '~~/layers/content/app/pages/[workspace]/recipes/new.vue'
+import EditRecipePage from '~~/layers/content/app/pages/[workspace]/recipes/[recipe].vue'
 import { ApiError } from '~/utils/api/errors'
 import type { ContentCategory, MediaAsset, Recipe, RecipeListItem } from '~/utils/api/types'
 import { fakeApi, fieldText, permissions, resetFakeApi, usePolish } from './support/fakeApi'
@@ -155,6 +155,10 @@ async function openWorkspace(
   navigate.mockReset()
   fakeApi.account.permissions.mockResolvedValue(permissions(role, granted))
   fakeApi.contentCategories.list.mockResolvedValue(paged(categories))
+  // The edit page opens the recipe by the slug of its address; the tests answer with recipe r-1 by id.
+  fakeApi.recipes.getBySlug.mockImplementation((workspaceId: string) =>
+    fakeApi.recipes.get(workspaceId, 'r-1'),
+  )
   await usePolish()
   await useSessionStore().loadMe()
   useWorkspaceStore().close()
@@ -180,6 +184,7 @@ describe('recipe list', () => {
         listItem(),
         listItem({
           id: 'r-2',
+          slug: 'sernik',
           title: 'Sernik',
           status: 'Scheduled',
           publishedAt: '2026-12-24T07:00:00Z',
@@ -188,7 +193,7 @@ describe('recipe list', () => {
         }),
       ]),
     )
-    const wrapper = await mountPage(RecipesPage, '/w/w-1/recipes')
+    const wrapper = await mountPage(RecipesPage, '/moja-kuchnia/przepisy')
     await settle()
 
     expect(fakeApi.recipes.list).toHaveBeenCalledWith('w-1', {
@@ -201,14 +206,14 @@ describe('recipe list', () => {
     expect(wrapper.text()).toContain('2 przepisy')
     expect(wrapper.text()).toContain('Szkic')
     expect(wrapper.text()).toContain('Zaplanowany ·')
-    expect(wrapper.find('a[href="/w/w-1/recipes/r-2"]').text()).toBe('Sernik')
+    expect(wrapper.find('a[href="/moja-kuchnia/przepisy/sernik"]').text()).toBe('Sernik')
     expect(wrapper.find('img[src="https://media.example/w-1/img-1/400.webp"]').exists()).toBe(true)
-    expect(wrapper.find('a[href="/w/w-1/recipes/new"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/moja-kuchnia/przepisy/nowy"]').exists()).toBe(true)
   })
 
   it('searches by title from the first page', async () => {
     fakeApi.recipes.list.mockResolvedValue(paged([listItem()]))
-    const wrapper = await mountPage(RecipesPage, '/w/w-1/recipes')
+    const wrapper = await mountPage(RecipesPage, '/moja-kuchnia/przepisy')
     await settle()
 
     await wrapper.find('input[type="search"]').setValue('żurek')
@@ -223,20 +228,22 @@ describe('recipe list', () => {
 
   it('shows the empty state with a link to the first recipe', async () => {
     fakeApi.recipes.list.mockResolvedValue(paged([]))
-    const wrapper = await mountPage(RecipesPage, '/w/w-1/recipes')
+    const wrapper = await mountPage(RecipesPage, '/moja-kuchnia/przepisy')
     await settle()
 
     expect(wrapper.text()).toContain('Nie ma jeszcze przepisów.')
-    expect(wrapper.findAll('a[href="/w/w-1/recipes/new"]').length).toBeGreaterThanOrEqual(2)
+    expect(wrapper.findAll('a[href="/moja-kuchnia/przepisy/nowy"]').length).toBeGreaterThanOrEqual(
+      2,
+    )
   })
 
   it('hides "New recipe" without Content.Create', async () => {
     await openWorkspace(['Content.View'], 'Viewer')
     fakeApi.recipes.list.mockResolvedValue(paged([]))
-    const wrapper = await mountPage(RecipesPage, '/w/w-1/recipes')
+    const wrapper = await mountPage(RecipesPage, '/moja-kuchnia/przepisy')
     await settle()
 
-    expect(wrapper.find('a[href="/w/w-1/recipes/new"]').exists()).toBe(false)
+    expect(wrapper.find('a[href="/moja-kuchnia/przepisy/nowy"]').exists()).toBe(false)
   })
 })
 
@@ -247,7 +254,7 @@ describe('recipe categories', () => {
   })
 
   const mountCategories = async () => {
-    const wrapper = await mountPage(RecipesPage, '/w/w-1/recipes?tab=categories')
+    const wrapper = await mountPage(RecipesPage, '/moja-kuchnia/kategorie')
     await settle()
     return wrapper
   }
@@ -312,18 +319,21 @@ describe('new recipe', () => {
 
   it('creates a draft and opens its editing', async () => {
     fakeApi.recipes.create.mockResolvedValue('r-new')
-    const wrapper = await mountPage(NewRecipePage, '/w/w-1/recipes/new')
+    fakeApi.recipes.get.mockResolvedValue(recipe({ id: 'r-new', slug: 'zurek' }))
+    const wrapper = await mountPage(NewRecipePage, '/moja-kuchnia/przepisy/nowy')
 
     await wrapper.find('input').setValue('Żurek')
     await wrapper.find('form').trigger('submit')
     await settle()
 
     expect(fakeApi.recipes.create).toHaveBeenCalledWith('w-1', 'Żurek')
-    expect(navigate).toHaveBeenCalledWith('/w/w-1/recipes/r-new', { replace: true })
+    // The address is the slug the API made from the title.
+    expect(fakeApi.recipes.get).toHaveBeenCalledWith('w-1', 'r-new')
+    expect(navigate).toHaveBeenCalledWith('/moja-kuchnia/przepisy/zurek', { replace: true })
   })
 
   it('does not send a title that is too short', async () => {
-    const wrapper = await mountPage(NewRecipePage, '/w/w-1/recipes/new')
+    const wrapper = await mountPage(NewRecipePage, '/moja-kuchnia/przepisy/nowy')
 
     await wrapper.find('input').setValue('Ab')
     await wrapper.find('form').trigger('submit')
@@ -336,7 +346,7 @@ describe('new recipe', () => {
 
 describe('recipe editing', () => {
   const mountEdit = async () => {
-    const wrapper = await mountPage(EditInApp, '/w/w-1/recipes/r-1')
+    const wrapper = await mountPage(EditInApp, '/moja-kuchnia/przepisy/zurek-na-domowym-zakwasie')
     await settle()
     return wrapper
   }
@@ -350,7 +360,7 @@ describe('recipe editing', () => {
   it('shows the recipe as in the mock-up', async () => {
     const wrapper = await mountEdit()
 
-    expect(fakeApi.recipes.get).toHaveBeenCalledWith('w-1', 'r-1')
+    expect(fakeApi.recipes.getBySlug).toHaveBeenCalledWith('w-1', 'zurek-na-domowym-zakwasie')
     expect(wrapper.find('h1').text()).toBe('Żurek na domowym zakwasie')
     expect(wrapper.text()).toContain('Podstawowe informacje')
     expect(wrapper.text()).toContain('Ilość jako liczba: przeliczanie porcji działa automatycznie')
@@ -531,6 +541,62 @@ describe('recipe editing', () => {
   })
 })
 
+describe('recipe address', () => {
+  beforeEach(async () => {
+    await openWorkspace()
+    fakeApi.recipes.get.mockResolvedValue(recipe())
+    fakeApi.recipes.update.mockResolvedValue(undefined)
+  })
+
+  const currentPath = () => useRouter().currentRoute.value.path
+
+  it('replaces an old slug in the address with the current one', async () => {
+    await mountPage(EditInApp, '/moja-kuchnia/przepisy/stary-zurek')
+    await settle()
+
+    expect(fakeApi.recipes.getBySlug).toHaveBeenCalledWith('w-1', 'stary-zurek')
+    await vi.waitFor(() =>
+      expect(currentPath()).toBe('/moja-kuchnia/przepisy/zurek-na-domowym-zakwasie'),
+    )
+  })
+
+  it('follows a slug changed by saving, without reloading the form', async () => {
+    const wrapper = await mountPage(EditInApp, '/moja-kuchnia/przepisy/zurek-na-domowym-zakwasie')
+    await settle()
+    const confirm = vi.fn(() => false)
+    window.confirm = confirm
+    const title = wrapper.find('input[name="title"]').element as HTMLInputElement
+    title.value = 'Żurek mamy'
+    title.dispatchEvent(new Event('input'))
+    await settle()
+    fakeApi.recipes.get.mockResolvedValue(recipe({ title: 'Żurek mamy', slug: 'zurek-mamy' }))
+
+    await buttonByText(wrapper, 'Zapisz')!.trigger('click')
+    await settle()
+
+    await vi.waitFor(() => expect(currentPath()).toBe('/moja-kuchnia/przepisy/zurek-mamy'))
+    expect(fakeApi.recipes.getBySlug).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[data-testid="save-state"]').text()).toContain('Zapisano')
+    // Replacing the address after a save is not leaving the page.
+    expect(confirm).not.toHaveBeenCalled()
+  })
+
+  it('shows the reserved slug error at the slug field', async () => {
+    const wrapper = await mountPage(EditInApp, '/moja-kuchnia/przepisy/zurek-na-domowym-zakwasie')
+    await settle()
+    const title = wrapper.find('input[name="title"]').element as HTMLInputElement
+    title.value = 'Nowy'
+    title.dispatchEvent(new Event('input'))
+    await settle()
+    fakeApi.recipes.update.mockRejectedValue(apiError(400, 'content.slug_reserved'))
+
+    await buttonByText(wrapper, 'Zapisz')!.trigger('click')
+    await settle()
+
+    expect(fieldText(document.body, 'slug')).toContain('reason of content.slug_reserved')
+  })
+})
+
 describe('cover photo', () => {
   const pick = async (wrapper: Awaited<ReturnType<typeof mountSuspended>>, file: File) => {
     const input = wrapper.find('input[type="file"]')
@@ -548,7 +614,7 @@ describe('cover photo', () => {
   it('uploads a photo, shows it and saves it as the cover', async () => {
     const uploaded: MediaAsset = { ...cover, id: 'img-2', altText: null }
     fakeApi.media.upload.mockResolvedValue(uploaded)
-    const wrapper = await mountPage(EditInApp, '/w/w-1/recipes/r-1')
+    const wrapper = await mountPage(EditInApp, '/moja-kuchnia/przepisy/zurek-na-domowym-zakwasie')
     await settle()
     const file = new File(['jpeg'], 'zurek.jpg', { type: 'image/jpeg' })
 
@@ -568,7 +634,7 @@ describe('cover photo', () => {
   })
 
   it('rejects a file that is not a photo before sending it', async () => {
-    const wrapper = await mountPage(EditInApp, '/w/w-1/recipes/r-1')
+    const wrapper = await mountPage(EditInApp, '/moja-kuchnia/przepisy/zurek-na-domowym-zakwasie')
     await settle()
 
     await pick(wrapper, new File(['gif'], 'a.gif', { type: 'image/gif' }))
@@ -579,7 +645,7 @@ describe('cover photo', () => {
 
   it('shows the reason when the API refuses the photo', async () => {
     fakeApi.media.upload.mockRejectedValue(apiError(400, 'content.media_type_unsupported'))
-    const wrapper = await mountPage(EditInApp, '/w/w-1/recipes/r-1')
+    const wrapper = await mountPage(EditInApp, '/moja-kuchnia/przepisy/zurek-na-domowym-zakwasie')
     await settle()
 
     await pick(wrapper, new File(['x'], 'fake.jpg', { type: 'image/jpeg' }))
@@ -598,9 +664,12 @@ describe('recipes on a phone', () => {
 
   it('renders the list as cards below md and as a table from md', async () => {
     fakeApi.recipes.list.mockResolvedValue(
-      paged([listItem(), listItem({ id: 'r-2', title: 'Sernik', thumbnail: null })]),
+      paged([
+        listItem(),
+        listItem({ id: 'r-2', slug: 'sernik', title: 'Sernik', thumbnail: null }),
+      ]),
     )
-    const wrapper = await mountPage(RecipesPage, '/w/w-1/recipes')
+    const wrapper = await mountPage(RecipesPage, '/moja-kuchnia/przepisy')
     await settle()
 
     const table = wrapper.find('[data-testid="recipe-table"]')
@@ -609,14 +678,14 @@ describe('recipes on a phone', () => {
     expect(cards.classes()).toContain('md:hidden')
     const items = cards.findAll('[data-testid="recipe-card"]')
     expect(items).toHaveLength(2)
-    expect(items[1]!.find('a').attributes('href')).toBe('/w/w-1/recipes/r-2')
+    expect(items[1]!.find('a').attributes('href')).toBe('/moja-kuchnia/przepisy/sernik')
     expect(items[1]!.text()).toContain('Sernik')
     expect(items[1]!.text()).toContain('Zmieniono')
   })
 
   it('edits ingredients as cards with 44 px arrows and keeps Save and Publish at the bottom', async () => {
     fakeApi.recipes.get.mockResolvedValue(recipe())
-    const wrapper = await mountPage(EditInApp, '/w/w-1/recipes/r-1')
+    const wrapper = await mountPage(EditInApp, '/moja-kuchnia/przepisy/zurek-na-domowym-zakwasie')
     await settle()
 
     // One card per ingredient (rows only in a container at least @2xl wide), arrows of 44 × 44 px on phones.
@@ -647,7 +716,7 @@ describe('recipes on a phone', () => {
   it('has no bottom bar for a viewer', async () => {
     await openWorkspace(['Content.View'], 'Viewer')
     fakeApi.recipes.get.mockResolvedValue(recipe())
-    const wrapper = await mountPage(EditInApp, '/w/w-1/recipes/r-1')
+    const wrapper = await mountPage(EditInApp, '/moja-kuchnia/przepisy/zurek-na-domowym-zakwasie')
     await settle()
 
     expect(wrapper.find('[data-testid="mobile-actions"]').exists()).toBe(false)

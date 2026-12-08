@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { NewWorkspace, OperatorWorkspace } from '~/utils/api/types'
 
-definePageMeta({ layout: 'operator', operator: true })
+definePageMeta({ name: 'operator.workspaces', layout: 'operator', operator: true })
 
 const PAGE_SIZE = 12
 

@@ -4,7 +4,7 @@ export default defineAppConfig({
       'workspaces.overview': {
         label: 'workspace.nav.overview',
         icon: 'i-lucide-layout-dashboard',
-        to: '/w/:workspaceId',
+        route: 'workspace.overview',
         menu: 'workspace',
         order: 10,
         exact: true,
@@ -13,7 +13,7 @@ export default defineAppConfig({
         label: 'members.nav',
         description: 'members.navDescription',
         icon: 'i-lucide-users',
-        to: '/w/:workspaceId/members',
+        route: 'workspace.members',
         menu: 'workspace',
         order: 20,
         permission: { area: 'Members', action: 'View' },

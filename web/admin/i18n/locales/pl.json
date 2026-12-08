@@ -1,9 +1,9 @@
 {
   "shell": {
     "title": "MOST",
-    "admin": "ADMIN",
-    "operatorTitle": "Centrum",
-    "operatorBadge": "OPERATOR",
+    "admin": "Panel",
+    "operatorTitle": "Centrum operatora",
+    "operatorLetter": "M",
     "workspace": "Przestrzeń",
     "workspaceMenu": "Menu przestrzeni",
     "operatorMenu": "Menu operatora",
