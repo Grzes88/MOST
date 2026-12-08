@@ -111,6 +111,11 @@ jobs:
       - name: Install
         run: npm ci
 
+      # Claude Code hooks (.claude/hooks): which shell commands the agent may run, which files get formatted.
+      - name: Agent hook tests
+        working-directory: .
+        run: node --test ".claude/hooks/test/*.test.mjs"
+
       - name: Lint
         run: npm run lint
 
