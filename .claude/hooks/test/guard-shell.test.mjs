@@ -2,6 +2,7 @@
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -180,8 +181,35 @@ describe('hook process', () => {
     const result = run({ tool_name: 'Bash', tool_input: { command: 'git status' }, cwd: process.cwd() })
     assert.equal(result.status, 0)
   })
-  it('exits 0 for input it does not understand', () => {
-    const result = spawnSync(process.execPath, [hook], { input: 'not json', encoding: 'utf8' })
-    assert.equal(result.status, 0)
+  it('exits 2 for input that is not valid JSON', () => {
+    for (const input of ['not json', '{"tool_name":"Bash","tool_input":{"command":"git st', '']) {
+      const result = spawnSync(process.execPath, [hook], { input, encoding: 'utf8' })
+      assert.equal(result.status, 2, JSON.stringify(input))
+      assert.match(result.stderr, /not valid JSON/)
+    }
+  })
+  it('exits 2 for input without a command', () => {
+    for (const payload of [{}, { tool_name: 'Bash' }, { tool_name: 'Bash', tool_input: { command: ' ' } }]) {
+      const result = run(payload)
+      assert.equal(result.status, 2, JSON.stringify(payload))
+      assert.match(result.stderr, /no command/)
+    }
+  })
+})
+
+describe('hook registration (.claude/settings.json)', () => {
+  const settingsPath = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'settings.json')
+  const settings = JSON.parse(readFileSync(settingsPath, 'utf8'))
+  const guard = settings.hooks.PreToolUse.flatMap((group) => group.hooks).find((hook) =>
+    hook.args?.some((arg) => arg.endsWith('/.claude/hooks/guard-shell.mjs')),
+  )
+
+  it('runs guard-shell before Bash and PowerShell commands', () => {
+    assert.ok(guard, 'guard-shell is not registered as a PreToolUse hook')
+    const group = settings.hooks.PreToolUse.find((entry) => entry.hooks.includes(guard))
+    assert.equal(group.matcher, 'Bash|PowerShell')
+  })
+  it('blocks the command when the hook itself fails (onFailure: block)', () => {
+    assert.equal(guard.onFailure, 'block')
   })
 })
