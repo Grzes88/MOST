@@ -10,6 +10,11 @@
 - Dane: izolacja przestrzeni pokryta testami; jednakowe 404 w Delivery; ciasteczka tylko hosta.
 - Czcionki z własnej domeny (bez zewnętrznych zapytań).
 - Narzędzia agenta (`.claude/`): hooki blokują wymuszony push, push na `develop`/`master`, `gh pr merge`, commity z innym autorem; reguły `deny` na pliki z sekretami.
+- Zależności: Dependabot (npm, NuGet, akcje, Docker) z grupami i `cooldown`; aktualizacje bezpieczeństwa od razu.
+- Skan podatności w CI: `npm audit` (high/critical = błąd, wyjątki z datą wygaśnięcia w `web/admin/audit-exceptions.json`), NuGet Audit (wszystkie paczki; high/critical = błąd, low/moderate = ostrzeżenie).
+- Akcje GitHub przypięte do SHA commita; pliki blokady NuGet (`packages.lock.json`, `--locked-mode` w CI i w obrazach Docker).
+- Agent: `az`, `gh` (poza `pr create`/`pr view`/`run view`) i instalacja nowych paczek na liście `ask`; `deny` na odczyt poświadczeń (`~/.azure`, `gh`, `~/.ssh`, `.git-credentials`); `guard-shell` z `onFailure: "block"` (awaria hooka blokuje polecenie).
+- `SECURITY.md`: podatności tylko przez prywatne zgłoszenie GitHub.
 
 ## Główne zagrożenia
 1. **Łańcuch dostaw** — podatne lub złośliwe wersje paczek npm/NuGet i akcji GitHub (np. robak Shai-Hulud w npm, przejęta akcja `tj-actions/changed-files`). Repo i logi Actions są publiczne.
@@ -23,13 +28,8 @@
 9. **Brak alertów** — awarie i incydenty widać dziś tylko przypadkiem.
 
 ## Plan
-### Teraz — `chore(security)`
-- Dependabot (npm, NuGet, akcje, Docker) z grupowaniem i `cooldown`.
-- Skan podatności w CI: npm (high/critical = błąd, wyjątki z datą wygaśnięcia), NuGet Audit.
-- Akcje GitHub przypięte do SHA commita.
-- Pliki blokady NuGet (`packages.lock.json`, tryb `--locked-mode` w CI).
-- Agent: `az`, zapisujące `gh` i instalacja nowych paczek na liście `ask`; nowa paczka tylko za zgodą, z weryfikacją nazwy.
-- `SECURITY.md` (zgłaszanie podatności przez prywatne zgłoszenia GitHub).
+### Teraz
+Pusto — wszystko z `chore(security)` jest w „Już jest”.
 
 ### Ręcznie (Grzegorz)
 - GitHub → Settings → Security: secret scanning + push protection, Dependabot alerts, private vulnerability reporting; Actions: zatwierdzanie workflow od obcych kontrybutorów.
@@ -45,6 +45,19 @@
 
 ### Przed pierwszym prawdziwym klientem
 Przegląd według OWASP ASVS poziom 1; umowa powierzenia danych (RODO) i rejestr czynności przetwarzania; test odtworzenia kopii; polityka prywatności panelu.
+
+## Znane wyjątki
+- **`tar` 7.x w panelu** — 21 podatności high (GHSA) w `web/admin/audit-exceptions.json`, ważne do **2027-03-09**.
+  Powód: `tar` przychodzi przez `nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp`, który przypina `tar ^7.4.0`
+  (poprawki tylko w 8.x), i działa tylko przy budowaniu — `@vercel/nft` używa `node-pre-gyp` wyłącznie do wyszukiwania
+  binarek, nic nie rozpakowuje niezaufanych archiwów.
+  Po wygaśnięciu: sprawdź, czy `nitropack`/`@vercel/nft` mają już `tar` 8 (wtedy aktualizacja i usunięcie wyjątków);
+  jeśli nie — świadomie przedłuż z nową datą i aktualnym uzasadnieniem.
+
+## Dependabot a `packages.lock.json` (NuGet)
+PR-y Dependabota z NuGet mogą nie przechodzić `--locked-mode` (NU1004), bo Dependabot nie zawsze aktualizuje pliki
+blokady. Naprawa ręczna na gałęzi PR-a: `dotnet restore --force-evaluate`, commit zmienionych `packages.lock.json`,
+push. Bez automatu: workflow z prawem zapisu uruchamiany przez PR to ryzyko w publicznym repo.
 
 ## Zasady dla każdego PR
 - Nowa zależność tylko za zgodą Grzegorza; sprawdź nazwę, wydawcę, liczbę pobrań i datę pierwszej wersji.
