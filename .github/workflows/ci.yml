@@ -204,7 +204,9 @@ jobs:
             changed=true
             backup=true
           else
-            if git diff --quiet "$base" HEAD -- src/ 'Directory.*.props' global.json dotnet-tools.json .dockerignore; then
+            # ci.yml too: a change to this job (e.g. the smoke test) builds and checks the images.
+            if git diff --quiet "$base" HEAD -- src/ 'Directory.*.props' global.json dotnet-tools.json .dockerignore \
+              .github/workflows/ci.yml; then
               changed=false
             else
               changed=true
@@ -227,8 +229,30 @@ jobs:
           file: src/Most.Api/Dockerfile
           push: false
           tags: most-api:ci
+          # Into the runner's Docker, for the smoke test below.
+          load: true
           cache-from: type=gha,scope=most-api
           cache-to: type=gha,scope=most-api,mode=max
+
+      # The image must have the .NET runtime of the app (runtimeconfig.json), e.g. not aspnet:11.0 for a net10.0 app.
+      # No database or configuration: the host either fails right away (exit 150, "framework ... was not found"),
+      # or the app starts and keeps running (124 after the timeout) or stops on its own error, which is fine here.
+      # On failure prints only the .NET host lines, not the app output.
+      - name: Smoke test API image
+        if: steps.changes.outputs.images == 'true'
+        run: |
+          set +e
+          timeout 20 docker run --rm --name most-api-smoke --network none most-api:ci > smoke.log 2>&1
+          code=$?
+          docker rm --force most-api-smoke > /dev/null 2>&1
+          host_errors=$(grep -iE 'you must install or update \.net|framework.*was not found|was not found.*framework' smoke.log)
+          rm -f smoke.log
+          if [ "$code" -eq 150 ] || [ -n "$host_errors" ]; then
+            echo "The API image cannot start the app (exit code $code):"
+            echo "$host_errors"
+            exit 1
+          fi
+          echo "API image starts the app (exit code $code; 124 = still running after 20 s)."
 
       - name: Build migrations image
         if: steps.changes.outputs.images == 'true'
