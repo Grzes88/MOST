@@ -12,11 +12,13 @@ WORKDIR /src
 COPY global.json Directory.Build.props Directory.Packages.props dotnet-tools.json ./
 RUN dotnet tool restore
 
-COPY src/Most.Core/Most.Core.csproj src/Most.Core/
-COPY src/Most.Application/Most.Application.csproj src/Most.Application/
-COPY src/Most.Infrastructure/Most.Infrastructure.csproj src/Most.Infrastructure/
-COPY src/Most.Api/Most.Api.csproj src/Most.Api/
-RUN dotnet restore src/Most.Api/Most.Api.csproj --runtime linux-x64
+# Project files with their packages.lock.json: locked mode fails when a lock file does not match the projects.
+COPY src/Directory.Build.props src/
+COPY src/Most.Core/Most.Core.csproj src/Most.Core/packages.lock.json src/Most.Core/
+COPY src/Most.Application/Most.Application.csproj src/Most.Application/packages.lock.json src/Most.Application/
+COPY src/Most.Infrastructure/Most.Infrastructure.csproj src/Most.Infrastructure/packages.lock.json src/Most.Infrastructure/
+COPY src/Most.Api/Most.Api.csproj src/Most.Api/packages.lock.json src/Most.Api/
+RUN dotnet restore src/Most.Api/Most.Api.csproj --runtime linux-x64 --locked-mode
 
 COPY src/ src/
 # Building the bundle creates the DbContext without connecting; the options only need a non-empty value

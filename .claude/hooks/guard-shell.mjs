@@ -369,6 +369,13 @@ export function gitContext(cwd) {
   }
 }
 
+function block(reason) {
+  process.stderr.write(`Blocked by .claude/hooks/guard-shell.mjs: ${reason}\n`)
+  process.exit(2)
+}
+
+// Fails closed: input the hook cannot read is blocked explicitly (exit 2). A crash, a missing Node or a timeout is
+// blocked by "onFailure": "block" in .claude/settings.json.
 async function main() {
   let input = ''
   for await (const chunk of process.stdin) input += chunk
@@ -376,17 +383,16 @@ async function main() {
   try {
     payload = JSON.parse(input)
   } catch {
-    return
+    block('the hook input is not valid JSON, so the command cannot be checked.')
   }
   const command = payload?.tool_input?.command
-  if (typeof command !== 'string' || command.length === 0) return
+  if (typeof command !== 'string' || command.trim().length === 0) {
+    block('the hook input has no command (tool_input.command), so it cannot be checked.')
+  }
 
   const cwd = payload.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd()
   const reason = checkCommand(command, gitContext(cwd))
-  if (reason) {
-    process.stderr.write(`Blocked by .claude/hooks/guard-shell.mjs: ${reason}\n`)
-    process.exit(2)
-  }
+  if (reason) block(reason)
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

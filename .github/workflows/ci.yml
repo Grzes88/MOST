@@ -32,15 +32,17 @@ jobs:
     name: Backend (.NET)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
 
+      # Locked mode fails when a packages.lock.json does not match the projects. NuGet Audit runs here:
+      # high and critical vulnerabilities fail, low and moderate stay warnings (Directory.Build.props).
       - name: Restore
         run: |
-          dotnet restore
+          dotnet restore --locked-mode
           dotnet tool restore
 
       - name: Build
@@ -86,7 +88,7 @@ jobs:
 
       - name: Upload test results
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results
           path: ${{ env.TEST_RESULTS }}
@@ -99,9 +101,9 @@ jobs:
       run:
         working-directory: web/admin
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -115,6 +117,15 @@ jobs:
       - name: Agent hook tests
         working-directory: .
         run: node --test ".claude/hooks/test/*.test.mjs"
+
+      # Exceptions of the npm audit check: valid, expired, missing file.
+      - name: Audit script tests
+        run: npm run test:scripts
+
+      # Every dependency, dev ones too; high and critical fail unless excepted in audit-exceptions.json
+      # (docs/security.md). Prints only the scan result.
+      - name: npm audit
+        run: npm run check:audit
 
       - name: Lint
         run: npm run lint
@@ -138,7 +149,7 @@ jobs:
     name: Infra (Bicep)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -176,7 +187,7 @@ jobs:
     if: ${{ !inputs.skip-docker-images }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -204,13 +215,13 @@ jobs:
           echo "images=$changed" >> "$GITHUB_OUTPUT"
           echo "backup=$backup" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         if: steps.changes.outputs.images == 'true' || steps.changes.outputs.backup == 'true'
 
       # Build only, no push. The layer cache (scopes) is shared with the "images" job of deploy.yml.
       - name: Build API image
         if: steps.changes.outputs.images == 'true'
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: src/Most.Api/Dockerfile
@@ -221,7 +232,7 @@ jobs:
 
       - name: Build migrations image
         if: steps.changes.outputs.images == 'true'
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: src/Most.Api/Dockerfile.migrations
@@ -233,7 +244,7 @@ jobs:
       # Own build context (infra/backup), built only when that directory changes.
       - name: Build backup image
         if: steps.changes.outputs.backup == 'true'
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: infra/backup
           file: infra/backup/Dockerfile
