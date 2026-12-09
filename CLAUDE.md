@@ -435,10 +435,12 @@ cd web/admin && npm install && npm run dev
   - wyjątki dziedziczą po `CustomException`,
   - brak `WithMessage(...)` w walidatorach; każdy kod z `*Errors` ma tłumaczenie w każdym języku.
 - Test izolacji: użytkownik przestrzeni A nie widzi danych przestrzeni B — dla każdego nowego zasobu.
+- Każdy PR aktualizuje `docs/security.md`, jeśli zmienia coś z jego list.
 
 ## Czego NIE wolno bez pytania
 
-- Dodawać paczek NuGet/npm.
+- Dodawać paczek NuGet/npm. Nowa zależność tylko za zgodą i po sprawdzeniu nazwy: wydawca, liczba pobrań, data
+  pierwszej wersji, czy to nie literówka znanej paczki (zasady: `docs/security.md`).
 - Zmieniać istniejących migracji (tylko nowe).
 - Wyłączać lub osłabiać testów, analizatorów, `TreatWarningsAsErrors`.
 - Zmieniać plików w `.github/`, `Directory.Build.props`, `Directory.Packages.props`.
@@ -459,10 +461,14 @@ cd web/admin && npm install && npm run dev
   - `guard-shell.mjs` (przed poleceniem Bash/PowerShell) blokuje: commit z autorem innym niż
     `Grzegorz Bączek <98987181+Grzes88@users.noreply.github.com>`, dopiski „Co-Authored-By: … Claude” i
     „Generated with” w wiadomości commita, `--no-verify`, push z `--force`/`--force-with-lease`/`+refspec`, push na
-    `develop` i `master`, `gh pr merge` (PR-y scala Grzegorz);
+    `develop` i `master`, `gh pr merge` (PR-y scala Grzegorz); nieczytelne wejście też blokuje, a awarię samego
+    hooka (błąd, brak Node, przekroczony czas) blokuje `"onFailure": "block"`;
   - `format-web.mjs` (po Edit/Write) formatuje Prettierem zmieniony plik w `web/**`.
-- **Uprawnienia** (`.claude/settings.json`): dozwolone bez pytania typowe polecenia budowania, testów, gita i `gh pr`;
-  zabronione m.in. czytanie `.env*` i plików z sekretami, wymuszony push, push na `develop`/`master`,
+- **Uprawnienia** (`.claude/settings.json`): dozwolone bez pytania typowe polecenia budowania, testów, gita,
+  `gh pr create`/`gh pr view` i `gh run view`; zawsze pytają: `az`, pozostałe polecenia `gh`, `npm install`/`npm i`/
+  `npm add` z nazwą paczki, `dotnet add … package`;
+  zabronione m.in. czytanie `.env*`, plików z sekretami i poświadczeń (`~/.azure`, `gh`, `~/.ssh`,
+  `.git-credentials`), wymuszony push, push na `develop`/`master`,
   `gh pr merge`, `az … delete`, `dotnet ef database update --connection …`; zmiana `.claude/settings.json`,
   `.claude/hooks/**` i `.mcp.json` zawsze pyta o zgodę. Ustawienia osobiste: `.claude/settings.local.json` (poza repo).
 
