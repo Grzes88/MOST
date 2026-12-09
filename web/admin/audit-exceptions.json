@@ -1,3 +1,109 @@
 {
-  "exceptions": []
+  "exceptions": [
+    {
+      "id": "GHSA-25mm-r35j-6hgm",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-343g-5v7x-x325",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-3wwj-8j6r-q339",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-4pf9-5fpx-xmr6",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-5qxq-cgm8-6j7r",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-6wwr-g865-f46r",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-72fp-85cc-g945",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-7c32-79xj-j3jp",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-9239-v992-p74f",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-98v3-7xjr-fg83",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-9hmx-4f52-v64x",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-ffhw-4r4q-5cwv",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-gvrf-jx37-rjv5",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-hqgx-p3r3-2cfg",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-jmj2-9c5q-vw73",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-mhqm-9wj8-w7r4",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-mpg7-vg3p-wc3m",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-qv2w-fc3h-pm27",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-rgjp-p5j7-w36x",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-wpwg-r92p-fjjh",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-xm6h-2993-3ch9",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    }
+  ]
 }
