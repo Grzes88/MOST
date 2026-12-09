@@ -7,4 +7,19 @@
     <AnalysisLevel>latest</AnalysisLevel>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
+
+  <!-- Vulnerable packages (docs/security.md): every package, transitive ones too, from severity low.
+       High (NU1903) and critical (NU1904) fail the build through TreatWarningsAsErrors;
+       low (NU1901) and moderate (NU1902) stay warnings, visible in the CI log. -->
+  <PropertyGroup>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902</WarningsNotAsErrors>
+  </PropertyGroup>
+
+  <!-- packages.lock.json in every project; CI and the Docker images restore with locked mode. -->
+  <PropertyGroup>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
 </Project>
