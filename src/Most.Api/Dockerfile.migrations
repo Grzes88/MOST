@@ -28,7 +28,7 @@ RUN Postgres__ConnectionString='Host=design-time;Database=most' dotnet ef migrat
       --configuration Release --self-contained --target-runtime linux-x64 \
       --output /out/efbundle
 
-FROM mcr.microsoft.com/dotnet/runtime-deps:10.0 AS final
+FROM mcr.microsoft.com/dotnet/runtime-deps:11.0 AS final
 # Npgsql loads GSSAPI (Kerberos) on connect; without the library it prints an error on every run.
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends libgssapi-krb5-2 \

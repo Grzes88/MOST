@@ -22,7 +22,7 @@ RUN dotnet publish src/Most.Api/Most.Api.csproj \
       --configuration Release --runtime linux-x64 --self-contained false --no-restore \
       --output /app/publish -p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS final
 # Npgsql loads GSSAPI (Kerberos) on connect; without the library it logs an error on every new connection.
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends libgssapi-krb5-2 \

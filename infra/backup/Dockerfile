@@ -3,7 +3,7 @@
 # Build context: this directory (docker build -f infra/backup/Dockerfile infra/backup).
 
 # pg_dump must be the same major version as the server or newer: the server is PostgreSQL 17.
-FROM alpine:3.22
+FROM alpine:3.24
 
 # postgresql17-client: pg_dump/pg_restore 17; curl: identity endpoint and Blob REST API; jq: token response.
 RUN apk add --no-cache postgresql17-client curl jq ca-certificates \
