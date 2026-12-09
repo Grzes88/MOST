@@ -118,6 +118,15 @@ jobs:
         working-directory: .
         run: node --test ".claude/hooks/test/*.test.mjs"
 
+      # Exceptions of the npm audit check: valid, expired, missing file.
+      - name: Audit script tests
+        run: npm run test:scripts
+
+      # Every dependency, dev ones too; high and critical fail unless excepted in audit-exceptions.json
+      # (docs/security.md). Prints only the scan result.
+      - name: npm audit
+        run: npm run check:audit
+
       - name: Lint
         run: npm run lint
 

@@ -16,6 +16,8 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "check:locales": "node scripts/check-locales.mjs",
+    "check:audit": "node scripts/check-audit.mjs",
+    "test:scripts": "node --test \"test/scripts/*.test.mjs\"",
     "test": "vitest run",
     "screenshots": "node scripts/screenshots.mjs"
   },
