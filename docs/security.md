@@ -11,6 +11,8 @@
 - Czcionki z własnej domeny (bez zewnętrznych zapytań).
 - Narzędzia agenta (`.claude/`): hooki blokują wymuszony push, push na `develop`/`master`, `gh pr merge`, commity z innym autorem; reguły `deny` na pliki z sekretami.
 - Zależności: Dependabot (npm, NuGet, akcje, Docker) z grupami i `cooldown`; aktualizacje bezpieczeństwa od razu.
+  Wersja główna obrazów .NET (jak EF Core / ASP.NET Core) zmienia się tylko razem z `TargetFramework` projektów;
+  CI uruchamia obraz API i pada, gdy brakuje w nim środowiska .NET aplikacji.
 - Skan podatności w CI: `npm audit` (high/critical = błąd, wyjątki z datą wygaśnięcia w `web/admin/audit-exceptions.json`), NuGet Audit (wszystkie paczki; high/critical = błąd, low/moderate = ostrzeżenie).
 - Akcje GitHub przypięte do SHA commita; pliki blokady NuGet (`packages.lock.json`, `--locked-mode` w CI i w obrazach Docker).
 - Agent: `az`, `gh` (poza `pr create`/`pr view`/`run view`) i instalacja nowych paczek na liście `ask`; `deny` na odczyt poświadczeń (`~/.azure`, `gh`, `~/.ssh`, `.git-credentials`); `guard-shell` z `onFailure: "block"` (awaria hooka blokuje polecenie).
@@ -55,9 +57,10 @@ Przegląd według OWASP ASVS poziom 1; umowa powierzenia danych (RODO) i rejestr
   jeśli nie — świadomie przedłuż z nową datą i aktualnym uzasadnieniem.
 
 ## Dependabot a `packages.lock.json` (NuGet)
-PR-y Dependabota z NuGet mogą nie przechodzić `--locked-mode` (NU1004), bo Dependabot nie zawsze aktualizuje pliki
-blokady. Naprawa ręczna na gałęzi PR-a: `dotnet restore --force-evaluate`, commit zmienionych `packages.lock.json`,
-push. Bez automatu: workflow z prawem zapisu uruchamiany przez PR to ryzyko w publicznym repo.
+Dependabot aktualizuje `packages.lock.json` razem z wersją paczki (sprawdzone na #34). Gdyby kiedyś tego nie zrobił
+(PR pada na `--locked-mode`, NU1004), naprawa ręczna na gałęzi PR-a: `dotnet restore --force-evaluate`, commit
+zmienionych `packages.lock.json`, push. Bez automatu: workflow z prawem zapisu uruchamiany przez PR to ryzyko
+w publicznym repo.
 
 ## Zasady dla każdego PR
 - Nowa zależność tylko za zgodą Grzegorza; sprawdź nazwę, wydawcę, liczbę pobrań i datę pierwszej wersji.
