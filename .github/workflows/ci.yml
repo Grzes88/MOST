@@ -38,9 +38,11 @@ jobs:
         with:
           global-json-file: global.json
 
+      # Locked mode fails when a packages.lock.json does not match the projects. NuGet Audit runs here:
+      # high and critical vulnerabilities fail, low and moderate stay warnings (Directory.Build.props).
       - name: Restore
         run: |
-          dotnet restore
+          dotnet restore --locked-mode
           dotnet tool restore
 
       - name: Build
