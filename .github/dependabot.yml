@@ -1,0 +1,149 @@
+# Dependency updates (docs/security.md, "Aktualizacje zależności").
+# - Security updates: as soon as an advisory is published (Dependabot security updates, enabled in the repository
+#   settings); cooldown and open-pull-requests-limit do not apply to them.
+# - Version updates: once a week, Monday morning (Europe/Warsaw), grouped, after a cooldown
+#   (a new release waits a few days before Dependabot proposes it).
+# - Commit messages and PR titles: "chore(deps): ..." (Conventional Commits).
+version: 2
+
+updates:
+  # Admin panel (web/shared has no package.json: it is a Nuxt layer using the panel's dependencies).
+  - package-ecosystem: npm
+    directory: /web/admin
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Warsaw
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      nuxt-vue:
+        patterns:
+          - nuxt
+          - "@nuxt/*"
+          - "@nuxtjs/*"
+          - vue
+          - vue-router
+          - "@vue/*"
+          - pinia
+          - "@pinia/*"
+          - tailwindcss
+          - "@iconify-json/*"
+        exclude-patterns:
+          - "@nuxt/eslint"
+          - "@nuxt/test-utils"
+          - "@vue/test-utils"
+      lint-test:
+        patterns:
+          - eslint
+          - eslint-*
+          - "@nuxt/eslint"
+          - "@intlify/eslint-plugin-vue-i18n"
+          - prettier
+          - vitest
+          - "@nuxt/test-utils"
+          - "@vue/test-utils"
+          - happy-dom
+          - playwright-core
+          - typescript
+          - vue-tsc
+      npm-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # Directory.Packages.props (central versions), packages.lock.json and dotnet-tools.json.
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Warsaw
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    commit-message:
+      prefix: chore(deps)
+    ignore:
+      # The major version follows the .NET version of the projects (net10.0): a separate, planned change.
+      - dependency-name: Microsoft.EntityFrameworkCore*
+        update-types: [version-update:semver-major]
+      - dependency-name: Microsoft.AspNetCore.*
+        update-types: [version-update:semver-major]
+      - dependency-name: Npgsql.EntityFrameworkCore.PostgreSQL
+        update-types: [version-update:semver-major]
+      - dependency-name: EFCore.NamingConventions
+        update-types: [version-update:semver-major]
+      - dependency-name: dotnet-ef
+        update-types: [version-update:semver-major]
+    groups:
+      dotnet-ef:
+        patterns:
+          - Microsoft.EntityFrameworkCore*
+          - Microsoft.AspNetCore.*
+          - Npgsql*
+          - EFCore.*
+          - dotnet-ef
+        exclude-patterns:
+          - Microsoft.AspNetCore.Mvc.Testing
+      tests:
+        patterns:
+          - xunit*
+          - Shouldly
+          - NetArchTest.Rules
+          - Mono.Cecil
+          - Testcontainers*
+          - Microsoft.AspNetCore.Mvc.Testing
+      nuget-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # Workflows in .github/workflows: actions pinned to a commit SHA with a version comment.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Warsaw
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(deps)
+    groups:
+      actions:
+        patterns:
+          - "*"
+
+  # Base images: src/Most.Api (Dockerfile, Dockerfile.migrations) and infra/backup.
+  - package-ecosystem: docker
+    directories:
+      - /src/Most.Api
+      - /infra/backup
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Warsaw
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore(deps)
+    ignore:
+      # The runtime images follow the .NET version of the projects (net10.0); the SDK follows global.json.
+      - dependency-name: mcr.microsoft.com/dotnet/*
+        update-types: [version-update:semver-major]
+    groups:
+      docker-images:
+        patterns:
+          - "*"
