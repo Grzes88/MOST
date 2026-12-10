@@ -140,7 +140,13 @@ updates:
     commit-message:
       prefix: chore(deps)
     ignore:
-      # The runtime images follow the .NET version of the projects (net10.0); the SDK follows global.json.
+      # .NET images (aspnet, runtime-deps, sdk): the major version changes only together with the TargetFramework of
+      # the projects (today net10.0), like EF Core / ASP.NET Core in the nuget block; an aspnet:11.0 image cannot run
+      # a net10.0 app. Two patterns: Dependabot names these images without the registry ("dotnet/aspnet", seen in
+      # its PRs), while the Dockerfiles say "mcr.microsoft.com/dotnet/aspnet"; the second pattern keeps the rule
+      # working if the naming changes.
+      - dependency-name: dotnet/*
+        update-types: [version-update:semver-major]
       - dependency-name: mcr.microsoft.com/dotnet/*
         update-types: [version-update:semver-major]
     groups:
