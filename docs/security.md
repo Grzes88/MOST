@@ -14,6 +14,11 @@
   Wersja główna obrazów .NET (jak EF Core / ASP.NET Core) zmienia się tylko razem z `TargetFramework` projektów;
   CI uruchamia obraz API i pada, gdy brakuje w nim środowiska .NET aplikacji.
 - Skan podatności w CI: `npm audit` (high/critical = błąd, wyjątki z datą wygaśnięcia w `web/admin/audit-exceptions.json`), NuGet Audit (wszystkie paczki; high/critical = błąd, low/moderate = ostrzeżenie).
+  Pierwszy alarm (2026-12-10, CI czerwone na wszystkich gałęziach): GHSA-jhxf-6qff-p2jg (high, `Microsoft.Bcl.Cryptography`
+  10.0.2 przez `Microsoft.IdentityModel.Tokens` z JwtBearer) i GHSA-47j5-f64q-w7xc (moderate, Identity 10.0.15).
+  Naprawa: paczki .NET 10 → 10.0.16; `Microsoft.Bcl.Cryptography` 10.0.16 przypięta (`PackageReference` w
+  `Most.Infrastructure`), bo nawet najnowsza `Microsoft.IdentityModel.Tokens` (8.25.0) wymaga 10.0.2. Przypięcie usuń,
+  gdy `Microsoft.IdentityModel.Tokens` rozwiązywana przez JwtBearer będzie wymagać ≥ 10.0.16.
 - Akcje GitHub przypięte do SHA commita; pliki blokady NuGet (`packages.lock.json`, `--locked-mode` w CI i w obrazach Docker).
 - Agent: `az`, `gh` (poza `pr create`/`pr view`/`run view`) i instalacja nowych paczek na liście `ask`; `deny` na odczyt poświadczeń (`~/.azure`, `gh`, `~/.ssh`, `.git-credentials`); `guard-shell` z `onFailure: "block"` (awaria hooka blokuje polecenie).
 - `SECURITY.md`: podatności tylko przez prywatne zgłoszenie GitHub.
