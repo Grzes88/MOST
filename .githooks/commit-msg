@@ -1,0 +1,7 @@
+#!/bin/sh
+# Rules: AGENTS.md, "Gałęzie, commity i pull requesty". Enabled by: npm run agents:setup
+if ! command -v node > /dev/null 2>&1; then
+  echo "Blocked by .githooks/commit-msg: Node.js is not in PATH, so the repository rules cannot be checked." >&2
+  exit 1
+fi
+exec node "$(dirname "$0")/lib/run.mjs" commit-msg "$@"

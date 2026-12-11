@@ -1,4 +1,4 @@
-// Tests of the PreToolUse guard: node --test .claude/hooks/test (also run by CI, job "Admin panel (Vue)").
+// Tests of the PreToolUse guard: npm run agents:test (also run by CI, job "Agent rules").
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { REQUIRED_AUTHOR, checkCommand, simpleCommands } from '../guard-shell.mjs'
+import { REQUIRED_AUTHOR } from '../../../.githooks/lib/git-rules.mjs'
+import { checkCommand, simpleCommands } from '../guard-shell.mjs'
 
 const GOOD_IDENT = `${REQUIRED_AUTHOR} 1796759760 +0100`
 
@@ -147,6 +148,23 @@ describe('pushes to develop and master', () => {
   it('blocks a bare push from develop', () => blocked('git push', { branch: 'develop' }, /develop/))
   it('blocks push origin HEAD from master', () => blocked('git push origin HEAD', { branch: 'master' }, /master/))
   it('allows a bare push from a feature branch', () => allowed('git push', { branch: 'chore/agent-tooling' }))
+})
+
+describe('core.hooksPath', () => {
+  for (const command of [
+    'git config core.hooksPath /dev/null',
+    'git config --local core.hooksPath ""',
+    'git config --unset core.hooksPath',
+    'git config unset core.hookspath',
+    'git config set core.hooksPath .git/hooks',
+    'git -c core.hooksPath=/dev/null commit -m "feat: x"',
+    'git -c core.hooksPath= push origin feature/x',
+  ]) {
+    it(`blocks ${command}`, () => blocked(command, {}, /core\.hooksPath/))
+  }
+  for (const command of ['git config core.hooksPath', 'git config --get core.hooksPath', 'npm run agents:setup']) {
+    it(`allows ${command}`, () => allowed(command))
+  }
 })
 
 describe('gh pr merge', () => {

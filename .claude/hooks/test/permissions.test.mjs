@@ -8,7 +8,8 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { REQUIRED_AUTHOR, checkCommand, simpleCommands } from '../guard-shell.mjs'
+import { REQUIRED_AUTHOR } from '../../../.githooks/lib/git-rules.mjs'
+import { checkCommand, simpleCommands } from '../guard-shell.mjs'
 
 const settingsPath = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'settings.json')
 const { permissions } = JSON.parse(readFileSync(settingsPath, 'utf8'))
@@ -173,6 +174,11 @@ describe('permissions', () => {
         patterns(list, tool).filter((pattern) => !deleting.test(pattern)),
       )
       assert.deepEqual(bash, powershell, list)
+    }
+  })
+  it('asks before editing the agent tools and the git hooks', () => {
+    for (const path of ['.claude/settings.json', '.claude/hooks/**', '.githooks/**', '.mcp.json']) {
+      assert.ok(permissions.ask.includes(`Edit(./${path})`), path)
     }
   })
   it('denies reading secrets', () => {
