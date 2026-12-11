@@ -11,6 +11,8 @@ import { pathToFileURL } from 'node:url'
 
 export const REQUIRED_AUTHOR = 'Grzegorz Bączek <98987181+Grzes88@users.noreply.github.com>'
 export const PROTECTED_BRANCHES = ['develop', 'master']
+/** The label that lets the agent take an issue; only a person sets it, in the GitHub UI. */
+export const HUMAN_LABEL = 'gotowe'
 
 const AUTHOR_HELP =
   'Set it in this repository:\n' +
@@ -328,6 +330,90 @@ function checkPush(git, context) {
   return null
 }
 
+const LABEL_REASON =
+  `The "${HUMAN_LABEL}" label is set only by a person in the GitHub UI (CLAUDE.md, "Planowanie pracy"), not by the agent.`
+const UNVERIFIABLE_LABEL_REASON =
+  `Cannot check which labels this command sets. Write label names literally; "${HUMAN_LABEL}" is set only by a person.`
+
+const mentionsHumanLabel = (text) => text.toLowerCase().includes(HUMAN_LABEL)
+
+/** Every value of an option: `--name value`, `--name=value`, `-x value`, `-xvalue`, `-x=value`. */
+function optionValues(args, longNames, shortNames = []) {
+  const values = []
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]
+    const long = longNames.find((name) => arg === `--${name}` || arg.startsWith(`--${name}=`))
+    const short = shortNames.find((name) => arg.startsWith(`-${name}`) && !arg.startsWith('--'))
+    if (long) values.push(arg.includes('=') ? arg.slice(arg.indexOf('=') + 1) : (args[++i] ?? ''))
+    else if (short) values.push(arg.length > 2 ? arg.slice(2).replace(/^=/, '') : (args[++i] ?? ''))
+  }
+  return values
+}
+
+/** gh arguments without `-R <repo>` / `--repo <repo>`, which may stand before the subcommand. */
+function withoutRepo(args) {
+  const rest = []
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '-R' || args[i] === '--repo') i++
+    else if (!args[i].startsWith('--repo=') && !/^-R./.test(args[i])) rest.push(args[i])
+  }
+  return rest
+}
+
+function checkLabelValues(values) {
+  const names = values.flatMap((value) => value.split(',')).map((name) => name.trim().toLowerCase())
+  if (names.includes(HUMAN_LABEL)) return LABEL_REASON
+  return names.some((name) => /[$`]/.test(name)) ? UNVERIFIABLE_LABEL_REASON : null
+}
+
+/** `gh api` calls that write labels; reads (GET) and comments are not affected. */
+function checkApiLabels(args, command, context) {
+  const fields = optionValues(args, ['field', 'raw-field'], ['f', 'F'])
+  const inputs = optionValues(args, ['input'])
+  const method = optionValues(args, ['method'], ['X'])[0]?.toUpperCase()
+  if (method === 'GET' || (!method && fields.length === 0 && inputs.length === 0)) return null
+
+  const texts = inputs.map((file) => {
+    if (file === '-') return command
+    try {
+      return context.readFile(isAbsolute(file) ? file : resolve(context.cwd, file))
+    } catch {
+      return null
+    }
+  })
+
+  if (args.includes('graphql')) {
+    // GraphQL sets labels by node id, so the name is not in the command: refuse every label mutation.
+    if (texts.includes(null)) return UNVERIFIABLE_LABEL_REASON
+    const sent = [...fields, ...texts].join('\n')
+    if (/addLabelsToLabelable|labelIds/.test(sent)) return UNVERIFIABLE_LABEL_REASON
+    return /(create|update|delete)Label\b/.test(sent) && mentionsHumanLabel(sent) ? LABEL_REASON : null
+  }
+
+  const path = args.find((arg) => /(^|\/)(labels|issues)(\/|\?|$)/.test(arg) && !arg.startsWith('-')) ?? ''
+  if (path === '' || /\/comments(\/|\?|$)/.test(path)) return null
+  if (texts.includes(null)) return UNVERIFIABLE_LABEL_REASON
+  const labels = /(^|\/)labels(\/|\?|$)/.test(path)
+    ? [path, ...fields]
+    : fields.filter((field) => field.toLowerCase().startsWith('labels'))
+  if ([...labels, ...texts].some(mentionsHumanLabel)) return LABEL_REASON
+  return labels.some((value) => /[$`]/.test(value.slice(value.indexOf('=') + 1)) && value !== path)
+    ? UNVERIFIABLE_LABEL_REASON
+    : null
+}
+
+function checkHumanLabel(gh, command, context) {
+  const [group, action, ...args] = withoutRepo(gh)
+  if ((group === 'issue' || group === 'pr') && ['create', 'new', 'edit'].includes(action)) {
+    return checkLabelValues(optionValues(args, ['label', 'add-label'], ['l']))
+  }
+  if (group === 'label' && action !== 'list' && action !== 'ls') {
+    return args.some(mentionsHumanLabel) ? LABEL_REASON : null
+  }
+  if (group === 'api') return checkApiLabels([action ?? '', ...args], command, context)
+  return null
+}
+
 /**
  * The reason a command is refused, or null when it may run.
  * @param {string} command
@@ -338,6 +424,10 @@ export function checkCommand(command, context) {
     const gh = isGh(words)
     if (gh && gh[0] === 'pr' && gh[1] === 'merge') {
       return 'Pull requests are merged by Grzegorz, not by the agent: do not run gh pr merge.'
+    }
+    if (gh) {
+      const reason = checkHumanLabel(gh, command, context)
+      if (reason) return reason
     }
 
     const git = parseGit(words)
