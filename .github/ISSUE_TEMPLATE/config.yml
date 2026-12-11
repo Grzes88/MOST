@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Podatność / Security vulnerability
+    url: https://github.com/Grzes88/MOST/security/policy
+    about: Podatności zgłaszaj wyłącznie prywatnie, według SECURITY.md. Nie zakładaj publicznego issue.
