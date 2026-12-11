@@ -37,4 +37,5 @@ Wszystko musi przejść lokalnie; CI powtarza to samo (`.github/workflows/ci.yml
       (bez specyfikacji: zakres modułu).
 - [ ] Opis po polsku: co i dlaczego, link do specyfikacji, jak sprawdzić, zrzuty i wynik 360 px, co zostało otwarte,
       co odbiega od specyfikacji.
+- [ ] PR kończący issue ma w opisie wiersz `Closes #<nr-issue>` (skill `zadanie`).
 - [ ] Nie scalaj — PR scala Grzegorz (`gh pr merge` jest zablokowane).
