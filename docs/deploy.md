@@ -414,8 +414,8 @@ wyłącznie z `master`: automatycznie po scaleniu wydania albo `gh workflow run 
 
 1. Zadania trafiają do `develop` przez PR (`AGENTS.md`, „Gałęzie, commity i pull requesty”).
 2. Wydanie: gałąź `release/vX.Y.Z` od `origin/develop` (na commicie z zielonym CI), push, PR `release/vX.Y.Z` →
-   `master`. Ruleset obejmuje też `release/**` i `master`: PR wymaga checków **Backend (.NET)** i
-   **Admin panel (Vue)**, a utworzenie gałęzi `release/**` wymaga, żeby jej commit już je przeszedł (dlatego tip
+   `master`. Ruleset obejmuje też `release/**` i `master`: PR wymaga checków **Backend (.NET)**,
+   **Admin panel (Vue)** i **Agent rules**, a utworzenie gałęzi `release/**` wymaga, żeby jej commit już je przeszedł (dlatego tip
    `develop` po zielonym CI). Bezpośrednie pushe do `release/*` są zablokowane — poprawki do wydania idą PR-em.
    Gałęzi `release/*` nie da się usunąć (reguła `deletion`) i zostają jako historia wydań.
 3. **Scalenie do `master` samo uruchamia `deploy.yml`** — testy i obrazy od razu, wdrożenie po zatwierdzeniu

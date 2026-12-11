@@ -10,7 +10,8 @@ Pełna procedura: `docs/deploy.md`, krok 9 (i przykład wydania niżej w tym pli
 ## Kiedy
 
 Dopiero gdy **wszystko, co ma wejść do wydania, jest już w `develop`** (PR-y scalone) i CI na tipie `develop` jest
-zielone — ruleset wymaga, żeby commit gałęzi `release/**` przeszedł checki **Backend (.NET)** i **Admin panel (Vue)**.
+zielone — ruleset wymaga, żeby commit gałęzi `release/**` przeszedł checki **Backend (.NET)**,
+**Admin panel (Vue)** i **Agent rules**.
 Numer wersji (vX.Y.Z) i zakres podaje Grzegorz; zapytaj, jeśli nie podał.
 
 ## Kroki
