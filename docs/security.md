@@ -10,6 +10,7 @@
 - Dane: izolacja przestrzeni pokryta testami; jednakowe 404 w Delivery; ciasteczka tylko hosta.
 - Czcionki z własnej domeny (bez zewnętrznych zapytań).
 - Narzędzia agenta (`.claude/`): hooki blokują wymuszony push, push na `develop`/`master`, `gh pr merge`, commity z innym autorem i nadanie etykiety `gotowe` (zgodę na podjęcie zadania daje tylko człowiek); reguły `deny` na pliki z sekretami.
+  Ustawienia i hooki agenta (`.claude/settings.json`, `.claude/hooks/**`, `.mcp.json`) zmienia tylko Edit/Write z pytaniem o zgodę; zapis z powłoki blokuje hook. To zabezpieczenie przed pomyłką, nie piaskownica: ostatecznie chroni przegląd PR-a.
 - Zależności: Dependabot (npm, NuGet, akcje, Docker) z grupami i `cooldown` — zwykłe aktualizacje wersji.
   Alerty i aktualizacje bezpieczeństwa Dependabota są **wyłączone**; włączane ręcznie, issue [#49](https://github.com/Grzes88/MOST/issues/49).
   Wersja główna obrazów .NET (jak EF Core / ASP.NET Core) zmienia się tylko razem z `TargetFramework` projektów;
