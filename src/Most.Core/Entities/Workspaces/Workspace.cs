@@ -44,6 +44,11 @@ public sealed partial class Workspace
             throw new DomainException(WorkspacesErrors.SlugInvalid);
         }
 
+        if (WorkspaceReservedSlugs.Contains(normalizedSlug))
+        {
+            throw new DomainException(WorkspacesErrors.SlugReserved);
+        }
+
         var workspace = new Workspace
         {
             Id = Guid.CreateVersion7(),

@@ -1,6 +1,8 @@
 // The MOST panel: a single-page app (no server rendering) generated as static files for Azure Static Web Apps.
 // Conventions: docs/frontend.md. Modules of MOST live in layers/<module> and register themselves.
 
+import mostRoutesModule from '../shared/routes/module'
+import { LEGACY_ROUTE_NAME, legacyPaths } from './app/utils/legacyRoutes'
 import { applyCspHashes } from './scripts/csp.mjs'
 
 // Matches the HTTP address in src/Most.Api/Properties/launchSettings.json.
@@ -10,7 +12,17 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-12-01',
   ssr: false,
 
-  modules: ['@nuxt/ui', '@nuxtjs/i18n', '@pinia/nuxt', '@nuxt/eslint', '@nuxt/test-utils/module'],
+  // The route map and useMostLink (web/shared): Polish addresses by route name; docs/frontend.md, "Strony i routing".
+  extends: ['../shared'],
+
+  modules: [
+    '@nuxt/ui',
+    '@nuxtjs/i18n',
+    '@pinia/nuxt',
+    '@nuxt/eslint',
+    '@nuxt/test-utils/module',
+    [mostRoutesModule, { group: 'panel', legacy: { name: LEGACY_ROUTE_NAME, paths: legacyPaths } }],
+  ],
 
   css: ['~/assets/css/main.css'],
 

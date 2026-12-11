@@ -8,6 +8,7 @@ public static class ContentErrors
     public const string SlugRequired = "content.slug_required";
     public const string SlugInvalid = "content.slug_invalid";
     public const string SlugTaken = "content.slug_taken";
+    public const string SlugReserved = "content.slug_reserved";
     public const string SummaryRequired = "content.summary_required";
     public const string SummaryTooLong = "content.summary_too_long";
     public const string TagsTooMany = "content.tags_too_many";

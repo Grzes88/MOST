@@ -25,6 +25,28 @@ public sealed class WorkspaceTests
     }
 
     [Theory]
+    [InlineData("operator")]
+    [InlineData("Logowanie")]
+    [InlineData(" brak-dostepu ")]
+    [InlineData("w")]
+    [InlineData("sign-in")]
+    public void Create_WithReservedSlug_Throws(string slug)
+        => Should.Throw<DomainException>(() => Workspace.Create("Moja Kuchnia", slug, null, "pl", false, Now))
+            .Code.ShouldBe(WorkspacesErrors.SlugReserved);
+
+    [Fact]
+    public void ReservedSlugs_AreValidSlugs_AndContainThePanelPages()
+    {
+        WorkspaceReservedSlugs.All.ShouldAllBe(slug => Workspace.IsValidSlug(slug));
+        string[] required =
+        [
+            "operator", "konto", "logowanie", "wyloguj", "brak-dostepu", "api", "admin", "panel", "w", "assets", "static",
+            "ustawienia", "pomoc", "powiadomienia", "szukaj", "rejestracja", "reset-hasla", "en"
+        ];
+        required.ShouldAllBe(slug => WorkspaceReservedSlugs.Contains(slug));
+    }
+
+    [Theory]
     [InlineData("ab")]
     [InlineData("  ab  ")]
     public void Create_WithTooShortName_Throws(string name)

@@ -1,3 +1,4 @@
+import type { PanelRouteName } from '../../shared/routes/map'
 import type { Area, PermissionAction } from '~/utils/api/types'
 
 /** A menu entry added by a layer (layers/<module>/app/app.config.ts). */
@@ -8,8 +9,8 @@ export interface MostNavigationItem {
   icon: string
   /** i18n key of a one-line description (shortcut cards on the workspace overview). */
   description?: string
-  /** Path; ":workspaceId" is replaced with the workspace from the route. */
-  to: string
+  /** Route name from the route map (web/shared/routes/map.ts); :workspace is the workspace from the route. */
+  route: PanelRouteName
   /** Workspace panel sidebar or Operator Center sidebar. */
   menu: 'workspace' | 'operator'
   /** Operator Center: i18n key of the section heading; no section = the top group. */

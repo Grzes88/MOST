@@ -39,7 +39,8 @@ przed każdą zmianą frontu.
 │   ├── Most.ArchitectureTests/
 │   └── Most.IntegrationTests/
 ├── web/
-│   └── admin/               ← panel Nuxt: app/ (powłoka), layers/<moduł>/ (moduły), i18n/locales/<język>.json
+│   ├── admin/               ← panel Nuxt: app/ (powłoka), layers/<moduł>/ (moduły), i18n/locales/<język>.json
+│   └── shared/              ← warstwa wspólna: mapa tras (polskie adresy), useMostLink — `docs/frontend.md`
 ├── docker-compose.yml
 ├── Directory.Build.props
 └── Directory.Packages.props
@@ -392,6 +393,9 @@ Szczegóły: `docs/specs/001-lokalizacja.md`. Języki: `pl` (domyślny), `en`. N
 - Klucze zagnieżdżone według obszaru (prefiks modułu), identyczny zestaw w `pl.json` i `en.json` każdej warstwy
   (`i18n/locales/`, `layers/<moduł>/i18n/locales/`; pilnuje `npm run check:locales`).
 - Daty i liczby przez `d()` / `n()`, liczba mnoga przez `t('key', count)`.
+- Adresy stron są po polsku niezależnie od języka (`/{przestrzen}/przepisy`) i pochodzą tylko z mapy tras
+  `web/shared/routes/map.ts`: strona deklaruje `definePageMeta({ name })`, linki przez `useMostLink(nazwa, parametry)`.
+  Ścieżek-napisów w kodzie nie piszemy (reguła ESLint `most/no-route-strings`).
 - CSS: tylko właściwości logiczne (`margin-inline-start`, `padding-inline`, `inset-inline-end`, `text-align: start`;
   w Tailwindzie `ms-*`, `pe-*`, `start-*`, `text-start`), nigdy `left`/`right`.
 
@@ -431,10 +435,12 @@ cd web/admin && npm install && npm run dev
   - wyjątki dziedziczą po `CustomException`,
   - brak `WithMessage(...)` w walidatorach; każdy kod z `*Errors` ma tłumaczenie w każdym języku.
 - Test izolacji: użytkownik przestrzeni A nie widzi danych przestrzeni B — dla każdego nowego zasobu.
+- Każdy PR aktualizuje `docs/security.md`, jeśli zmienia coś z jego list.
 
 ## Czego NIE wolno bez pytania
 
-- Dodawać paczek NuGet/npm.
+- Dodawać paczek NuGet/npm. Nowa zależność tylko za zgodą i po sprawdzeniu nazwy: wydawca, liczba pobrań, data
+  pierwszej wersji, czy to nie literówka znanej paczki (zasady: `docs/security.md`).
 - Zmieniać istniejących migracji (tylko nowe).
 - Wyłączać lub osłabiać testów, analizatorów, `TreatWarningsAsErrors`.
 - Zmieniać plików w `.github/`, `Directory.Build.props`, `Directory.Packages.props`.
@@ -442,6 +448,29 @@ cd web/admin && npm install && npm run dev
 - Wpisywać tekstów dla użytkownika w kodzie C# lub szablonach Vue (tylko kody i klucze tłumaczeń).
 - Używać `IgnoreQueryFilters()` poza `Features/Operator/`.
 - Zmieniać rzeczy niezwiązane z zadaniem („przy okazji”).
+- Zmieniać narzędzia agenta (`.claude/`, `.mcp.json`) — tylko na wyraźną prośbę.
+
+## Narzędzia agenta
+
+- **Serwery MCP** (`.mcp.json`, bez logowania): `nuxt` (dokumentacja Nuxt), `nuxt-ui` (komponenty Nuxt UI: propsy,
+  sloty, przykłady), `microsoft-learn` (.NET, ASP.NET Core, EF Core, Azure). **Korzystaj z nich, zamiast zgadywać API**
+  — zwłaszcza przy komponentach Nuxt UI i nowych funkcjach frameworków.
+- **Skille** (`.claude/skills/`): `zrzuty` (390/1440 px, 360 px bez przewijania), `nowa-strona-panelu`,
+  `nowy-endpoint-api`, `przed-pr` (lista kontrolna), `wydanie`.
+- **Hooki** (`.claude/hooks/`, Node, testy `node --test ".claude/hooks/test/*.test.mjs"` w CI):
+  - `guard-shell.mjs` (przed poleceniem Bash/PowerShell) blokuje: commit z autorem innym niż
+    `Grzegorz Bączek <98987181+Grzes88@users.noreply.github.com>`, dopiski „Co-Authored-By: … Claude” i
+    „Generated with” w wiadomości commita, `--no-verify`, push z `--force`/`--force-with-lease`/`+refspec`, push na
+    `develop` i `master`, `gh pr merge` (PR-y scala Grzegorz); nieczytelne wejście też blokuje, a awarię samego
+    hooka (błąd, brak Node, przekroczony czas) blokuje `"onFailure": "block"`;
+  - `format-web.mjs` (po Edit/Write) formatuje Prettierem zmieniony plik w `web/**`.
+- **Uprawnienia** (`.claude/settings.json`): dozwolone bez pytania typowe polecenia budowania, testów, gita,
+  `gh pr create`/`gh pr view` i `gh run view`; zawsze pytają: `az`, pozostałe polecenia `gh`, `npm install`/`npm i`/
+  `npm add` z nazwą paczki, `dotnet add … package`;
+  zabronione m.in. czytanie `.env*`, plików z sekretami i poświadczeń (`~/.azure`, `gh`, `~/.ssh`,
+  `.git-credentials`), wymuszony push, push na `develop`/`master`,
+  `gh pr merge`, `az … delete`, `dotnet ef database update --connection …`; zmiana `.claude/settings.json`,
+  `.claude/hooks/**` i `.mcp.json` zawsze pyta o zgodę. Ustawienia osobiste: `.claude/settings.local.json` (poza repo).
 
 ## Gałęzie, commity i pull requesty
 

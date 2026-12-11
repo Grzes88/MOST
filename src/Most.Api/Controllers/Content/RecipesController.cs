@@ -24,6 +24,12 @@ public sealed class RecipesController(ISender sender) : ControllerBase
     public Task<RecipeDto> GetRecipe(Guid id, CancellationToken ct)
         => sender.Send(new GetRecipe.Query(id), ct);
 
+    /// <summary>The recipe at a panel address; an old slug of a published recipe finds it too (see the returned slug).</summary>
+    [HttpGet("by-slug/{slug}")]
+    [RequiresPermission(Area.Content, PermissionAction.View)]
+    public Task<RecipeDto> GetRecipeBySlug(string slug, CancellationToken ct)
+        => sender.Send(new GetRecipeBySlug.Query(slug), ct);
+
     [HttpPost]
     [RequiresPermission(Area.Content, PermissionAction.Create)]
     public async Task<ActionResult<Guid>> CreateRecipe(CreateRecipe.Command command, CancellationToken ct)

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'auth' })
+definePageMeta({ name: 'auth.forbidden', layout: 'auth' })
 
 const { t } = useI18n()
 </script>
@@ -11,7 +11,9 @@ const { t } = useI18n()
       icon="i-lucide-shield-x"
       :title="t('errors.forbidden')"
       :description="t('errors.forbiddenHint')"
-      :actions="[{ label: t('common.backToStart'), to: '/', icon: 'i-lucide-arrow-left' }]"
+      :actions="[
+        { label: t('common.backToStart'), to: useMostLink('home'), icon: 'i-lucide-arrow-left' },
+      ]"
     />
   </UCard>
 </template>

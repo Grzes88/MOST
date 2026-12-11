@@ -1,4 +1,6 @@
 <script setup lang="ts">
+definePageMeta({ name: 'home' })
+
 // The middleware sends users with a workspace straight into it, and the operator to the Operator Center;
 // this page is what is left: signed in without any workspace.
 const { t } = useI18n()

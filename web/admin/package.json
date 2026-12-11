@@ -3,6 +3,9 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "dev": "nuxt dev",
     "build": "nuxt generate",
@@ -13,7 +16,10 @@
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "check:locales": "node scripts/check-locales.mjs",
-    "test": "vitest run"
+    "check:audit": "node scripts/check-audit.mjs",
+    "test:scripts": "node --test \"test/scripts/*.test.mjs\"",
+    "test": "vitest run",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@nuxt/ui": "4.13.1",
@@ -35,6 +41,7 @@
     "eslint": "10.16.0",
     "eslint-config-prettier": "10.1.9",
     "happy-dom": "21.0.4",
+    "playwright-core": "1.65.2",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
     "vitest": "5.1.2",

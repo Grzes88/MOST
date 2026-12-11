@@ -17,6 +17,11 @@ public sealed class OperatorWorkspacesController(ISender sender) : ControllerBas
     public Task<PagedResult<WorkspaceListItemDto>> GetWorkspaces([FromQuery] GetWorkspaces.Query query, CancellationToken ct)
         => sender.Send(query, ct);
 
+    [HttpGet("by-slug/{slug}")]
+    [RequiresOperator]
+    public Task<WorkspaceListItemDto> GetWorkspaceBySlug(string slug, CancellationToken ct)
+        => sender.Send(new GetWorkspaceBySlug.Query(slug), ct);
+
     [HttpPost]
     [RequiresOperator]
     public async Task<ActionResult<Guid>> CreateWorkspace(CreateWorkspace.Command command, CancellationToken ct)

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { PasswordChange } from '~/utils/api/types'
 
+definePageMeta({ name: 'account.password' })
+
 const { t } = useI18n()
 const api = useApi()
 const toast = useToast()

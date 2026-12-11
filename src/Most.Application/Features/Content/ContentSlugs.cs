@@ -25,7 +25,7 @@ internal static class ContentSlugs
                 .Select(r => r.OldSlug))
             .ToListAsync(ct);
 
-        return ContentSlug.MakeUnique(slug, ContentItem.SlugMaxLength, taken.ToHashSet());
+        return ContentSlug.MakeUnique(slug, ContentItem.SlugMaxLength, taken.Concat(ContentItem.ReservedSlugs).ToHashSet());
     }
 
     /// <summary>Whether another content item uses <paramref name="slug"/> now or redirects from it.</summary>

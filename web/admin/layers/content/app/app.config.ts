@@ -5,7 +5,7 @@ export default defineAppConfig({
         label: 'recipes.nav',
         description: 'recipes.navDescription',
         icon: 'i-lucide-chef-hat',
-        to: '/w/:workspaceId/recipes',
+        route: 'content.recipes',
         menu: 'workspace',
         order: 15,
         permission: { area: 'Content', action: 'View' },

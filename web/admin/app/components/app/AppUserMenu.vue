@@ -40,7 +40,7 @@ const items = computed<DropdownMenuItem[][]>(() => [
     {
       label: t('account.password.menu'),
       icon: 'i-lucide-key-round',
-      to: '/account/password',
+      to: useMostLink('account.password'),
     },
   ],
   [

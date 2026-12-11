@@ -1,7 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it } from 'vitest'
-import MembersPage from '~~/layers/workspaces/app/pages/w/[workspaceId]/members.vue'
+import MembersPage from '~~/layers/workspaces/app/pages/[workspace]/members.vue'
 import MemberAddForm from '~~/layers/workspaces/app/components/member/MemberAddForm.vue'
 import MemberTable from '~~/layers/workspaces/app/components/member/MemberTable.vue'
 import { ApiError } from '~/utils/api/errors'
@@ -54,7 +54,7 @@ describe('members page', () => {
   })
 
   it('lists the members with their roles and the Polish count', async () => {
-    const wrapper = await mountSuspended(MembersPage, { route: '/w/w-1/members' })
+    const wrapper = await mountSuspended(MembersPage, { route: '/moja-kuchnia/zespol' })
     await settle()
 
     expect(fakeApi.members.list).toHaveBeenCalledWith('w-1')
@@ -65,7 +65,7 @@ describe('members page', () => {
 
   it('shows an error when the list cannot be loaded', async () => {
     fakeApi.members.list.mockRejectedValue(new TypeError('Failed to fetch'))
-    const wrapper = await mountSuspended(MembersPage, { route: '/w/w-1/members' })
+    const wrapper = await mountSuspended(MembersPage, { route: '/moja-kuchnia/zespol' })
     await settle()
 
     expect(wrapper.text()).toContain('Nie udało się wczytać członków.')
@@ -152,7 +152,7 @@ describe('members page with view permission only', () => {
   })
 
   it('hides adding, role changes and removing', async () => {
-    const wrapper = await mountSuspended(MembersPage, { route: '/w/w-1/members' })
+    const wrapper = await mountSuspended(MembersPage, { route: '/moja-kuchnia/zespol' })
     await settle()
 
     expect(wrapper.text()).not.toContain('Dodaj członka')
