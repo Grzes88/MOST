@@ -23,14 +23,14 @@ Wszystko musi przejść lokalnie; CI powtarza to samo (`.github/workflows/ci.yml
 - [ ] `npm run generate`
 - [ ] Zmieniony ekran: skill `zrzuty` — `docs/screenshots/<spec>/…-390.jpg`, `…-1440.jpg`, 360 px bez przewijania.
 
-## Narzędzia agenta (gdy zmienione `.claude/`)
+## Narzędzia agenta (gdy zmienione `.agents/`, `.claude/`, `.githooks/` albo `scripts/agents/`)
 
-- [ ] `node --test ".claude/hooks/test/*.test.mjs"`
+- [ ] `npm run agents:test` i `npm run agents:check` (w głównym katalogu; po zmianie skilla `npm run agents:sync`)
 
 ## Commity i PR
 
 - [ ] Autor każdego commita: `Grzegorz Bączek <98987181+Grzes88@users.noreply.github.com>` (`git log --format="%an <%ae>"`);
-      bez dopisków „Co-Authored-By: Claude” i „Generated with” (pilnuje hook `guard-shell.mjs`).
+      bez dopisków „Co-Authored-By” i „Generated with” o narzędziach AI (pilnują hooki gita i job „Agent rules”).
 - [ ] Conventional Commits po angielsku, tryb rozkazujący, małe logiczne commity.
 - [ ] Gałąź od aktualnego `develop`; nigdy push na `develop`/`master`, nigdy `--force`.
 - [ ] `gh pr create --base develop`, tytuł `<typ>(<nr specyfikacji>): <opis>` po angielsku

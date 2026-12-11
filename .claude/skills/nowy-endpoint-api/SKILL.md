@@ -1,16 +1,16 @@
 ---
 name: nowy-endpoint-api
-description: Dodanie endpointu do API MOST (.NET) — komenda/zapytanie, DTO, kontroler z uprawnieniem, kody błędów w .resx, testy. Skrót wzorców z CLAUDE.md; użyj przed napisaniem handlera albo kontrolera.
+description: Dodanie endpointu do API MOST (.NET) — komenda/zapytanie, DTO, kontroler z uprawnieniem, kody błędów w .resx, testy. Skrót wzorców z docs/backend.md; użyj przed napisaniem handlera albo kontrolera.
 ---
 
 # Nowy endpoint API
 
-Źródło prawdy to CLAUDE.md, sekcja „Wzorce — kopiuj je, nie wymyślaj nowych”; tu tylko kolejność i pułapki.
+Źródło prawdy to `docs/backend.md` (przeczytaj w całości) i `AGENTS.md`; tu tylko kolejność i pułapki.
 API ASP.NET Core, EF Core i .NET sprawdzaj w serwerze MCP `microsoft-learn`, zamiast zgadywać.
 
 ## Kolejność
 
-1. **Encja** (gdy nowa) — CLAUDE.md, wzorzec 7: `Most.Core/Entities/<Moduł>/`, `private set`, `Create(...)`,
+1. **Encja** (gdy nowa) — `docs/backend.md`, wzorzec 7: `Most.Core/Entities/<Moduł>/`, `private set`, `Create(...)`,
    `Guid.CreateVersion7()`, czas z zewnątrz, `IWorkspaceOwned` dla danych przestrzeni. Logika i walidacja domenowa
    w encji (`DomainException` z kodem).
 2. **Konfiguracja EF** — wzorzec 8: `internal sealed`, `HasMaxLength` jawnie, tabela w liczbie mnogiej w schemacie

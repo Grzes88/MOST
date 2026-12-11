@@ -412,7 +412,7 @@ wyłącznie z `master`: automatycznie po scaleniu wydania albo `gh workflow run 
 
 ## 9. Wydanie: `develop` → `release/vX.Y.Z` → `master`
 
-1. Zadania trafiają do `develop` przez PR (`CLAUDE.md`, „Gałęzie, commity i pull requesty”).
+1. Zadania trafiają do `develop` przez PR (`AGENTS.md`, „Gałęzie, commity i pull requesty”).
 2. Wydanie: gałąź `release/vX.Y.Z` od `origin/develop` (na commicie z zielonym CI), push, PR `release/vX.Y.Z` →
    `master`. Ruleset obejmuje też `release/**` i `master`: PR wymaga checków **Backend (.NET)** i
    **Admin panel (Vue)**, a utworzenie gałęzi `release/**` wymaga, żeby jej commit już je przeszedł (dlatego tip

@@ -40,4 +40,4 @@ Numer wersji (vX.Y.Z) i zakres podaje Grzegorz; zapytaj, jeśli nie podał.
 - Nie scalaj `master` → `develop` po wydaniu (`docs/deploy.md`, krok 9, pkt 6).
 - Nie twórz tagu przed wdrożeniem ani przy nieudanym wdrożeniu.
 - Nie usuwaj gałęzi `release/*` (zostają jako historia; ruleset i tak nie pozwala).
-- Nie pushuj na `develop`/`master` i nie używaj `--force` (hook `guard-shell.mjs`).
+- Nie pushuj na `develop`/`master` i nie używaj `--force` (hooki gita i rulesety).

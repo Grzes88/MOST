@@ -2,7 +2,7 @@
 
 Obowiązujące zasady dla każdego frontu w `web/`: dziś panel (`web/admin`), później fronty klientów (Blog,
 Wizytówka). Decyzja i rozważone alternatywy: `docs/adr/0001-frontend-nuxt-nuxt-ui.md`. Specyfikacja, z której
-wynikają: `docs/specs/004-fundament-frontu.md`. Zasady ogólne repozytorium (język, i18n, gałęzie) — `CLAUDE.md`.
+wynikają: `docs/specs/004-fundament-frontu.md`. Zasady ogólne repozytorium (język, i18n, gałęzie) — `AGENTS.md`.
 
 ## Stack
 
@@ -18,7 +18,7 @@ wynikają: `docs/specs/004-fundament-frontu.md`. Zasady ogólne repozytorium (j�
 | Jakość | `@nuxt/eslint` + `@intlify/eslint-plugin-vue-i18n` + Prettier, `nuxt typecheck` |
 
 Wersje są zablokowane dokładnie (bez `^`) w `package.json` i `package-lock.json`. Nowa paczka npm — tylko po
-decyzji (`CLAUDE.md`, „Czego NIE wolno bez pytania”).
+decyzji (`AGENTS.md`, „Czego NIE wolno bez pytania”).
 
 ## Polecenia (`web/admin`)
 

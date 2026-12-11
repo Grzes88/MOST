@@ -2,7 +2,7 @@
 
 Specyfikacja: [`docs/specs/005-przepisy.md`](../specs/005-przepisy.md) (części 005a i 005b). Wszystkie trasy wymagają
 zalogowanego użytkownika (JWT) i dostępu do przestrzeni; prefiks `api/workspaces/{workspaceId}/`.
-Błędy w formacie z `CLAUDE.md` (`code`, `reason`, `errors`, `traceId`, `statusCode`). Enumy jako tekst (`"Recipe"`, `"Easy"`).
+Błędy w formacie z `docs/backend.md` (wzorzec 9) (`code`, `reason`, `errors`, `traceId`, `statusCode`). Enumy jako tekst (`"Recipe"`, `"Easy"`).
 
 ## Trasy
 
