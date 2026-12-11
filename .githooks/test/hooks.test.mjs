@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, before, beforeEach, describe, it } from 'node:test'
@@ -123,6 +123,18 @@ describe('CI commit check', () => {
     const result = checkCommits('develop', 'HEAD')
     refused(result, /2 of 3 commit\(s\) break the rules/)
     assert.match(result.output, /feat: author[\s\S]*authored only as|authored only as[\s\S]*feat: author/)
+  })
+  it('run from another checkout, ignores a check weakened by the pull request itself', () => {
+    const weakened = join(work, 'scripts/agents/check-commits.mjs')
+    const original = readFileSync(weakened, 'utf8')
+    writeFileSync(weakened, "console.log('all good')\n")
+    must('add', 'scripts/agents/check-commits.mjs')
+    must('commit', '--no-verify', '--author=Bot <bot@example.com>', '-m', 'chore: weaken the check')
+    assert.ok(run(process.execPath, [weakened, must('rev-parse', 'develop'), must('rev-parse', 'HEAD')]).ok)
+    refused(checkCommits('develop', 'HEAD'), /authored only as/)
+    must('rm', '--cached', '-q', 'scripts/agents/check-commits.mjs')
+    must('commit', '-m', 'chore: untrack')
+    writeFileSync(weakened, original)
   })
   it('is not fooled by .mailmap', () => {
     writeFileSync(join(work, '.mailmap'), 'Grzegorz Bączek <98987181+Grzes88@users.noreply.github.com> <bot@example.com>\n')
