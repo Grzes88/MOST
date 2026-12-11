@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { AGENT_FILES_REASON, writesAgentFiles } from './agent-files.mjs'
 
 export const REQUIRED_AUTHOR = 'Grzegorz Bączek <98987181+Grzes88@users.noreply.github.com>'
 export const PROTECTED_BRANCHES = ['develop', 'master']
@@ -420,6 +421,8 @@ function checkHumanLabel(gh, command, context) {
  * @param {{ cwd: string, authorIdent: (dir: string) => string, currentBranch: (dir: string) => string, readFile: (path: string) => string }} context
  */
 export function checkCommand(command, context) {
+  if (writesAgentFiles(command, context)) return AGENT_FILES_REASON
+
   for (const words of simpleCommands(command)) {
     const gh = isGh(words)
     if (gh && gh[0] === 'pr' && gh[1] === 'merge') {
