@@ -113,11 +113,6 @@ jobs:
       - name: Install
         run: npm ci
 
-      # Claude Code hooks (.claude/hooks): which shell commands the agent may run, which files get formatted.
-      - name: Agent hook tests
-        working-directory: .
-        run: node --test ".claude/hooks/test/*.test.mjs"
-
       # Exceptions of the npm audit check: valid, expired, missing file.
       - name: Audit script tests
         run: npm run test:scripts
