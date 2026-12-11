@@ -9,8 +9,10 @@
 - Azure: sekrety w Key Vault; Storage bez kluczy konta, tylko HTTPS/TLS 1.2; dashboard Hangfire niewystawiony.
 - Dane: izolacja przestrzeni pokryta testami; jednakowe 404 w Delivery; ciasteczka tylko hosta.
 - Czcionki z własnej domeny (bez zewnętrznych zapytań).
-- Narzędzia agenta (`.claude/`): hooki blokują wymuszony push, push na `develop`/`master`, `gh pr merge`, commity z innym autorem; reguły `deny` na pliki z sekretami.
-- Zależności: Dependabot (npm, NuGet, akcje, Docker) z grupami i `cooldown`; aktualizacje bezpieczeństwa od razu.
+- Narzędzia agenta (`.claude/`): hooki blokują wymuszony push, push na `develop`/`master`, `gh pr merge`, commity z innym autorem i nadanie etykiety `gotowe` (zgodę na podjęcie zadania daje tylko człowiek); reguły `deny` na pliki z sekretami.
+  Ustawienia i hooki agenta (`.claude/settings.json`, `.claude/hooks/**`, `.mcp.json`) zmienia tylko Edit/Write z pytaniem o zgodę; zapis z powłoki blokuje hook. To zabezpieczenie przed pomyłką, nie piaskownica: ostatecznie chroni przegląd PR-a.
+- Zależności: Dependabot (npm, NuGet, akcje, Docker) z grupami i `cooldown` — zwykłe aktualizacje wersji.
+  Alerty i aktualizacje bezpieczeństwa Dependabota są **wyłączone**; włączane ręcznie, issue [#49](https://github.com/Grzes88/MOST/issues/49).
   Wersja główna obrazów .NET (jak EF Core / ASP.NET Core) zmienia się tylko razem z `TargetFramework` projektów;
   CI uruchamia obraz API i pada, gdy brakuje w nim środowiska .NET aplikacji.
 - Skan podatności w CI: `npm audit` (high/critical = błąd, wyjątki z datą wygaśnięcia w `web/admin/audit-exceptions.json`), NuGet Audit (wszystkie paczki; high/critical = błąd, low/moderate = ostrzeżenie).
@@ -20,8 +22,10 @@
   `Most.Infrastructure`), bo nawet najnowsza `Microsoft.IdentityModel.Tokens` (8.25.0) wymaga 10.0.2. Przypięcie usuń,
   gdy `Microsoft.IdentityModel.Tokens` rozwiązywana przez JwtBearer będzie wymagać ≥ 10.0.16.
 - Akcje GitHub przypięte do SHA commita; pliki blokady NuGet (`packages.lock.json`, `--locked-mode` w CI i w obrazach Docker).
-- Agent: `az`, `gh` (poza `pr create`/`pr view`/`run view`) i instalacja nowych paczek na liście `ask`; `deny` na odczyt poświadczeń (`~/.azure`, `gh`, `~/.ssh`, `.git-credentials`); `guard-shell` z `onFailure: "block"` (awaria hooka blokuje polecenie).
-- `SECURITY.md`: podatności tylko przez prywatne zgłoszenie GitHub.
+- GitHub: secret scanning z push protection; rulesety `develop`, `release/**` i `master` (zmiany tylko przez PR, wymagane checki, bez wymuszonego pusha i usuwania); token Actions domyślnie tylko do odczytu, bez zatwierdzania PR-ów.
+- Agent: pyta o wszystko, co wychodzi na zewnątrz albo jest trudne do cofnięcia (`git push`, zapisy `gh`, każde `gh api`, `az`, nowe paczki, usuwanie plików i gałęzi, kasowanie niezapisanej pracy); odczyt i praca lokalna bez pytania (testy reguł w CI); `deny` na odczyt poświadczeń (`~/.azure`, `gh`, `~/.ssh`, `.git-credentials`); `guard-shell` z `onFailure: "block"` (awaria hooka blokuje polecenie).
+- `SECURITY.md`: podatności tylko przez prywatne zgłoszenie GitHub. Samo prywatne zgłaszanie (private vulnerability
+  reporting) jest jeszcze **wyłączone**; włączane ręcznie, issue [#49](https://github.com/Grzes88/MOST/issues/49).
 
 ## Główne zagrożenia
 1. **Łańcuch dostaw** — podatne lub złośliwe wersje paczek npm/NuGet i akcji GitHub (np. robak Shai-Hulud w npm, przejęta akcja `tj-actions/changed-files`). Repo i logi Actions są publiczne.
@@ -35,23 +39,28 @@
 9. **Brak alertów** — awarie i incydenty widać dziś tylko przypadkiem.
 
 ## Plan
+Stan zadań jest w issues (milestone „Bezpieczeństwo”); tu tylko lista z odnośnikami.
+
 ### Teraz
 Pusto — wszystko z `chore(security)` jest w „Już jest”.
 
 ### Ręcznie (Grzegorz)
-- GitHub → Settings → Security: secret scanning + push protection, Dependabot alerts, private vulnerability reporting; Actions: zatwierdzanie workflow od obcych kontrybutorów.
-- Passkey lub klucz sprzętowy (nie SMS) na GitHub, Azure, Spaceship, Gmail; kody zapasowe offline.
+- [#49](https://github.com/Grzes88/MOST/issues/49) — GitHub → Settings: private vulnerability reporting, Dependabot alerts i security updates, CodeQL (wszystkie **wyłączone** do czasu zamknięcia issue); Actions: zatwierdzanie workflow od wszystkich zewnętrznych kontrybutorów (dziś tylko od nowych).
+- [#50](https://github.com/Grzes88/MOST/issues/50) — passkey lub klucz sprzętowy (nie SMS) na kontach projektu; kody zapasowe offline.
+- [#57](https://github.com/Grzes88/MOST/issues/57) — próba odtworzenia bazy z kopii.
 
 ### Wkrótce (004b / 006d)
-- CodeQL (C#, JS/TS).
-- Alerty Azure Monitor: 5xx, nieudana kopia, CPU B1ms, nieudane logowania, anomalia kosztów.
-- Dziennik audytu działań operatora (m.in. „Wejdź jako klient”, uprawnienia, domeny).
-- Procedura usuwania zasobów: najpierw rekord DNS, potem zasób.
-- Osobny użytkownik bazy dla aplikacji (nie admin); wymuszona zmiana hasła tymczasowego; unieważnianie access tokenów.
-- CDN dla zdjęć, gdy ruch urośnie.
+- [#51](https://github.com/Grzes88/MOST/issues/51) — alerty Azure Monitor: 5xx, nieudana kopia, CPU B1ms, nieudane logowania, anomalia kosztów.
+- [#52](https://github.com/Grzes88/MOST/issues/52) — dziennik audytu działań operatora (m.in. „Wejdź jako klient”, uprawnienia, domeny).
+- [#56](https://github.com/Grzes88/MOST/issues/56) — procedura usuwania zasobów: najpierw rekord DNS, potem zasób.
+- [#53](https://github.com/Grzes88/MOST/issues/53) — osobny użytkownik bazy dla aplikacji (nie admin).
+- [#54](https://github.com/Grzes88/MOST/issues/54) — wymuszona zmiana hasła tymczasowego.
+- [#55](https://github.com/Grzes88/MOST/issues/55) — unieważnianie access tokenów.
+- [#58](https://github.com/Grzes88/MOST/issues/58) — dezaktywacja i usuwanie użytkownika (RODO).
+- [#62](https://github.com/Grzes88/MOST/issues/62) — CDN dla zdjęć, gdy ruch urośnie.
 
 ### Przed pierwszym prawdziwym klientem
-Przegląd według OWASP ASVS poziom 1; umowa powierzenia danych (RODO) i rejestr czynności przetwarzania; test odtworzenia kopii; polityka prywatności panelu.
+Issue [#63](https://github.com/Grzes88/MOST/issues/63). Przegląd według OWASP ASVS poziom 1; umowa powierzenia danych (RODO) i rejestr czynności przetwarzania; test odtworzenia kopii; polityka prywatności panelu.
 
 ## Znane wyjątki
 - **`tar` 7.x w panelu** — 21 podatności high (GHSA) w `web/admin/audit-exceptions.json`, ważne do **2027-03-09**.

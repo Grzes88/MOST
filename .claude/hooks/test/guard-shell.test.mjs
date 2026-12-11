@@ -155,6 +155,59 @@ describe('gh pr merge', () => {
   }
 })
 
+describe('the "gotowe" label', () => {
+  for (const command of [
+    'gh issue create --title x --label gotowe',
+    'gh issue new --title x --label=gotowe',
+    'gh issue create -l typ:feat,gotowe',
+    'gh issue create -lgotowe',
+    'gh issue edit 39 --add-label gotowe',
+    'gh issue edit 39 --add-label "typ:feat, Gotowe"',
+    'gh --repo Grzes88/MOST issue edit 39 --add-label gotowe',
+    'gh issue -R Grzes88/MOST edit 39 --add-label gotowe',
+    'gh issue view 39; gh issue edit 39 --add-label gotowe',
+    'bash -c "gh issue edit 39 --add-label gotowe"',
+    'gh pr edit 64 --add-label gotowe',
+    'gh label create gotowe',
+    'gh label edit zablokowane --name gotowe',
+    'gh label delete gotowe --yes',
+    'gh api repos/Grzes88/MOST/issues/39/labels -f "labels[]=gotowe"',
+    'gh api -X PUT repos/Grzes88/MOST/issues/39/labels --raw-field labels[]=gotowe',
+    'gh api repos/Grzes88/MOST/issues -f title=x -f "labels[]=gotowe"',
+    'gh api repos/Grzes88/MOST/labels -f name=gotowe',
+    'gh api -X DELETE repos/Grzes88/MOST/labels/gotowe',
+    'echo \'{"labels":["gotowe"]}\' | gh api repos/Grzes88/MOST/issues/39/labels --input -',
+  ]) {
+    it(command, () => blocked(command, {}, /only by a person in the GitHub UI/))
+  }
+  for (const command of [
+    'gh issue edit 39 --add-label "$LABEL"',
+    'gh api repos/Grzes88/MOST/issues/39/labels --input missing.json',
+    'gh api graphql -f query="mutation { addLabelsToLabelable(input: {}) { clientMutationId } }"',
+  ]) {
+    it(`refuses what it cannot check: ${command}`, () => blocked(command, {}, /Cannot check/))
+  }
+  it('reads the file given to --input', () => {
+    const command = 'gh api repos/Grzes88/MOST/issues/39/labels --input body.json'
+    blocked(command, { files: { 'body.json': '{"labels":["gotowe"]}' } }, /only by a person/)
+    allowed(command, { files: { 'body.json': '{"labels":["typ:feat"]}' } })
+  })
+  for (const command of [
+    'gh issue list --label gotowe',
+    'gh label list --search gotowe',
+    'gh issue create --title "Etykieta gotowe" --body "gotowe" --label typ:docs',
+    'gh issue edit 39 --add-label zablokowane',
+    'gh issue edit 39 --remove-label gotowe',
+    'gh issue comment 39 --body "gotowe"',
+    'gh api repos/Grzes88/MOST/issues?labels=gotowe',
+    'gh api -X GET repos/Grzes88/MOST/issues -f labels=gotowe',
+    'gh api repos/Grzes88/MOST/issues/39/comments -f body=gotowe',
+    'gh api graphql -f query="{ viewer { login } }"',
+  ]) {
+    it(`allows ${command}`, () => allowed(command))
+  }
+})
+
 describe('PowerShell commands', () => {
   it('blocks a force push after ;', () => blocked('Set-Location web; git push --force'))
   it('blocks pwsh -Command', () => blocked('pwsh -Command "git push origin master"'))
