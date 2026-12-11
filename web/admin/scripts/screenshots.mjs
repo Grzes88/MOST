@@ -1,6 +1,6 @@
-// Screenshots of a panel page from the built panel (npm run generate), for the UI Definition of Done (CLAUDE.md):
+// Screenshots of a panel page from the built panel (npm run generate), for the UI Definition of Done (AGENTS.md):
 // 390 px and 1440 px into docs/screenshots/<spec>/, and a check that nothing scrolls sideways at 360 px.
-// Skill: .claude/skills/zrzuty/SKILL.md.
+// Skill: .agents/skills/zrzuty/SKILL.md.
 //
 //   npm run generate
 //   npm run screenshots -- --spec 006b --route site.settings --param workspace=rondelek [--name blog-settings] [--end]

@@ -9,8 +9,13 @@
 - Azure: sekrety w Key Vault; Storage bez kluczy konta, tylko HTTPS/TLS 1.2; dashboard Hangfire niewystawiony.
 - Dane: izolacja przestrzeni pokryta testami; jednakowe 404 w Delivery; ciasteczka tylko hosta.
 - Czcionki z własnej domeny (bez zewnętrznych zapytań).
-- Narzędzia agenta (`.claude/`): hooki blokują wymuszony push, push na `develop`/`master`, `gh pr merge`, commity z innym autorem i nadanie etykiety `gotowe` (zgodę na podjęcie zadania daje tylko człowiek); reguły `deny` na pliki z sekretami.
-  Ustawienia i hooki agenta (`.claude/settings.json`, `.claude/hooks/**`, `.mcp.json`) zmienia tylko Edit/Write z pytaniem o zgodę; zapis z powłoki blokuje hook. To zabezpieczenie przed pomyłką, nie piaskownica: ostatecznie chroni przegląd PR-a.
+- Każde narzędzie AI i każda osoba (`docs/agents.md`): hooki gita (`.githooks/`, po `npm run agents:setup`) blokują commity
+  z innym autorem, dopiski o autorstwie AI, push na `develop`/`master` i wymuszony push. Job CI „Agent rules” sprawdza
+  commity każdego PR-a jeszcze raz (także po `--no-verify`), sprawdzarką z gałęzi bazowej i z samym `contents: read`.
+- Pełny dostęp (`az`, paczki, sekrety) tylko dla narzędzia z odpowiednikiem reguł `deny`/`ask`; pozostałe pracują wyłącznie
+  przez PR, bez `az` (`docs/agents.md`, „Dostęp”).
+- Claude Code (`.claude/`): hook blokuje to samo co hooki gita, a ponadto `gh pr merge` i nadanie etykiety `gotowe` (zgodę na podjęcie zadania daje tylko człowiek); reguły `deny` na pliki z sekretami.
+  Ustawienia i hooki agenta (`.claude/settings.json`, `.claude/hooks/**`, `.githooks/**`, `.mcp.json`) zmienia tylko Edit/Write z pytaniem o zgodę; zapis z powłoki blokuje hook. To zabezpieczenie przed pomyłką, nie piaskownica: ostatecznie chroni przegląd PR-a.
 - Zależności: Dependabot (npm, NuGet, akcje, Docker) z grupami i `cooldown` — zwykłe aktualizacje wersji.
   Alerty i aktualizacje bezpieczeństwa Dependabota są **wyłączone**; włączane ręcznie, issue [#49](https://github.com/Grzes88/MOST/issues/49).
   Wersja główna obrazów .NET (jak EF Core / ASP.NET Core) zmienia się tylko razem z `TargetFramework` projektów;

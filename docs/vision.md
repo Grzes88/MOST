@@ -91,7 +91,7 @@ Pierwszym klientem jest blog kulinarny operatora („Moja Kuchnia”).
 
 | # | Etap | Zawartość |
 |---|---|---|
-| 1 | Fundament | Repo, CLAUDE.md, CI, Docker, szkielet solucji, lokalizacja, przestrzenie, logowanie, role |
+| 1 | Fundament | Repo, AGENTS.md, CI, Docker, szkielet solucji, lokalizacja, przestrzenie, logowanie, role |
 | 2 | Treści i blog | Moduł Przepisy, Delivery API, szablon Blog jako przestrzeń nr 1 |
 | 3 | Centrum operatora | Pulpit, klienci, użytkownicy, uprawnienia, dziennik zdarzeń |
 | 4 | Dystrybucja | Rdzeń integracji, Meta, kolejka i kalendarz, AI do tekstów |

@@ -120,6 +120,7 @@
     "ask": [
       "Edit(./.claude/settings.json)",
       "Edit(./.claude/hooks/**)",
+      "Edit(./.githooks/**)",
       "Edit(./.mcp.json)",
       "Bash(git push*)",
       "Bash(git branch -D*)",

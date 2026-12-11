@@ -1,6 +1,6 @@
 // Part of guard-shell.mjs: finds shell commands (Bash and PowerShell) that write, move or delete the agent's own
-// tools: .claude/settings.json, .claude/hooks/** and .mcp.json. Those change only through Edit/Write, which ask for
-// consent (.claude/settings.json, "ask"). Reading them stays allowed.
+// tools: .claude/settings.json, .claude/hooks/**, .githooks/** and .mcp.json. Those change only through Edit/Write,
+// which ask for consent (.claude/settings.json, "ask"). Reading them stays allowed.
 // A guardrail, not a sandbox: it recognises the usual ways to write a file, not every possible one.
 
 export const AGENT_FILES_REASON = 'Pliki narzędzi agenta zmieniaj tylko narzędziem Edit/Write (z pytaniem o zgodę).'
@@ -39,7 +39,7 @@ const CODE_WRITES = new RegExp(
     .map((pattern) => pattern.source)
     .join('|'),
 )
-const CODE_MENTIONS = /\.claude['"`\s,/()]+(settings\.json|hooks)|\.mcp\.json/i
+const CODE_MENTIONS = /\.claude['"`\s,/()]+(settings\.json|hooks)|\.githooks|\.mcp\.json/i
 const DOTNET_WRITES = /\[(System\.)?IO\.(File|Directory)(Info)?\]::(Write|Append|Delete|Move|Copy|Create|Replace|OpenWrite)/i
 
 const slashes = (text) => text.replace(/\\(?=[\w.*$-])/g, '/')
@@ -75,12 +75,13 @@ function resolvePath(path, directory) {
   return segments
 }
 
-/** Is it .claude/settings.json, .claude/hooks (or anything in it), .mcp.json, or the whole .claude directory? */
+/** Is it .claude/settings.json, .mcp.json, .claude/hooks or .githooks (or anything in them), or the whole .claude? */
 function isProtected(path, directory) {
   if (path === '') return false
   const segments = resolvePath(path, directory)
   if (segments.length > 0 && segmentMatches(segments.at(-1), '.mcp.json')) return true
   return segments.some((segment, i) => {
+    if (segmentMatches(segment, '.githooks')) return true
     if (!segmentMatches(segment, '.claude')) return false
     const [first, ...rest] = segments.slice(i + 1)
     if (first === undefined || first === '**') return true

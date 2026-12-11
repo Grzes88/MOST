@@ -7,7 +7,7 @@ using Most.Infrastructure.Localization;
 namespace Most.Infrastructure.Exceptions;
 
 /// <summary>
-/// Writes the error response format from CLAUDE.md with the reason translated into the user's language.
+/// Writes the error response format from docs/backend.md with the reason translated into the user's language.
 /// Shared by the exception middleware, the execution context, authorization results and the rate limiter.
 /// </summary>
 internal sealed class ErrorResponseWriter(IMessageLocalizer localizer, RequestCultureResolver cultures)

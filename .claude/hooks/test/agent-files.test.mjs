@@ -1,9 +1,10 @@
-// Shell commands may read .claude/settings.json, .claude/hooks/** and .mcp.json, but not change them.
+// Shell commands may read .claude/settings.json, .claude/hooks/**, .githooks/** and .mcp.json, but not change them.
 
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { REQUIRED_AUTHOR } from '../../../.githooks/lib/git-rules.mjs'
 import { AGENT_FILES_REASON } from '../agent-files.mjs'
-import { REQUIRED_AUTHOR, checkCommand } from '../guard-shell.mjs'
+import { checkCommand } from '../guard-shell.mjs'
 
 const files = {
   'writes.mjs': "import { writeFileSync } from 'node:fs'\nwriteFileSync('.claude/settings.json', '{}')",
@@ -65,6 +66,15 @@ const writes = {
     'truncate -s 0 .claude/settings.json',
     'curl -o .mcp.json https://example.com/mcp.json',
     'npx prettier --write .claude/settings.json',
+  ],
+  'Git hooks': [
+    'echo "exit 0" > .githooks/pre-push',
+    "sed -i 's/develop/x/' .githooks/lib/git-rules.mjs",
+    'rm -rf .githooks',
+    'mv .githooks /tmp/',
+    'git checkout HEAD~1 -- .githooks/lib/git-rules.mjs',
+    'Remove-Item .githooks\\commit-msg',
+    'node -e "require(\'fs\').rmSync(\'.githooks\', { recursive: true })"',
   ],
   PowerShell: [
     "Set-Content .claude\\settings.json '{}'",
@@ -136,6 +146,10 @@ const reads = [
   'node -e "console.log(require(\'fs\').readFileSync(\'.claude/settings.json\', \'utf8\'))"',
   'python -c "print(open(\'.mcp.json\').read())"',
   'node reads.mjs',
+  'cat .githooks/pre-push',
+  'git add .githooks',
+  'git diff -- .githooks',
+  'node --test ".githooks/test/*.test.mjs"',
 ]
 
 const otherFiles = [

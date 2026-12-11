@@ -1,0 +1,68 @@
+name: Agent rules
+
+# The repository rules for any coding tool (AGENTS.md, docs/agents.md), also when the git hooks were skipped with
+# --no-verify. Required check: no path filters, otherwise pull requests that do not start it could not be merged.
+on:
+  pull_request:
+    branches: [develop, master, 'release/**']
+  # A release/** branch can be created only from a commit of develop that has passed the required checks.
+  push:
+    branches: [develop, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-rules-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The checked commits: those of the pull request, or the pushed ones.
+env:
+  BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+  HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  agent-rules:
+    name: Agent rules
+    runs-on: ubuntu-latest
+    steps:
+      # The pull request (merged with its base branch) with the full history, for its commits.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The base branch: the commit check runs from here, so a pull request cannot weaken the check of itself.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BASE_SHA }}
+          path: base
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # Author and message of every commit.
+      - name: Check commits
+        working-directory: pr
+        run: |
+          checker=../base/scripts/agents/check-commits.mjs
+          if [ ! -f "$checker" ]; then
+            # Only until the script reaches the base branch (the pull request adding it, the first release after it).
+            echo "::warning::The base branch has no commit check yet: using the version being checked."
+            checker=scripts/agents/check-commits.mjs
+          fi
+          node "$checker" "$BASE_SHA" "$HEAD_SHA"
+
+      - name: Skills in sync
+        if: ${{ !cancelled() }}
+        working-directory: pr
+        run: node scripts/agents/sync-skills.mjs --check
+
+      # Claude Code hooks, git hooks, shared rules, size of AGENTS.md, frontmatter of the skills.
+      - name: Agent tests
+        if: ${{ !cancelled() }}
+        working-directory: pr
+        run: npm run agents:test

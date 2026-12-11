@@ -1,0 +1,14 @@
+{
+  "name": "most",
+  "private": true,
+  "description": "Repository scripts for coding agents (docs/agents.md). No dependencies; the panel has its own package.json in web/admin.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "agents:setup": "node scripts/agents/setup.mjs",
+    "agents:sync": "node scripts/agents/sync-skills.mjs",
+    "agents:check": "node scripts/agents/sync-skills.mjs --check",
+    "agents:test": "node --test \".claude/hooks/test/*.test.mjs\" \".githooks/test/*.test.mjs\" \"scripts/agents/test/*.test.mjs\""
+  }
+}
