@@ -17,6 +17,8 @@ import type {
   OperatorWorkspace,
   PasswordChange,
   WorkspaceRole,
+  WorkspaceSite,
+  WorkspaceSiteUpdate,
 } from './types'
 
 function withBody(method: string, body: unknown): RequestInit {
@@ -56,6 +58,7 @@ export function createApiClient(session: SessionManager) {
   const recipes = (workspaceId: string) => `/api/workspaces/${workspaceId}/recipes`
   const categories = (workspaceId: string) => `/api/workspaces/${workspaceId}/content-categories`
   const media = (workspaceId: string) => `/api/workspaces/${workspaceId}/media`
+  const site = (workspaceId: string) => `/api/workspaces/${workspaceId}/site`
 
   return {
     session,
@@ -148,6 +151,14 @@ export function createApiClient(session: SessionManager) {
       remove: (workspaceId: string, id: string) => del<undefined>(`${media(workspaceId)}/${id}`),
     },
 
+    site: {
+      /** The saved blog settings, or the defaults when none were saved. */
+      get: (workspaceId: string) => get<WorkspaceSite>(site(workspaceId)),
+      /** Asks for a blog rebuild; the domain is not part of it. */
+      update: (workspaceId: string, settings: WorkspaceSiteUpdate) =>
+        put<undefined>(site(workspaceId), settings),
+    },
+
     operator: {
       workspaces: (search: string, page: number, pageSize = 20) =>
         get<PagedResult<OperatorWorkspace>>(
@@ -160,6 +171,9 @@ export function createApiClient(session: SessionManager) {
         post<string>('/api/operator/workspaces', workspace),
       suspendWorkspace: (id: string) => post<undefined>(`/api/operator/workspaces/${id}/suspend`),
       resumeWorkspace: (id: string) => post<undefined>(`/api/operator/workspaces/${id}/resume`),
+      /** The blog domain of a workspace; null removes it. Taken by another workspace: 409 workspaces.site_domain_taken. */
+      changeSiteDomain: (id: string, domain: string | null) =>
+        put<undefined>(`/api/operator/workspaces/${id}/site/domain`, { domain }),
       searchUsers: (search: string, pageSize = 10) =>
         get<PagedResult<OperatorUser>>(`/api/operator/users?${query(search, 1, pageSize)}`),
       createUser: (user: NewUser) => post<string>('/api/operator/users', user),

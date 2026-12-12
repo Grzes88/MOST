@@ -306,6 +306,16 @@ public static bool IsNotSet([NotNullWhen(false)] this string? value) => string.I
 - Zadanie jest idempotentne (ponowne uruchomienie daje ten sam wynik).
 - Zadanie dotyczące przestrzeni dostaje `workspaceId` w parametrach; filtr ustawia kontekst (`ActorKind.System`).
 - Kolejki: `default`, `publishing`, `video`. Nowa kolejka tylko po decyzji w `docs/adr/`.
+- **Stan (006b):** Hangfire działa w schemacie `hangfire` tej samej bazy (`Infrastructure/Jobs/JobsExtensions.cs`,
+  opcje `BackgroundJobs`), bez dashboardu. Pierwsze zadanie to jednorazowe zadanie opóźnione: `SiteRebuildJob`.
+  `IRecurringJob` i filtr kontekstu jeszcze nie istnieją — dochodzą z pierwszym zadaniem, które ich potrzebuje.
+- **Wzór zadania wyzwalanego zmianą** (`Integrations/SiteRebuild/`): handler woła abstrakcję z Application
+  (`ISiteRebuildTrigger.RequestAsync`) **po** `SaveChangesAsync`; implementacja w Infrastructure planuje zadanie
+  Hangfire (`IBackgroundJobClient.Schedule`), łączy powtórzenia blokadą rozproszoną i wpisem w hashu Hangfire,
+  a błąd planowania tylko loguje (zmiana w bazie już zapisana). Klasa zadania jest `public sealed` (Hangfire
+  tworzy ją z DI), ma `[Queue]` i `[AutomaticRetry]`; bez konfiguracji integracji nic nie robi. W testach
+  integracyjnych abstrakcję podmienia atrapa (`RecordingSiteRebuildTrigger`), a prawdziwą ścieżkę sprawdza test
+  z własnym schematem Hangfire i atrapą HTTP.
 
 ## 12. Lokalizacja (i18n)
 

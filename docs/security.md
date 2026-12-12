@@ -4,11 +4,21 @@
 
 ## Już jest
 - Panel: CSP bez `unsafe-inline` (hashe skryptów), `X-Frame-Options: DENY`, `Referrer-Policy`.
-- Logowanie: blokada konta po 5 nieudanych próbach na 15 min; limity żądań (logowanie, odświeżanie, zmiana hasła, Delivery 120/min na IP).
+- Logowanie: blokada konta po 5 nieudanych próbach na 15 min; limity żądań (logowanie, odświeżanie, zmiana hasła, Delivery 120/min na IP, budowanie bloga z kluczem 1200/min).
 - Workflow: minimalne `permissions`, `deploy.yml` z `permissions: {}` i dwoma zatwierdzeniami (środowisko `production`), OIDC do Azure (bez haseł w GitHub).
 - Azure: sekrety w Key Vault; Storage bez kluczy konta, tylko HTTPS/TLS 1.2; dashboard Hangfire niewystawiony.
 - Dane: izolacja przestrzeni pokryta testami; jednakowe 404 w Delivery; ciasteczka tylko hosta.
 - Czcionki z własnej domeny (bez zewnętrznych zapytań).
+- Blog (006b): Markdown klientów („O blogu”, polityka prywatności) parsowany do drzewa i renderowany przez `h()` bez
+  `v-html` (`web/shared/markdown`): surowy HTML jako tekst, linki tylko `https:`/`mailto:`, zewnętrzne z
+  `rel="nofollow noopener noreferrer"`; testy XSS (`javascript:`, `vbscript:`, `data:`, encje, `<script>`,
+  `<img onerror>`, link bez schematu). Linki social tylko https na domenach serwisów, kolor akcentu z kontrastem ≥ 4,5:1.
+- Domena bloga ustawiana tylko przez operatora (`[RequiresOperator]`), unikalna globalnie (409).
+- Klucz budowania Delivery (`X-Most-Build-Key`): tylko w Key Vault i sekrecie environmentu GitHuba, porównanie skrótów
+  w stałym czasie, zły klucz nieodróżnialny od braku, nigdy w logach (test na poziomie Verbose); daje tylko wyższy limit.
+- Wyzwalacz przebudowy bloga: fine-grained token GitHuba tylko na `Grzes88/MOST`, tylko „Actions: write”, z datą
+  wygaśnięcia, w Key Vault; nagłówki klienta HTTP redagowane w logach, 401/403 logowane bez tokenu (testy).
+- Zadania w tle (Hangfire) w osobnym schemacie bazy, bez dashboardu; paczki sprawdzone przed dodaniem (opis PR #39).
 - Każde narzędzie AI i każda osoba (`docs/agents.md`): hooki gita (`.githooks/`, po `npm run agents:setup`) blokują commity
   z innym autorem, dopiski o autorstwie AI, push na `develop`/`master` i wymuszony push. Job CI „Agent rules” sprawdza
   commity każdego PR-a jeszcze raz (także po `--no-verify`), sprawdzarką z gałęzi bazowej i z samym `contents: read`.
@@ -68,6 +78,8 @@ Pusto — wszystko z `chore(security)` jest w „Już jest”.
 Issue [#63](https://github.com/Grzes88/MOST/issues/63). Przegląd według OWASP ASVS poziom 1; umowa powierzenia danych (RODO) i rejestr czynności przetwarzania; test odtworzenia kopii; polityka prywatności panelu.
 
 ## Znane wyjątki
+- **`Newtonsoft.Json` przypięta do 13.0.4** (`Most.Infrastructure`): `Hangfire.Core` 1.8 wymaga `>= 11.0.1`, a NuGet
+  bierze najniższą, podatną wersję (GHSA-5crp-9r3c-p9vr, high). Przypięcie usuń, gdy Hangfire będzie wymagać ≥ 13.0.1.
 - **`tar` 7.x w panelu** — 21 podatności high (GHSA) w `web/admin/audit-exceptions.json`, ważne do **2027-03-09**.
   Powód: `tar` przychodzi przez `nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp`, który przypina `tar ^7.4.0`
   (poprawki tylko w 8.x), i działa tylko przy budowaniu — `@vercel/nft` używa `node-pre-gyp` wyłącznie do wyszukiwania

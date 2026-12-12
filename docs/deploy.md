@@ -974,3 +974,83 @@ Oczekiwane: `404`, `404`, `304`, `200`. Treść obu 404 jest taka sama (`content
 ### 17.3. Sprzątanie
 
 W panelu usuń szkic testowy. Opublikowany przepis wycofaj albo zostaw, jeśli ma zostać na blogu.
+
+## 18. Blog: zadania w tle, klucz budowania i token GitHuba (006b)
+
+Od 006b API ma zadania w tle (Hangfire) i dwa nowe sekrety. Bez sekretów API działa jak wcześniej: Delivery ma
+tylko limit na IP, a zmiany w treści niczego nie przebudowują (wyzwalacz nic nie robi).
+
+### 18.1. Hangfire w bazie aplikacji
+
+- Hangfire trzyma kolejkę w tej samej bazie PostgreSQL, w osobnym schemacie **`hangfire`**. Tworzy go sam przy
+  starcie API (`PrepareSchemaIfNecessary`), tak jak potrzebuje, i aktualizuje przy nowszej wersji paczki.
+- Uprawnienia: API łączy się tym samym sekretem `ConnectionStrings--Default` (użytkownik administratora serwera)
+  co zadanie migracji, więc może utworzyć schemat. Gdy API dostanie osobnego użytkownika bez prawa `CREATE`
+  (issue #53), schemat trzeba założyć wcześniej albo nadać temu użytkownikowi `CREATE` na bazie — inaczej Hangfire
+  nie wystartuje, a przebudowy nie będą wysyłane.
+- Bez panelu (dashboardu): nie jest mapowany pod żadnym adresem. Stan zadań da się sprawdzić zapytaniem do tabel
+  `hangfire.job` i `hangfire.state`.
+- Obciążenie bazy B1ms: 2 wątki robocze, odpytywanie co 15 s (`BackgroundJobs__WorkerCount`,
+  `BackgroundJobs__PollInterval`; domyślne wartości są w kodzie, Bicep ich nie ustawia).
+- **Łączenie przebudów:** zmiany jednej przestrzeni w ciągu 2 minut dają jedną przebudowę. Pierwsza zmiana planuje
+  zadanie za 2 minuty; kolejne go nie dublują, dopóki czeka. Zadanie wysyła `workflow_dispatch` dla `blog.yml` na
+  `master` z wejściem `workspace` (slug), ponawiane do 3 razy przy błędzie GitHuba innym niż 401/403.
+- **Skalowanie do zera:** replika żyje jeszcze ok. 5 minut po ostatnim żądaniu, więc zaplanowane zadanie zwykle
+  wykona się na tej samej replice. Jeśli replika zgaśnie wcześniej, zadanie czeka w bazie i wykona się po następnym
+  starcie; dodatkowo `blog.yml` ma przebudowę według harmonogramu (#41).
+
+### 18.2. Token GitHuba `SiteRebuild--GitHubToken`
+
+GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**:
+
+| Pole | Wartość |
+|---|---|
+| Resource owner | `Grzes88` |
+| Expiration | konkretna data (np. 90 dni) — zapisz w kalendarzu przypomnienie o wymianie |
+| Repository access | **Only select repositories** → `Grzes88/MOST` |
+| Permissions → Repository | **Actions: Read and write**; nic więcej (`Metadata: Read` GitHub dodaje sam) |
+
+Token kopiujesz raz, prosto do Key Vault (funkcja `Set-VaultSecret` z kroku 7), bez wklejania go gdziekolwiek
+indziej:
+
+```powershell
+Set-VaultSecret 'SiteRebuild--GitHubToken'
+```
+
+API nigdy nie zapisuje tokenu w logach ani odpowiedziach. Gdy GitHub odrzuci token (401/403 — wygasł, został
+cofnięty albo nie ma `Actions: write`), w logach jest błąd `GitHub refused the site rebuild of …` i przebudowa nie
+jest ponawiana. Wymiana: nowy token → `Set-VaultSecret` → restart rewizji (`az containerapp revision restart`) →
+usunięcie starego tokenu w GitHubie.
+
+### 18.3. Klucz budowania `Delivery--BuildKey`
+
+Klucz daje budowaniu bloga osobny limit Delivery (1200 żądań/min zamiast 120/min na IP); nie daje dostępu do
+żadnych dodatkowych danych. Co najmniej 32 znaki, najlepiej wygenerowany:
+
+```powershell
+$bytes = New-Object byte[] 48
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$buildKey = [Convert]::ToBase64String($bytes)
+az keyvault secret set --vault-name $kv --name 'Delivery--BuildKey' --value $buildKey --output none
+```
+
+Ta sama wartość trafia do sekretu environmentu GitHuba `blog-production`, z którego korzysta `blog.yml` (nazwę
+sekretu ustala #41). Wpisz ją przez `gh secret set` z `$buildKey`, a potem usuń zmienne:
+
+```powershell
+Remove-Variable bytes, buildKey
+```
+
+Zły albo brakujący klucz daje odpowiedź taką samą jak bez klucza (limit na IP). Klucza nie ma w logach API.
+
+### 18.4. Włączenie
+
+1. Oba sekrety istnieją w Key Vault (18.2, 18.3).
+2. W `infra/main.prod.bicepparam` ustaw `blogSecretsEnabled = true` (PR jak każda zmiana), potem wdrożenie
+   (`deploy.yml` albo `infra.yml`). Kolejność ma znaczenie: referencja do brakującego sekretu kończy się błędem
+   rewizji.
+3. Sprawdzenie: zapisz ustawienia bloga w panelu, po ok. 2 minutach w logach API powinien być wpis
+   `Site rebuild of <slug> started (blog.yml on master).`, a w zakładce Actions repozytorium — uruchomienie
+   `blog.yml` (od #41).
+
+Wyłączenie: `blogSecretsEnabled = false` → wdrożenie → dopiero wtedy usunięcie sekretów z Key Vault.

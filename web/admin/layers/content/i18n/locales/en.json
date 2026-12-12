@@ -94,7 +94,8 @@
       "readonlyPublished": "This recipe is published. Changing the live page requires the publishing permission.",
       "deleteTitle": "Delete the draft?",
       "deleteConfirm": "The recipe draft will be deleted permanently.",
-      "deleted": "Recipe “{title}” deleted."
+      "deleted": "Recipe “{title}” deleted.",
+      "viewOnBlog": "View on the blog"
     },
     "basics": {
       "title": "Basic information"

@@ -70,6 +70,9 @@ param existingManagedCertificates array = []
 @description('Pass the Bootstrap--Operator--* Key Vault secrets to the API. Set to false once the first operator has signed in, then delete the secrets (a reference to a missing secret fails the revision).')
 param bootstrapOperatorEnabled bool = false
 
+@description('Pass the blog secrets to the API (spec 006b): Delivery--BuildKey (own rate limit of the blog build) and SiteRebuild--GitHubToken (workflow_dispatch of blog.yml). Set to true only after both exist in Key Vault (docs/deploy.md); without them the API works and rebuilds nothing.')
+param blogSecretsEnabled bool = false
+
 // ---------- Migrations (Container Apps Job) ----------
 
 @description('Migrations bundle image. The workflow passes the image of the current job, so app deployments are not reverted.')
@@ -170,6 +173,16 @@ var apiSecrets = concat(
           name: 'bootstrap-operator-password'
           vaultSecret: 'Bootstrap--Operator--Password'
           env: 'Bootstrap__Operator__Password'
+        }
+      ]
+    : [],
+  blogSecretsEnabled
+    ? [
+        { name: 'delivery-build-key', vaultSecret: 'Delivery--BuildKey', env: 'Delivery__BuildKey' }
+        {
+          name: 'site-rebuild-github-token'
+          vaultSecret: 'SiteRebuild--GitHubToken'
+          env: 'SiteRebuild__GitHubToken'
         }
       ]
     : []

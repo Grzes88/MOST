@@ -14,6 +14,7 @@ export const panelRoutes = {
   'operator.userNew': '/operator/uzytkownicy/nowy',
   'workspace.overview': '/:workspace',
   'workspace.members': '/:workspace/zespol',
+  'site.settings': '/:workspace/blog',
   'content.recipes': '/:workspace/przepisy',
   'content.recipeNew': '/:workspace/przepisy/nowy',
   'content.recipe': '/:workspace/przepisy/:recipe',

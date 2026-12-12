@@ -33,7 +33,8 @@ public sealed class HealthEndpointTests(MostApiFactory factory)
                 // Nothing listens on port 1; nothing may touch the database at startup either.
                 ["Postgres:ConnectionString"] = "Host=127.0.0.1;Port=1;Database=most;Username=most;Password=most;Timeout=2",
                 ["Database:MigrateOnStartup"] = "false",
-                ["Bootstrap:Operator:Email"] = ""
+                ["Bootstrap:Operator:Email"] = "",
+                ["BackgroundJobs:ServerEnabled"] = "false"
             })));
         using var client = noDatabase.CreateClient();
 

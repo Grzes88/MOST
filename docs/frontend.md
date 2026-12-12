@@ -65,6 +65,8 @@ web/admin/
 web/shared/                   # warstwa wspólna aplikacji MOST (panel; od 006b blog)
 ├── routes/map.ts             # mapa tras: nazwa → polski adres (grupy panel, blog)
 ├── routes/module.ts          # moduł Nuxt: ścieżki stron z mapy (hak pages:resolved)
+├── markdown/                 # Markdown MOST (006b): parser do drzewa + renderer przez h(), bez v-html
+├── app/components/MostMarkdown.ts
 └── app/composables/useMostLink.ts
 ```
 
@@ -82,6 +84,7 @@ a przestrzeń i treść wskazują **slugi**, nie identyfikatory:
 | `account.password` | `/konto/haslo` |
 | `operator.workspaces`, `operator.users`, `operator.userNew` | `/operator/przestrzenie`, `/operator/uzytkownicy`, `/operator/uzytkownicy/nowy` |
 | `workspace.overview`, `workspace.members` | `/{przestrzen}`, `/{przestrzen}/zespol` |
+| `site.settings` (006b) | `/{przestrzen}/blog` |
 | `content.recipes`, `content.categories` | `/{przestrzen}/przepisy`, `/{przestrzen}/kategorie` (zakładki jednej strony) |
 | `content.recipeNew`, `content.recipe` | `/{przestrzen}/przepisy/nowy`, `/{przestrzen}/przepisy/{przepis}` |
 | `blog.*` (006b) | `/`, `/przepisy`, `/przepisy/{slug}`, `/kategorie/{slug}`, `/tagi/{slug}`, `/szukaj`, `/o-blogu`, `/polityka-prywatnosci` |
@@ -413,6 +416,15 @@ const { t } = useI18n()
 ```
 
 Do tego wyjątek `^example\.nav` w `no-unused-keys` (`eslint.config.mjs`) i testy ekranu w `test/nuxt/`.
+
+### Markdown treści klientów (006b)
+
+Teksty klientów w Markdown („O blogu”, polityka prywatności) przechodzą przez `web/shared/markdown`:
+`parseMarkdown` daje drzewo (czysty TypeScript, wspólny z blogiem), `renderMarkdown(h, …)` tworzy z niego węzły
+Vue, a komponent `<MostMarkdown :source>` je pokazuje. Nigdy `v-html`: tekst jest zawsze węzłem tekstowym, surowy
+HTML wyświetla się tak, jak go wpisano, a link powstaje tylko dla `https:` i `mailto:` (zewnętrzny z
+`rel="nofollow noopener noreferrer"`). Obsługiwana składnia jest w komentarzu `markdown.ts`, w ściądze w panelu
+(`SiteMarkdownCheatsheet`) i w `test/unit/markdown.test.ts` — zmiana w jednym miejscu wymaga zmiany w pozostałych.
 
 ### Warstwa `content` (spec 005)
 

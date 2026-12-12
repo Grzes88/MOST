@@ -38,6 +38,10 @@ param panelOrigins = [
 // (delete them from Key Vault after this deployment: docs/deploy.md, step 13).
 param bootstrapOperatorEnabled = false
 
+// Blog (spec 006b): true only after Delivery--BuildKey and SiteRebuild--GitHubToken exist in Key Vault
+// (docs/deploy.md, "Blog: klucz budowania i token GitHuba").
+param blogSecretsEnabled = false
+
 param logAnalyticsDailyQuotaGb = '0.1'
 param logAnalyticsRetentionInDays = 30
 

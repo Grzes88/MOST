@@ -57,13 +57,20 @@ internal static class AuthExtensions
         AddPolicyOptions(RateLimitPolicies.Refresh, RateLimitPolicies.RefreshDefaultLimit);
         AddPolicyOptions(RateLimitPolicies.ChangePassword, RateLimitPolicies.ChangePasswordDefaultLimit);
         AddPolicyOptions(RateLimitPolicies.Delivery, RateLimitPolicies.DeliveryDefaultLimit);
+        AddPolicyOptions(RateLimitPolicies.DeliveryBuild, RateLimitPolicies.DeliveryBuildDefaultLimit);
+
+        services.AddOptions<DeliveryOptions>()
+            .Bind(configuration.GetSection(DeliveryOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddSingleton<DeliveryBuildKey>();
 
         services.AddRateLimiter(limiter =>
         {
             AddFixedWindowPerClient(limiter, RateLimitPolicies.SignIn);
             AddFixedWindowPerClient(limiter, RateLimitPolicies.Refresh);
             AddFixedWindowPerClient(limiter, RateLimitPolicies.ChangePassword);
-            AddFixedWindowPerClient(limiter, RateLimitPolicies.Delivery);
+            AddDeliveryPolicy(limiter);
 
             limiter.OnRejected = async (rejected, cancellationToken) =>
             {
@@ -88,6 +95,26 @@ internal static class AuthExtensions
                 .ValidateDataAnnotations()
                 .ValidateOnStart();
     }
+
+    /// <summary>
+    /// Per client IP, except requests with a valid build key: they share one partition with its own, higher limit.
+    /// A wrong key falls into the IP partition, so it is answered exactly like a request without a key.
+    /// </summary>
+    private static void AddDeliveryPolicy(RateLimiterOptions limiter)
+        => limiter.AddPolicy(RateLimitPolicies.Delivery, context =>
+        {
+            var monitor = context.RequestServices.GetRequiredService<IOptionsMonitor<RateLimitPolicyOptions>>();
+            var build = context.RequestServices.GetRequiredService<DeliveryBuildKey>().IsValid(context.Request);
+            var options = monitor.Get(build ? RateLimitPolicies.DeliveryBuild : RateLimitPolicies.Delivery);
+            var partition = build ? RateLimitPolicies.DeliveryBuild : context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+            return RateLimitPartition.GetFixedWindowLimiter(partition, _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = options.PermitLimit,
+                Window = options.Window,
+                QueueLimit = 0
+            });
+        });
 
     private static void AddFixedWindowPerClient(RateLimiterOptions limiter, string policy)
         => limiter.AddPolicy(policy, context =>

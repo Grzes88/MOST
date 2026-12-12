@@ -43,7 +43,18 @@
       "resume": "Wznów",
       "enter": "Wejdź jako klient",
       "actionsOf": "Akcje: {name}",
-      "createdAt": "Utworzono"
+      "createdAt": "Utworzono",
+      "domain": "Domena bloga",
+      "noDomain": "Bez domeny",
+      "editDomain": "Domena bloga",
+      "domainTitle": "Domena bloga: {name}",
+      "domainDescription": "Blog używa jej w adresach kanonicznych, mapie strony i linku „Zobacz na blogu”. Pusta usuwa domenę.",
+      "domainHelp": "Sama nazwa hosta, np. rondelek.goodpages.eu (bez https:// i ukośnika).",
+      "domainPlaceholder": "rondelek.goodpages.eu",
+      "domainInvalid": "Podaj nazwę hosta, np. rondelek.goodpages.eu.",
+      "domainSave": "Zapisz domenę",
+      "domainSaved": "Ustawiono domenę {domain} dla {name}.",
+      "domainRemoved": "Usunięto domenę bloga {name}."
     },
     "users": {
       "title": "Użytkownicy",

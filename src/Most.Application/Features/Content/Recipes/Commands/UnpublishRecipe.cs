@@ -12,7 +12,8 @@ public static class UnpublishRecipe
 {
     public sealed record Command(Guid Id) : IRequest;
 
-    internal sealed class Handler(IAppDbContext db, IExecutionContext context, TimeProvider time) : IRequestHandler<Command>
+    internal sealed class Handler(IAppDbContext db, IExecutionContext context, TimeProvider time, ISiteRebuildTrigger rebuild)
+        : IRequestHandler<Command>
     {
         public async Task Handle(Command command, CancellationToken ct)
         {
@@ -22,6 +23,7 @@ public static class UnpublishRecipe
 
             recipe.Unpublish(context.Actor.Id, time.GetUtcNow());
             await db.SaveContentChangesAsync(ct);
+            await rebuild.RequestAsync(context.Workspace.Id, ct);
         }
     }
 }

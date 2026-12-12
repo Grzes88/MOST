@@ -117,12 +117,16 @@ Container App mogą mieć tylko małe litery, cyfry i `-`, dlatego są mapowane:
 | `bootstrap-operator-email` | `Bootstrap--Operator--Email` | `Bootstrap__Operator__Email` | ręcznie, tylko gdy `bootstrapOperatorEnabled` |
 | `bootstrap-operator-display-name` | `Bootstrap--Operator--DisplayName` | `Bootstrap__Operator__DisplayName` | jw. |
 | `bootstrap-operator-password` | `Bootstrap--Operator--Password` | `Bootstrap__Operator__Password` | jw. |
+| `delivery-build-key` | `Delivery--BuildKey` | `Delivery__BuildKey` | ręcznie, tylko gdy `blogSecretsEnabled` (`docs/deploy.md`, „Blog”) |
+| `site-rebuild-github-token` | `SiteRebuild--GitHubToken` | `SiteRebuild__GitHubToken` | jw. |
 
 - **Wszystkie sekrety muszą istnieć w Key Vault przed wdrożeniem** — referencja do brakującego sekretu kończy
   się błędem rewizji.
 - `bootstrapOperatorEnabled` (w `main.prod.bicepparam` na start `true`, od 003d `false` — operator już istnieje):
   najpierw wdrożenie z `false` (usuwa referencje), dopiero potem usunięcie sekretów `Bootstrap--Operator--*`
   z Key Vault (`docs/deploy.md`, krok 13.3).
+- `blogSecretsEnabled` (domyślnie `false`): włącz dopiero, gdy oba sekrety bloga są w Key Vault. Bez nich API
+  działa normalnie: limit Delivery tylko na IP, wyzwalacz przebudowy nic nie robi.
 - Zmiana wartości sekretu w Key Vault dociera do aplikacji przy nowej rewizji/restarcie repliki (Container Apps
   odświeża referencje okresowo, ale proces .NET czyta zmienne tylko przy starcie).
 

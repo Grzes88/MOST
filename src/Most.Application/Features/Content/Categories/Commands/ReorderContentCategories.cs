@@ -26,7 +26,8 @@ public static class ReorderContentCategories
         }
     }
 
-    internal sealed class Handler(IAppDbContext db) : IRequestHandler<Command>
+    internal sealed class Handler(IAppDbContext db, IExecutionContext context, ISiteRebuildTrigger rebuild)
+        : IRequestHandler<Command>
     {
         public async Task Handle(Command command, CancellationToken ct)
         {
@@ -45,6 +46,7 @@ public static class ReorderContentCategories
             }
 
             await db.SaveChangesAsync(ct);
+            await rebuild.RequestAsync(context.Workspace.Id, ct);
         }
     }
 }
