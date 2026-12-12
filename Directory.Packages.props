@@ -23,6 +23,16 @@
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="Swashbuckle.AspNetCore" Version="10.3.1" />
   </ItemGroup>
+  <ItemGroup Label="Background jobs">
+    <!-- Hangfire (spec 006b, issue #39): LGPL-3.0, publisher HangfireIO; storage in the same PostgreSQL database,
+         schema "hangfire". Hangfire.PostgreSql: LGPL-3.0, frankhommers. -->
+    <PackageVersion Include="Hangfire.Core" Version="1.8.25" />
+    <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
+    <PackageVersion Include="Hangfire.PostgreSql" Version="1.21.1" />
+    <!-- Security pin (GHSA-5crp-9r3c-p9vr, high): Hangfire.Core 1.8.25 allows Newtonsoft.Json >= 11.0.1 and NuGet
+         resolves the lowest, vulnerable version. Referenced directly only in Most.Infrastructure. -->
+    <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
+  </ItemGroup>
   <ItemGroup Label="Media">
     <!-- Images (spec 005): MIT (Skia: BSD-3-Clause). Not ImageSharp (commercial licence above a revenue threshold). -->
     <PackageVersion Include="SkiaSharp" Version="4.159.0" />
