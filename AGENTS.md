@@ -160,11 +160,17 @@ Co działa w którym narzędziu i jak je uruchomić: `docs/agents.md`.
 - **Hooki gita** (`.githooks/`): odrzucają commit innego autora i dopiski o autorstwie AI oraz push na
   `develop`/`master` i wymuszony push. Nie omijaj ich (`--no-verify`, zmiana `core.hooksPath`); CI (job „Agent rules”)
   sprawdza commity jeszcze raz.
-- **Zgoda człowieka** — w każdym narzędziu, także gdy samo o nią nie pyta:
-  - **Bez pytania:** odczyt `git` i `gh`, lokalna praca w `git`, budowanie i testy, karty w projekcie MOST.
-  - **Zapytaj przed:** `git push`; zapisem w GitHubie (PR-y, issues, wydania, etykiety, workflow) i każdym `gh api`;
-    poleceniami `gh` dotyczącymi konta, sekretów i repozytorium; `az`; nowymi paczkami; usuwaniem plików i gałęzi;
-    poleceniami `git` kasującymi niezapisaną pracę; zmianą narzędzi agenta.
+- **Zgoda człowieka** — w każdym narzędziu, także gdy samo o nią nie pyta. Pytamy tylko tam, gdzie człowiek realnie
+  czyta pytanie: o akcje kosztowne, publiczne poza zwykłym PR-em albo nieodwracalne (tabela w `docs/agents.md`).
+  - **Bez pytania:** odczyt `git` i `gh`, lokalna praca w `git` (także usuwanie gałęzi, `git restore`, `git rm`),
+    budowanie i testy, `git push` własnej gałęzi roboczej, PR-y i issues w ramach zadania (tworzenie, edycja,
+    komentarze, etykiety poza `gotowe`, zamykanie), karty w projekcie MOST. Pliki śledzone usuwaj przez `git rm`,
+    nie przez `rm`.
+  - **Zapytaj przed:** każdym `gh api`; wydaniem (`gh release`, push gałęzi `release/*` i tagów, PR do `master`);
+    `gh workflow` i `gh run` poza odczytem; tworzeniem, zmianą i usuwaniem etykiet; usuwaniem i przenoszeniem issues
+    oraz `gh issue develop`; poleceniami `gh` dotyczącymi konta, sekretów i repozytorium; `az`; nowymi paczkami;
+    usuwaniem plików przez `rm`/`Remove-Item`; poleceniami `git` kasującymi niezacommitowaną pracę
+    (`git reset --hard`, `git clean`, `git stash drop`, `git switch -f`, `git rm -f`); zmianą narzędzi agenta.
   - **Nigdy:** czytanie `.env*`, plików z sekretami i poświadczeń (`~/.azure`, `gh`, `~/.ssh`, `.git-credentials`);
     wymuszony push; push na `develop`/`master`; `gh pr merge` (PR-y scala Grzegorz); `az … delete`;
     `dotnet ef database update --connection …`; nadanie etykiety `gotowe`.

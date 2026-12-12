@@ -25,7 +25,7 @@
 - Pełny dostęp (`az`, paczki, sekrety) tylko dla narzędzia z odpowiednikiem reguł `deny`/`ask`; pozostałe pracują wyłącznie
   przez PR, bez `az` (`docs/agents.md`, „Dostęp”).
 - Claude Code (`.claude/`): hook blokuje to samo co hooki gita, a ponadto `gh pr merge` i nadanie etykiety `gotowe` (zgodę na podjęcie zadania daje tylko człowiek); reguły `deny` na pliki z sekretami.
-  Ustawienia i hooki agenta (`.claude/settings.json`, `.claude/hooks/**`, `.githooks/**`, `.mcp.json`) zmienia tylko Edit/Write z pytaniem o zgodę; zapis z powłoki blokuje hook. To zabezpieczenie przed pomyłką, nie piaskownica: ostatecznie chroni przegląd PR-a.
+  Narzędzia i ustawienia agenta (`.claude/**`, `.githooks/**`, `.mcp.json`) zmienia tylko Edit/Write z pytaniem o zgodę; zapis z powłoki do `.claude/settings.json`, `.claude/hooks/**`, `.githooks/**` i `.mcp.json` blokuje hook. To zabezpieczenie przed pomyłką, nie piaskownica: ostatecznie chroni przegląd PR-a.
 - Zależności: Dependabot (npm, NuGet, akcje, Docker) z grupami i `cooldown` — zwykłe aktualizacje wersji.
   Alerty i aktualizacje bezpieczeństwa Dependabota są **wyłączone**; włączane ręcznie, issue [#49](https://github.com/Grzes88/MOST/issues/49).
   Wersja główna obrazów .NET (jak EF Core / ASP.NET Core) zmienia się tylko razem z `TargetFramework` projektów;
@@ -38,7 +38,7 @@
   gdy `Microsoft.IdentityModel.Tokens` rozwiązywana przez JwtBearer będzie wymagać ≥ 10.0.16.
 - Akcje GitHub przypięte do SHA commita; pliki blokady NuGet (`packages.lock.json`, `--locked-mode` w CI i w obrazach Docker).
 - GitHub: secret scanning z push protection; rulesety `develop`, `release/**` i `master` (zmiany tylko przez PR, wymagane checki, bez wymuszonego pusha i usuwania); token Actions domyślnie tylko do odczytu, bez zatwierdzania PR-ów.
-- Agent: pyta o wszystko, co wychodzi na zewnątrz albo jest trudne do cofnięcia (`git push`, zapisy `gh`, każde `gh api`, `az`, nowe paczki, usuwanie plików i gałęzi, kasowanie niezapisanej pracy); odczyt i praca lokalna bez pytania (testy reguł w CI); `deny` na odczyt poświadczeń (`~/.azure`, `gh`, `~/.ssh`, `.git-credentials`); `guard-shell` z `onFailure: "block"` (awaria hooka blokuje polecenie).
+- Agent: pyta tylko o akcje kosztowne, publiczne poza zwykłym PR-em albo nieodwracalne (`gh api`, wydania, `gh workflow run`, etykiety, `az`, nowe paczki, `rm`, kasowanie niezacommitowanej pracy, zmiany narzędzi agenta; tabela w `docs/agents.md`); push gałęzi roboczej, PR-y, issues i `git rm` bez pytania; odczyt i praca lokalna bez pytania (testy reguł w CI); `deny` na odczyt poświadczeń (`~/.azure`, `gh`, `~/.ssh`, `.git-credentials`); `guard-shell` z `onFailure: "block"` (awaria hooka blokuje polecenie).
 - `SECURITY.md`: podatności tylko przez prywatne zgłoszenie GitHub. Samo prywatne zgłaszanie (private vulnerability
   reporting) jest jeszcze **wyłączone**; włączane ręcznie, issue [#49](https://github.com/Grzes88/MOST/issues/49).
 
