@@ -20,6 +20,37 @@ kontener albo wersja chmurowa narzędzia). Sama instrukcja w `AGENTS.md` nie jes
 
 Dziś reguły są w repozytorium tylko dla Claude Code. Każde inne narzędzie zaczyna więc od trybu „tylko PR”.
 
+## Kiedy agent pyta o zgodę
+
+Pytanie, które pojawia się przy każdym rutynowym kroku, człowiek zatwierdza bez czytania, więc w praktyce nie chroni.
+Pytamy tylko tam, gdzie człowiek realnie czyta pytanie: o akcje kosztowne, publiczne poza zwykłym PR-em albo
+nieodwracalne. Twarde blokady są w hookach, a każdą zmianę i tak ogląda się w przeglądzie PR.
+
+| Polecenie | Pyta? | Powód |
+|---|---|---|
+| `git push` na gałąź roboczą | nie | hooki blokują `develop`/`master`, force i `--no-verify`, a wynik widać w PR |
+| `git push` `release/*` i tagów | tak | wydanie |
+| `git branch -d/-D`, `git restore`, `git checkout --` | nie | lokalne, a scalone gałęzie są na GitHubie |
+| `git rm` | nie | usuwa tylko pliki śledzone w repo, każdy da się przywrócić z gita |
+| `git rm -f` / `git rm -rf` | tak | kasuje niezacommitowane zmiany |
+| `rm` / `Remove-Item` (i aliasy) | tak | wzorce nie ograniczą ścieżki do repo |
+| zapisy `gh pr` i `gh issue` (z etykietami) | nie | publiczne, ale w ramach zadania i odwracalne; `gotowe` blokuje hook, `gh pr merge` jest w `deny` |
+| `gh pr create` do `master` | tak | PR wydania |
+| `gh issue delete` / `transfer` / `develop` | tak | nieodwracalne albo tworzą gałąź na GitHubie |
+| `gh api` | tak | dowolny zapis |
+| `gh release`, `gh workflow run`, `gh run rerun/cancel` | tak | wydanie albo wdrożenie |
+| `gh label create/edit/delete` | tak | zmiana etykiet w repozytorium |
+| `gh auth` / `gh repo` / `gh secret` | tak | konto, sekrety i ustawienia repozytorium |
+| `az` | tak | zasoby i koszty chmurowe (`az … delete` zabronione) |
+| nowe paczki (`npm install`/`i`/`add`, `dotnet add package`) | tak | ryzyko łańcucha dostaw |
+| `git reset --hard`, `git clean`, `git stash drop`, `git switch -f` | tak | kasują niezacommitowaną pracę i rzadko są potrzebne |
+| edycja `.claude/**`, `.githooks/**`, `.mcp.json` | tak | zmiana narzędzi i zabezpieczeń agenta |
+
+**Ograniczenia:** reguły w `.claude/settings.json` to wzorce tekstu. Gołe `git push` (bez argumentów) wykonane na
+gałęzi `release/*` nie zapyta, bo wzorce nie widzą bieżącej gałęzi (push na `develop`/`master` i tak blokują hooki).
+Wzorzec `gh pr create *master*` zapyta też, gdy słowo „master” jest w tytule PR-a. Kombinacje flag typu `git rm -rqf`
+nie są wyłapywane przez proste wzorce `*-f*`/`*-rf*`.
+
 ## Co gdzie działa
 
 | | Claude Code | Codex | OpenCode | Antigravity | Gemini CLI | Cursor | Aider |

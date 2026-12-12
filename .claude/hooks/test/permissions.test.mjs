@@ -1,5 +1,4 @@
-// The permission rules of .claude/settings.json (CLAUDE.md, "Narzędzia agenta"): reading never asks, anything that
-// leaves the machine or is hard to undo asks, forbidden commands are blocked.
+// The permission rules of .claude/settings.json (CLAUDE.md, "Narzędzia agenta"): reading and routine work (own branch push, PRs, issues, git rm) never ask; costly, public or irreversible actions ask; forbidden commands are blocked.
 // Claude Code's own matcher cannot run here, so this models its documented behaviour: deny, then ask, then allow;
 // `*` matches any text; every part of a compound command must be allowed, one deny or ask part is enough.
 
@@ -82,15 +81,39 @@ const expectations = {
     'gh project field-list 5 --owner Grzes88',
     'gh project item-add 5 --owner Grzes88 --url https://github.com/Grzes88/MOST/issues/39',
     'gh project item-edit 5 --owner Grzes88 --field Status --value "W toku"',
-    'git fetch && git status && git log --oneline -5',
-    'gh issue view 39; gh pr list; gh run list',
-  ],
-  ask: [
     'git push -u origin feature/39-api-bloga',
     'git push',
     'git branch -D feature/x',
     'git branch -d feature/x',
     'git branch --delete feature/x',
+    'git checkout -- README.md',
+    'git checkout HEAD -- README.md',
+    'git restore README.md',
+    'git restore --staged README.md',
+    'git rm docs/old.md',
+    'git rm -r docs/old',
+    'gh pr create --base develop --title x',
+    'gh pr edit 38 --title x',
+    'gh pr edit 38 --add-label obszar:api',
+    'gh pr comment 38 --body x',
+    'gh pr ready 38',
+    'gh issue create --title x',
+    'gh issue edit 39 --title x',
+    'gh issue edit 39 --add-label typ:fix',
+    'gh issue comment 39 --body x',
+    'gh issue close 39',
+    'gh issue reopen 39',
+    'git fetch && git status && git log --oneline -5',
+    'git status && git push',
+    'gh issue view 39; gh pr list; gh run list',
+    'gh issue view 39; gh issue close 39',
+  ],
+  ask: [
+    'git push -u origin release/v1.2.0',
+    'git push origin v1.2.0',
+    'git push --tags',
+    'git push origin refs/tags/v1.2.0',
+    'git branch -f feature/x HEAD~1',
     'git stash drop',
     'git stash clear',
     'git switch -f develop',
@@ -98,27 +121,21 @@ const expectations = {
     'git switch --discard-changes develop',
     'git switch develop --discard-changes',
     'git switch -C feature/x',
-    'git checkout -- README.md',
-    'git checkout HEAD -- README.md',
     'git checkout .',
     'git checkout -f develop',
-    'git restore README.md',
     'git reset --hard',
     'git reset HEAD~1 --hard',
     'git clean -fd',
-    'gh pr create --base develop --title x',
-    'gh pr edit 38 --title x',
-    'gh pr comment 38 --body x',
-    'gh pr ready 38',
-    'gh issue create --title x',
-    'gh issue edit 39 --title x',
-    'gh issue comment 39 --body x',
-    'gh issue close 39',
-    'gh issue reopen 39',
+    'git rm -f docs/old.md',
+    'git rm -rf docs/old',
+    'gh pr create --base master --head release/v1.2.0',
     'gh issue delete 39',
+    'gh issue transfer 39 other/repo',
+    'gh issue develop 39',
     'gh release create v1.0.0',
     'gh release edit v1.0.0',
     'gh release delete v1.0.0',
+    'gh label delete x',
     'gh api repos/Grzes88/MOST',
     'gh workflow run infra.yml',
     'gh run rerun 1',
@@ -132,8 +149,7 @@ const expectations = {
     'npx nuxt module add image',
     'dotnet add src/Most.Api package Foo',
     'rm -rf dist',
-    'git status && git push',
-    'gh issue view 39; gh issue close 39',
+    'git status && git push origin release/v1.2.0',
   ],
   blocked: [
     'git push origin develop',
@@ -142,6 +158,7 @@ const expectations = {
     'git push --force',
     'git push --force-with-lease origin feature/x',
     'git push -f origin feature/x',
+    'git push --no-verify',
     'git commit --no-verify -m "feat: x"',
     'gh pr merge 38',
     'gh issue edit 39 --add-label gotowe',
@@ -177,7 +194,7 @@ describe('permissions', () => {
     }
   })
   it('asks before editing the agent tools and the git hooks', () => {
-    for (const path of ['.claude/settings.json', '.claude/hooks/**', '.githooks/**', '.mcp.json']) {
+    for (const path of ['.claude/**', '.githooks/**', '.mcp.json']) {
       assert.ok(permissions.ask.includes(`Edit(./${path})`), path)
     }
   })
