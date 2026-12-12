@@ -117,6 +117,7 @@ describe('applyRouteMap (pages:resolved)', () => {
       page(undefined, '/:workspace()', [
         page('workspace.overview', ''),
         page('workspace.members', 'members'),
+        page('site.settings', 'site'),
         page('content.categories', 'categories'),
         page('content.recipes', 'recipes'),
         page('content.recipeNew', 'recipes/new'),
@@ -138,6 +139,7 @@ describe('applyRouteMap (pages:resolved)', () => {
     expect(Object.fromEntries(workspace.children!.map((c) => [c.name, c.path]))).toEqual({
       'workspace.overview': '',
       'workspace.members': 'zespol',
+      'site.settings': 'blog',
       'content.categories': 'kategorie',
       'content.recipes': 'przepisy',
       'content.recipeNew': 'przepisy/nowy',

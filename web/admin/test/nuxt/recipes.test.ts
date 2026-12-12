@@ -527,6 +527,38 @@ describe('recipe editing', () => {
     expect(wrapper.text()).toContain('Publikuje osoba z uprawnieniem do publikacji.')
   })
 
+  it('links to the recipe on the blog only while readers can see it', async () => {
+    await openWorkspace([...OWNER, 'Site.View'])
+    fakeApi.site.get.mockResolvedValue({ domain: 'rondelek.goodpages.eu' })
+    fakeApi.recipes.get.mockResolvedValue(
+      recipe({ status: 'Published', publishedAt: '2026-12-01T08:00:00Z' }),
+    )
+    const published = await mountEdit()
+
+    expect(published.find('[data-testid="view-on-blog"]').attributes('href')).toBe(
+      'https://rondelek.goodpages.eu/przepisy/zurek-na-domowym-zakwasie',
+    )
+
+    clearNuxtData()
+    fakeApi.recipes.get.mockResolvedValue(
+      recipe({ status: 'Scheduled', publishedAt: '2099-12-01T08:00:00Z' }),
+    )
+    const scheduled = await mountEdit()
+    expect(scheduled.find('[data-testid="view-on-blog"]').exists()).toBe(false)
+  })
+
+  it('shows no blog link without a domain or without access to the blog settings', async () => {
+    fakeApi.recipes.get.mockResolvedValue(
+      recipe({ status: 'Published', publishedAt: '2026-12-01T08:00:00Z' }),
+    )
+    fakeApi.site.get.mockResolvedValue({ domain: 'rondelek.goodpages.eu' })
+    const wrapper = await mountEdit()
+
+    // OWNER here has no Site.View: the settings are not even read.
+    expect(fakeApi.site.get).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-testid="view-on-blog"]').exists()).toBe(false)
+  })
+
   it('does not save a form with mistakes', async () => {
     const wrapper = await mountEdit()
 
