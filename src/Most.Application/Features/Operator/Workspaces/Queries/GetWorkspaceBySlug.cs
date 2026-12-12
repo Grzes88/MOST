@@ -23,7 +23,7 @@ public static class GetWorkspaceBySlug
             return await db.Workspaces
                        .AsNoTracking()
                        .Where(w => w.Slug == slug)
-                       .Select(WorkspaceListItemDto.AsDto)
+                       .Select(WorkspaceListItemDto.AsDto(db.WorkspaceSites.IgnoreQueryFilters()))
                        .FirstOrDefaultAsync(ct)
                    ?? throw new NotFoundException<Workspace>(slug);
         }

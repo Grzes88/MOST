@@ -340,4 +340,37 @@
   <data name="content.related_limit_invalid" xml:space="preserve">
     <value>Liczba podobnych przepisów musi być od {From} do {To}.</value>
   </data>
+  <data name="workspaces.site_name_required" xml:space="preserve">
+    <value>Podaj nazwę bloga.</value>
+  </data>
+  <data name="workspaces.site_name_too_long" xml:space="preserve">
+    <value>Nazwa bloga może mieć najwyżej {MaxLength} znaków.</value>
+  </data>
+  <data name="workspaces.site_tagline_too_long" xml:space="preserve">
+    <value>Podtytuł może mieć najwyżej {MaxLength} znaków.</value>
+  </data>
+  <data name="workspaces.site_accent_color_invalid" xml:space="preserve">
+    <value>Kolor akcentu musi mieć postać #RRGGBB.</value>
+  </data>
+  <data name="workspaces.site_accent_contrast_too_low" xml:space="preserve">
+    <value>Kolor akcentu ma za mały kontrast z białym tekstem (wymagane co najmniej 4,5:1).</value>
+  </data>
+  <data name="workspaces.site_contact_email_invalid" xml:space="preserve">
+    <value>Podaj poprawny adres e-mail.</value>
+  </data>
+  <data name="workspaces.site_social_link_invalid" xml:space="preserve">
+    <value>Link musi zaczynać się od https:// i prowadzić do serwisu tej platformy.</value>
+  </data>
+  <data name="workspaces.site_about_too_long" xml:space="preserve">
+    <value>Tekst „O blogu” może mieć najwyżej {MaxLength} znaków.</value>
+  </data>
+  <data name="workspaces.site_privacy_policy_too_long" xml:space="preserve">
+    <value>Polityka prywatności może mieć najwyżej {MaxLength} znaków.</value>
+  </data>
+  <data name="workspaces.site_domain_invalid" xml:space="preserve">
+    <value>Podaj samą domenę, np. blog.example.com, bez https:// i ukośników.</value>
+  </data>
+  <data name="workspaces.site_domain_taken" xml:space="preserve">
+    <value>Ta domena jest już przypisana do innej przestrzeni.</value>
+  </data>
 </root>

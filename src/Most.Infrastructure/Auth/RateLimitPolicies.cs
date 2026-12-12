@@ -19,12 +19,19 @@ public static class RateLimitPolicies
 
     /// <summary>
     /// Public Delivery API: 120 requests per minute per client IP by default, its own counter. Fronts render on
-    /// their server, so in spec 006 the front's server needs its own key or limit (docs/api/delivery.md).
+    /// their server; the build of the static blogs sends a build key and gets <see cref="DeliveryBuild"/>.
     /// </summary>
     public const string Delivery = "Delivery";
+
+    /// <summary>
+    /// Not a policy of its own: the Delivery partition of requests with a valid build key (<c>X-Most-Build-Key</c>),
+    /// 1200 per minute by default, one counter for all of them. Options: <c>RateLimiting:DeliveryBuild</c>.
+    /// </summary>
+    public const string DeliveryBuild = "DeliveryBuild";
 
     public const int SignInDefaultLimit = 10;
     public const int RefreshDefaultLimit = 60;
     public const int ChangePasswordDefaultLimit = SignInDefaultLimit;
     public const int DeliveryDefaultLimit = 120;
+    public const int DeliveryBuildDefaultLimit = 1200;
 }

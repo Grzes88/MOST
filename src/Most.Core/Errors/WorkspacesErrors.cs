@@ -20,4 +20,16 @@ public static class WorkspacesErrors
     public const string PermissionChangesRequired = "workspaces.permission_changes_required";
     public const string PermissionInvalid = "workspaces.permission_invalid";
     public const string OwnerRoleRequired = "workspaces.owner_role_required";
+
+    public const string SiteNameRequired = "workspaces.site_name_required";
+    public const string SiteNameTooLong = "workspaces.site_name_too_long";
+    public const string SiteTaglineTooLong = "workspaces.site_tagline_too_long";
+    public const string SiteAccentColorInvalid = "workspaces.site_accent_color_invalid";
+    public const string SiteAccentContrastTooLow = "workspaces.site_accent_contrast_too_low";
+    public const string SiteContactEmailInvalid = "workspaces.site_contact_email_invalid";
+    public const string SiteSocialLinkInvalid = "workspaces.site_social_link_invalid";
+    public const string SiteAboutTooLong = "workspaces.site_about_too_long";
+    public const string SitePrivacyPolicyTooLong = "workspaces.site_privacy_policy_too_long";
+    public const string SiteDomainInvalid = "workspaces.site_domain_invalid";
+    public const string SiteDomainTaken = "workspaces.site_domain_taken";
 }

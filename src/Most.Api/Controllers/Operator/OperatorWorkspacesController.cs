@@ -30,6 +30,15 @@ public sealed class OperatorWorkspacesController(ISender sender) : ControllerBas
         return StatusCode(StatusCodes.Status201Created, id);
     }
 
+    [HttpPut("{id:guid}/site/domain")]
+    [RequiresOperator]
+    public async Task<IActionResult> ChangeSiteDomain(Guid id, ChangeWorkspaceSiteDomain.Command command, CancellationToken ct)
+    {
+        // The workspace comes from the route, never from the body.
+        await sender.Send(command with { WorkspaceId = id }, ct);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/suspend")]
     [RequiresOperator]
     public async Task<IActionResult> SuspendWorkspace(Guid id, CancellationToken ct)
