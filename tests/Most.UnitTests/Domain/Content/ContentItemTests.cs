@@ -52,6 +52,8 @@ public sealed class ContentItemTests
     [Theory]
     [InlineData("nowy")]
     [InlineData(" NOWY ")]
+    [InlineData("strona")]
+    [InlineData(" Strona ")]
     public void ReservedSlug_Throws_OnCreateAndChange(string slug)
     {
         Should.Throw<DomainException>(() => ContentItem.CreateRecipe(WorkspaceId, Author, "Nowy", slug, Now))
