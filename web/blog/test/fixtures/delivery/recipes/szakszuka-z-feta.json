@@ -1,0 +1,108 @@
+{
+  "slug": "szakszuka-z-feta",
+  "title": "Szakszuka z fetą",
+  "summary": "Jajka w pikantnym sosie pomidorowym, na jedną patelnię.",
+  "language": "pl",
+  "image": {
+    "alt": "Szakszuka na patelni",
+    "width": 1600,
+    "height": 1200,
+    "variants": [
+      {
+        "url": "https://media.blog.example/media/szakszuka-z-feta/400.webp",
+        "width": 400,
+        "height": 300
+      },
+      {
+        "url": "https://media.blog.example/media/szakszuka-z-feta/800.webp",
+        "width": 800,
+        "height": 600
+      },
+      {
+        "url": "https://media.blog.example/media/szakszuka-z-feta/1600.webp",
+        "width": 1600,
+        "height": 1200
+      }
+    ]
+  },
+  "category": {
+    "name": "Śniadanie",
+    "slug": "sniadanie"
+  },
+  "tags": ["wege", "szybkie"],
+  "servings": 2,
+  "difficulty": "Easy",
+  "times": {
+    "prepMinutes": 10,
+    "cookMinutes": 15,
+    "totalMinutes": 25,
+    "prepTime": "PT10M",
+    "cookTime": "PT15M",
+    "totalTime": "PT25M"
+  },
+  "ingredients": [
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000022",
+      "quantity": 400,
+      "unit": "g",
+      "name": "pomidorów z puszki",
+      "note": null,
+      "group": null,
+      "text": "400 g pomidorów z puszki"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000023",
+      "quantity": 4,
+      "unit": "szt.",
+      "name": "jajka",
+      "note": null,
+      "group": null,
+      "text": "4 szt. jajka"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000024",
+      "quantity": 80,
+      "unit": "g",
+      "name": "fety",
+      "note": null,
+      "group": null,
+      "text": "80 g fety"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000025",
+      "quantity": 1,
+      "unit": "szt.",
+      "name": "papryka",
+      "note": null,
+      "group": null,
+      "text": "1 szt. papryka"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Podsmaż paprykę, dodaj pomidory i duś 5 minut.",
+      "timerSeconds": null,
+      "timerLabel": null,
+      "ingredientKeys": ["0193a5f2-7c1e-7b2a-9d3e-000000000022"]
+    },
+    {
+      "text": "Zrób wgłębienia, wbij jajka i gotuj pod przykryciem.",
+      "timerSeconds": 600,
+      "timerLabel": null,
+      "ingredientKeys": []
+    },
+    {
+      "text": "Posyp fetą i podawaj z pieczywem.",
+      "timerSeconds": null,
+      "timerLabel": null,
+      "ingredientKeys": []
+    }
+  ],
+  "tip": null,
+  "publishedAt": "2026-12-09T08:00:00+00:00",
+  "updatedAt": "2026-12-09T08:00:00+00:00",
+  "seo": {
+    "title": "Szakszuka z fetą",
+    "description": "Jajka w pikantnym sosie pomidorowym, na jedną patelnię."
+  }
+}

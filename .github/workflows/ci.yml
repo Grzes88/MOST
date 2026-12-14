@@ -140,6 +140,56 @@ jobs:
       - name: Generate
         run: npm run generate
 
+  blog:
+    name: Blog (Vue)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web/blog
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/blog/package-lock.json
+
+      # Also runs "nuxt prepare" (postinstall). The blog extends web/shared and reuses the panel's ESLint rule
+      # (web/admin/eslint-rules), which needs no install of the panel.
+      - name: Install
+        run: npm ci
+
+      - name: Audit script tests
+        run: npm run test:scripts
+
+      - name: npm audit
+        run: npm run check:audit
+
+      - name: Lint
+        run: npm run lint
+
+      # Vitest projects "unit" and "nuxt".
+      - name: Tests
+        run: npm run test
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # The whole blog from the fixture data (test/fixtures/delivery), without network. The dummy build key
+      # checks that a key never reaches the output (check:output); it is not a secret.
+      - name: Generate (fixture)
+        env:
+          MOST_BUILD_KEY: ci-dummy-build-key-not-a-secret
+        run: npm run generate:fixture
+
+      # Recipe JSON-LD with Google's required and recommended fields, semantic HTML, payload without API fields,
+      # no build key, no external assets, CSP without unsafe-inline.
+      - name: Check output
+        env:
+          MOST_BUILD_KEY: ci-dummy-build-key-not-a-secret
+        run: npm run check:output
+
   infra:
     name: Infra (Bicep)
     runs-on: ubuntu-latest

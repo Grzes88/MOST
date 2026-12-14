@@ -1,0 +1,202 @@
+{
+  "slug": "zurek-na-domowym-zakwasie",
+  "title": "Żurek na domowym zakwasie",
+  "summary": "Kwaśny, aromatyczny, z białą kiełbasą i jajkiem. Zakwas nastawiasz raz, a starcza na kilka garnków.",
+  "language": "pl",
+  "image": {
+    "alt": "Żurek w glinianej misce z jajkiem i białą kiełbasą",
+    "width": 1600,
+    "height": 1200,
+    "variants": [
+      {
+        "url": "https://media.blog.example/media/zurek-na-domowym-zakwasie/400.webp",
+        "width": 400,
+        "height": 300
+      },
+      {
+        "url": "https://media.blog.example/media/zurek-na-domowym-zakwasie/800.webp",
+        "width": 800,
+        "height": 600
+      },
+      {
+        "url": "https://media.blog.example/media/zurek-na-domowym-zakwasie/1600.webp",
+        "width": 1600,
+        "height": 1200
+      }
+    ]
+  },
+  "category": {
+    "name": "Zupy",
+    "slug": "zupy"
+  },
+  "tags": ["wielkanoc", "kuchnia polska", "na zakwasie"],
+  "servings": 4,
+  "difficulty": "Medium",
+  "times": {
+    "prepMinutes": 30,
+    "cookMinutes": 60,
+    "totalMinutes": 90,
+    "prepTime": "PT30M",
+    "cookTime": "PT1H",
+    "totalTime": "PT1H30M"
+  },
+  "ingredients": [
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000001",
+      "quantity": 500,
+      "unit": "ml",
+      "name": "zakwasu na żurek",
+      "note": null,
+      "group": null,
+      "text": "500 ml zakwasu na żurek"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000002",
+      "quantity": 400,
+      "unit": "g",
+      "name": "białej kiełbasy",
+      "note": null,
+      "group": null,
+      "text": "400 g białej kiełbasy"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000003",
+      "quantity": 150,
+      "unit": "g",
+      "name": "wędzonego boczku",
+      "note": null,
+      "group": null,
+      "text": "150 g wędzonego boczku"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000004",
+      "quantity": 4,
+      "unit": "szt.",
+      "name": "ziemniaki",
+      "note": null,
+      "group": null,
+      "text": "4 szt. ziemniaki"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000005",
+      "quantity": 4,
+      "unit": "szt.",
+      "name": "jajek",
+      "note": null,
+      "group": null,
+      "text": "4 szt. jajek"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000006",
+      "quantity": 3,
+      "unit": "ząbki",
+      "name": "czosnku",
+      "note": null,
+      "group": null,
+      "text": "3 ząbki czosnku"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000007",
+      "quantity": 1,
+      "unit": "łyżka",
+      "name": "suszonego majeranku",
+      "note": null,
+      "group": null,
+      "text": "1 łyżka suszonego majeranku"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000008",
+      "quantity": 100,
+      "unit": "ml",
+      "name": "śmietany 18%",
+      "note": null,
+      "group": null,
+      "text": "100 ml śmietany 18%"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000009",
+      "quantity": 1,
+      "unit": "l",
+      "name": "wody",
+      "note": null,
+      "group": null,
+      "text": "1 l wody"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000010",
+      "quantity": 2,
+      "unit": "szt.",
+      "name": "liście laurowe",
+      "note": null,
+      "group": null,
+      "text": "2 szt. liście laurowe"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000011",
+      "quantity": null,
+      "unit": null,
+      "name": "sól i pieprz",
+      "note": "do smaku",
+      "group": null,
+      "text": "sól i pieprz (do smaku)"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Kiełbasę zalej wodą, dodaj liście laurowe i gotuj na małym ogniu 20 minut. Wyjmij kiełbasę, wywar zostaw.",
+      "timerSeconds": 1200,
+      "timerLabel": "Wywar z kiełbasy",
+      "ingredientKeys": [
+        "0193a5f2-7c1e-7b2a-9d3e-000000000002",
+        "0193a5f2-7c1e-7b2a-9d3e-000000000009",
+        "0193a5f2-7c1e-7b2a-9d3e-000000000010"
+      ]
+    },
+    {
+      "text": "Boczek pokrój w kostkę i podsmaż w garnku do zrumienienia. Dodaj przeciśnięty czosnek na ostatnią minutę.",
+      "timerSeconds": null,
+      "timerLabel": null,
+      "ingredientKeys": [
+        "0193a5f2-7c1e-7b2a-9d3e-000000000003",
+        "0193a5f2-7c1e-7b2a-9d3e-000000000006"
+      ]
+    },
+    {
+      "text": "Wlej wywar, dodaj pokrojone ziemniaki i gotuj, aż będą miękkie.",
+      "timerSeconds": 900,
+      "timerLabel": "Ziemniaki",
+      "ingredientKeys": ["0193a5f2-7c1e-7b2a-9d3e-000000000004"]
+    },
+    {
+      "text": "Wlej zakwas, wymieszaj i zagotuj. Dopraw majerankiem, solą i pieprzem.",
+      "timerSeconds": null,
+      "timerLabel": null,
+      "ingredientKeys": [
+        "0193a5f2-7c1e-7b2a-9d3e-000000000001",
+        "0193a5f2-7c1e-7b2a-9d3e-000000000007"
+      ]
+    },
+    {
+      "text": "Zdejmij z ognia, zahartuj śmietanę kilkoma łyżkami zupy i wlej do garnka.",
+      "timerSeconds": null,
+      "timerLabel": null,
+      "ingredientKeys": ["0193a5f2-7c1e-7b2a-9d3e-000000000008"]
+    },
+    {
+      "text": "Podawaj z pokrojoną kiełbasą i połówkami jajek ugotowanych na twardo.",
+      "timerSeconds": 600,
+      "timerLabel": null,
+      "ingredientKeys": [
+        "0193a5f2-7c1e-7b2a-9d3e-000000000002",
+        "0193a5f2-7c1e-7b2a-9d3e-000000000005"
+      ]
+    }
+  ],
+  "tip": "Zakwas wlewaj na końcu i już nie gotuj zupy długo, bo straci kwaśność.",
+  "publishedAt": "2026-12-12T08:00:00+00:00",
+  "updatedAt": "2026-12-13T09:30:00+00:00",
+  "seo": {
+    "title": "Żurek na domowym zakwasie",
+    "description": "Kwaśny, aromatyczny, z białą kiełbasą i jajkiem. Zakwas nastawiasz raz, a starcza na kilka garnków."
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "site": {
+    "skipToContent": "Przejdź do treści",
+    "nav": {
+      "label": "Główne menu",
+      "recipes": "Przepisy",
+      "categories": "Kategorie",
+      "about": "O blogu"
+    },
+    "search": "Szukaj przepisu",
+    "openMenu": "Otwórz menu",
+    "closeMenu": "Zamknij menu",
+    "menu": {
+      "allRecipes": "Wszystkie przepisy",
+      "categories": "Kategorie",
+      "count": "{count} przepis | {count} przepisy | {count} przepisów"
+    },
+    "footer": {
+      "label": "Stopka",
+      "privacy": "Polityka prywatności",
+      "contact": "Kontakt",
+      "social": "Znajdziesz nas też tutaj",
+      "copyright": "© {year} {name}"
+    },
+    "social": {
+      "youTube": "YouTube",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "tikTok": "TikTok",
+      "pinterest": "Pinterest"
+    },
+    "notFound": {
+      "title": "Nie ma takiej strony",
+      "text": "Może przepis zmienił adres albo został usunięty. Spróbuj go wyszukać.",
+      "home": "Wróć na stronę główną",
+      "search": "Szukaj przepisu"
+    },
+    "error": {
+      "title": "Coś poszło nie tak",
+      "text": "Odśwież stronę albo wróć za chwilę."
+    }
+  },
+  "home": {
+    "latestRecipe": "Najnowszy przepis",
+    "seeRecipe": "Zobacz przepis",
+    "latest": "Najnowsze przepisy",
+    "allRecipes": "Wszystkie przepisy",
+    "allCategories": "Wszystkie",
+    "categories": "Kategorie przepisów",
+    "cookPromo": {
+      "title": "Gotuj krok po kroku",
+      "text": "Każdy przepis ma tryb gotowania: duże litery, minutniki i ekran, który nie gaśnie."
+    },
+    "empty": "Pierwsze przepisy już wkrótce.",
+    "allRecipesLink": "Wszystkie przepisy →"
+  },
+  "recipe": {
+    "breadcrumbs": "Okruszki",
+    "minutes": "{count} min",
+    "servings": "{count} porcja | {count} porcje | {count} porcji",
+    "prep": "Przygotowanie",
+    "cook": "Gotowanie",
+    "time": "Czas",
+    "yield": "Porcje",
+    "level": "Poziom",
+    "difficulty": {
+      "Easy": "łatwy",
+      "Medium": "średni",
+      "Hard": "trudny"
+    },
+    "published": "Opublikowano",
+    "updated": "zaktualizowano",
+    "cookMode": "Tryb gotowania",
+    "share": "Udostępnij",
+    "print": "Drukuj",
+    "linkCopied": "Link skopiowany.",
+    "shareFailed": "Nie udało się skopiować linku.",
+    "ingredients": "Składniki",
+    "fewerServings": "Mniej porcji",
+    "moreServings": "Więcej porcji",
+    "copyList": "Kopiuj listę zakupów",
+    "listCopied": "Lista skopiowana.",
+    "steps": "Przygotowanie",
+    "step": "Krok {number}",
+    "timer": "Minutnik {minutes}",
+    "tip": "Wskazówka",
+    "tags": "Tagi",
+    "related": "Może też Ci zasmakować",
+    "separator": " · ",
+    "note": "({note})"
+  },
+  "list": {
+    "recipesTitle": "Przepisy",
+    "recipesDescription": "Wszystkie przepisy bloga {name}.",
+    "categoryDescription": "Przepisy z kategorii {name}.",
+    "tagTitle": "#{name}",
+    "tagDescription": "Przepisy z tagiem {name}.",
+    "count": "{count} przepis | {count} przepisy | {count} przepisów",
+    "pageTitle": "{title} — strona {page}",
+    "pagination": "Strony",
+    "previous": "Poprzednia",
+    "next": "Następna",
+    "page": "Strona {page}",
+    "pageOf": "Strona {page} z {count}"
+  },
+  "search": {
+    "title": "Szukaj",
+    "label": "Szukaj przepisu",
+    "placeholder": "Np. zupa, kurczak, szarlotka",
+    "back": "Wróć",
+    "results": "{count} przepis dla „{query}” | {count} przepisy dla „{query}” | {count} przepisów dla „{query}”",
+    "none": "Nic nie znaleźliśmy dla „{query}”.",
+    "hint": "Wpisz nazwę dania albo składnika.",
+    "loading": "Wczytuję przepisy…",
+    "failed": "Nie udało się wczytać wyszukiwarki. Odśwież stronę.",
+    "browse": "Nie to? Przejrzyj kategorie"
+  },
+  "pages": {
+    "aboutTitle": "O blogu",
+    "privacyTitle": "Polityka prywatności"
+  },
+  "cook": {
+    "label": "Tryb gotowania: {title}",
+    "close": "Zamknij tryb gotowania",
+    "stepOf": "Krok {current} z {count}",
+    "goToStep": "Przejdź do kroku {number}",
+    "needed": "Potrzebne w tym kroku",
+    "startTimer": "Uruchom minutnik · {time}",
+    "timerOf": "{label} · koniec {time}",
+    "timerLeft": "zostało",
+    "timerDone": "Gotowe!",
+    "timerStep": "Krok {number}",
+    "stopTimer": "Wyłącz minutnik: {label}",
+    "back": "Wstecz",
+    "next": "Dalej",
+    "nextStep": "Krok {number}: {text}",
+    "finishPreview": "Koniec gotowania",
+    "wakeOn": "Ekran nie zgaśnie",
+    "wakeOff": "Ekran może zgasnąć. Dotknij, żeby nie gasł",
+    "wakeUnsupported": "Ta przeglądarka nie potrafi utrzymać włączonego ekranu",
+    "photo": {
+      "title": "Tak ma wyglądać",
+      "hint": "Dotknij, żeby powiększyć",
+      "close": "Zamknij zdjęcie",
+      "back": "Wróć do kroku",
+      "swipe": "albo przesuń w dół"
+    },
+    "finish": {
+      "done": "Jedyny krok za Tobą | Wszystkie {count} kroki za Tobą | Wszystkie {count} kroków za Tobą",
+      "title": "Smacznego!",
+      "summary": "{title} · {servings}",
+      "backToRecipe": "Wróć do przepisu",
+      "share": "Udostępnij przepis",
+      "restart": "Gotuj od początku"
+    }
+  }
+}

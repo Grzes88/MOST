@@ -1,0 +1,93 @@
+{
+  "slug": "barszcz-czerwony-na-zakwasie",
+  "title": "Barszcz czerwony na zakwasie",
+  "summary": "Klarowny, słodko-kwaśny, do uszek albo do kubka.",
+  "language": "pl",
+  "image": {
+    "alt": "Barszcz czerwony w filiżance",
+    "width": 1600,
+    "height": 1200,
+    "variants": [
+      {
+        "url": "https://media.blog.example/media/barszcz-czerwony-na-zakwasie/400.webp",
+        "width": 400,
+        "height": 300
+      },
+      {
+        "url": "https://media.blog.example/media/barszcz-czerwony-na-zakwasie/800.webp",
+        "width": 800,
+        "height": 600
+      },
+      {
+        "url": "https://media.blog.example/media/barszcz-czerwony-na-zakwasie/1600.webp",
+        "width": 1600,
+        "height": 1200
+      }
+    ]
+  },
+  "category": {
+    "name": "Zupy",
+    "slug": "zupy"
+  },
+  "tags": ["wigilia", "na zakwasie", "kuchnia polska"],
+  "servings": 6,
+  "difficulty": "Medium",
+  "times": {
+    "prepMinutes": 20,
+    "cookMinutes": 30,
+    "totalMinutes": 50,
+    "prepTime": "PT20M",
+    "cookTime": "PT30M",
+    "totalTime": "PT50M"
+  },
+  "ingredients": [
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000037",
+      "quantity": 1,
+      "unit": "kg",
+      "name": "buraków",
+      "note": null,
+      "group": null,
+      "text": "1 kg buraków"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000038",
+      "quantity": 500,
+      "unit": "ml",
+      "name": "zakwasu buraczanego",
+      "note": null,
+      "group": null,
+      "text": "500 ml zakwasu buraczanego"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000039",
+      "quantity": 2,
+      "unit": "ząbki",
+      "name": "czosnku",
+      "note": null,
+      "group": null,
+      "text": "2 ząbki czosnku"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Buraki obierz i gotuj w wodzie z czosnkiem.",
+      "timerSeconds": null,
+      "timerLabel": null,
+      "ingredientKeys": ["0193a5f2-7c1e-7b2a-9d3e-000000000037"]
+    },
+    {
+      "text": "Odcedź, dodaj zakwas i podgrzej bez gotowania.",
+      "timerSeconds": 600,
+      "timerLabel": null,
+      "ingredientKeys": []
+    }
+  ],
+  "tip": null,
+  "publishedAt": "2026-12-05T08:00:00+00:00",
+  "updatedAt": "2026-12-05T08:00:00+00:00",
+  "seo": {
+    "title": "Barszcz czerwony na zakwasie",
+    "description": "Klarowny, słodko-kwaśny, do uszek albo do kubka."
+  }
+}

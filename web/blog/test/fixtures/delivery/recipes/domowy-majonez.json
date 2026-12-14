@@ -1,0 +1,108 @@
+{
+  "slug": "domowy-majonez",
+  "title": "Domowy majonez",
+  "summary": "Gęsty i łagodny, gotowy w pięć minut.",
+  "language": "pl",
+  "image": {
+    "alt": "Majonez w słoiku",
+    "width": 1600,
+    "height": 1200,
+    "variants": [
+      {
+        "url": "https://media.blog.example/media/domowy-majonez/400.webp",
+        "width": 400,
+        "height": 300
+      },
+      {
+        "url": "https://media.blog.example/media/domowy-majonez/800.webp",
+        "width": 800,
+        "height": 600
+      },
+      {
+        "url": "https://media.blog.example/media/domowy-majonez/1600.webp",
+        "width": 1600,
+        "height": 1200
+      }
+    ]
+  },
+  "category": {
+    "name": "Sosy i dodatki",
+    "slug": "sosy"
+  },
+  "tags": ["szybkie"],
+  "servings": 8,
+  "difficulty": "Easy",
+  "times": {
+    "prepMinutes": 10,
+    "cookMinutes": 0,
+    "totalMinutes": 10,
+    "prepTime": "PT10M",
+    "cookTime": "PT0H",
+    "totalTime": "PT10M"
+  },
+  "ingredients": [
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000026",
+      "quantity": 1,
+      "unit": "szt.",
+      "name": "żółtko",
+      "note": null,
+      "group": null,
+      "text": "1 szt. żółtko"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000027",
+      "quantity": 250,
+      "unit": "ml",
+      "name": "oleju rzepakowego",
+      "note": null,
+      "group": null,
+      "text": "250 ml oleju rzepakowego"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000028",
+      "quantity": 1,
+      "unit": "łyżeczka",
+      "name": "musztardy",
+      "note": null,
+      "group": null,
+      "text": "1 łyżeczka musztardy"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000029",
+      "quantity": 1,
+      "unit": "łyżka",
+      "name": "soku z cytryny",
+      "note": null,
+      "group": null,
+      "text": "1 łyżka soku z cytryny"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Żółtko utrzyj z musztardą.",
+      "timerSeconds": null,
+      "timerLabel": null,
+      "ingredientKeys": ["0193a5f2-7c1e-7b2a-9d3e-000000000026"]
+    },
+    {
+      "text": "Wlewaj olej cienkim strumieniem, cały czas miksując.",
+      "timerSeconds": 600,
+      "timerLabel": null,
+      "ingredientKeys": []
+    },
+    {
+      "text": "Dopraw sokiem z cytryny i solą.",
+      "timerSeconds": null,
+      "timerLabel": null,
+      "ingredientKeys": []
+    }
+  ],
+  "tip": null,
+  "publishedAt": "2026-12-08T08:00:00+00:00",
+  "updatedAt": "2026-12-08T08:00:00+00:00",
+  "seo": {
+    "title": "Domowy majonez",
+    "description": "Gęsty i łagodny, gotowy w pięć minut."
+  }
+}

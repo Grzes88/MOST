@@ -266,15 +266,17 @@ public sealed class RecipesTests(MostApiFactory factory)
         (await RedirectsAsync(workspaceId, id)).ShouldBeEmpty();
     }
 
-    [Fact]
-    public async Task ReservedSlug_IsSkippedFromTitle_AndRefusedOnSave()
+    [Theory]
+    [InlineData("Nowy", "nowy")]
+    [InlineData("Strona", "strona")]
+    public async Task ReservedSlug_IsSkippedFromTitle_AndRefusedOnSave(string title, string reserved)
     {
         var (client, workspaceId) = await OwnerAsync();
-        var (id, categoryId) = await client.CreateCompleteRecipeAsync(workspaceId, publish: false, "Nowy");
+        var (id, categoryId) = await client.CreateCompleteRecipeAsync(workspaceId, publish: false, title);
         var current = await client.GetRecipeAsync(workspaceId, id);
-        current.Slug.ShouldBe("nowy-2");
+        current.Slug.ShouldBe($"{reserved}-2");
 
-        using var refused = await client.PutAsJsonAsync(Recipe(workspaceId, id), CompleteBody(current, categoryId, slug: "nowy"), Ct);
+        using var refused = await client.PutAsJsonAsync(Recipe(workspaceId, id), CompleteBody(current, categoryId, slug: reserved), Ct);
 
         (await refused.ErrorAsync(HttpStatusCode.BadRequest)).Code.ShouldBe(ContentErrors.SlugReserved);
     }

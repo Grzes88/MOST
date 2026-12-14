@@ -13,6 +13,11 @@
   `v-html` (`web/shared/markdown`): surowy HTML jako tekst, linki tylko `https:`/`mailto:`, zewnętrzne z
   `rel="nofollow noopener noreferrer"`; testy XSS (`javascript:`, `vbscript:`, `data:`, encje, `<script>`,
   `<img onerror>`, link bez schematu). Linki social tylko https na domenach serwisów, kolor akcentu z kontrastem ≥ 4,5:1.
+- Blog (006c, `web/blog`): CSP bez `unsafe-inline` (skróty skryptów), `img-src` tylko własna domena i origin
+  mediów z konfiguracji (inne zdjęcie przerywa budowanie), bez zewnętrznych skryptów, czcionek i ciasteczek. Klucz
+  budowania czytany ze zmiennej środowiskowej w chwili zapytania, nigdy w `runtimeConfig`, logach ani błędach; CI
+  buduje z kluczem atrapą i sprawdza, że nie ma go w żadnym pliku wyniku. W HTML i `_payload` tylko pola potrzebne
+  stronie. JSON-LD z ucieczką `<` (nie zamknie `<script>`). Kolor akcentu przyjmowany tylko jako `#rrggbb`.
 - Domena bloga ustawiana tylko przez operatora (`[RequiresOperator]`), unikalna globalnie (409).
 - Klucz budowania Delivery (`X-Most-Build-Key`): tylko w Key Vault i sekrecie environmentu GitHuba, porównanie skrótów
   w stałym czasie, zły klucz nieodróżnialny od braku, nigdy w logach (test na poziomie Verbose); daje tylko wyższy limit.

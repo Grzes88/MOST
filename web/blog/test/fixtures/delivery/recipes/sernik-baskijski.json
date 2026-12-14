@@ -1,0 +1,108 @@
+{
+  "slug": "sernik-baskijski",
+  "title": "Sernik baskijski",
+  "summary": "Przypalony z wierzchu, kremowy w środku.",
+  "language": "pl",
+  "image": {
+    "alt": "Sernik baskijski na desce",
+    "width": 1600,
+    "height": 1200,
+    "variants": [
+      {
+        "url": "https://media.blog.example/media/sernik-baskijski/400.webp",
+        "width": 400,
+        "height": 300
+      },
+      {
+        "url": "https://media.blog.example/media/sernik-baskijski/800.webp",
+        "width": 800,
+        "height": 600
+      },
+      {
+        "url": "https://media.blog.example/media/sernik-baskijski/1600.webp",
+        "width": 1600,
+        "height": 1200
+      }
+    ]
+  },
+  "category": {
+    "name": "Desery",
+    "slug": "desery"
+  },
+  "tags": ["na święta"],
+  "servings": 10,
+  "difficulty": "Medium",
+  "times": {
+    "prepMinutes": 20,
+    "cookMinutes": 40,
+    "totalMinutes": 60,
+    "prepTime": "PT20M",
+    "cookTime": "PT40M",
+    "totalTime": "PT1H"
+  },
+  "ingredients": [
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000030",
+      "quantity": 1,
+      "unit": "kg",
+      "name": "twarogu sernikowego",
+      "note": null,
+      "group": null,
+      "text": "1 kg twarogu sernikowego"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000031",
+      "quantity": 5,
+      "unit": "szt.",
+      "name": "jajek",
+      "note": null,
+      "group": null,
+      "text": "5 szt. jajek"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000032",
+      "quantity": 200,
+      "unit": "g",
+      "name": "cukru",
+      "note": null,
+      "group": null,
+      "text": "200 g cukru"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000033",
+      "quantity": 300,
+      "unit": "ml",
+      "name": "śmietanki 30%",
+      "note": null,
+      "group": null,
+      "text": "300 ml śmietanki 30%"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Zmiksuj wszystkie składniki na gładką masę.",
+      "timerSeconds": null,
+      "timerLabel": null,
+      "ingredientKeys": ["0193a5f2-7c1e-7b2a-9d3e-000000000030"]
+    },
+    {
+      "text": "Piecz w 220°C, aż wierzch mocno się przypiecze.",
+      "timerSeconds": 600,
+      "timerLabel": null,
+      "ingredientKeys": []
+    },
+    {
+      "text": "Wystudź i schłodź przez noc.",
+      "timerSeconds": null,
+      "timerLabel": null,
+      "ingredientKeys": []
+    }
+  ],
+  "tip": null,
+  "publishedAt": "2026-12-07T08:00:00+00:00",
+  "updatedAt": "2026-12-07T08:00:00+00:00",
+  "seo": {
+    "title": "Sernik baskijski",
+    "description": "Przypalony z wierzchu, kremowy w środku."
+  }
+}

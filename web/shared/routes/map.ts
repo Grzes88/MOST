@@ -21,13 +21,19 @@ export const panelRoutes = {
   'content.categories': '/:workspace/kategorie',
 } as const
 
-/** The client's blog (006b); only in the map for now. */
+/**
+ * The client's blog (web/blog, 006c). List pages after the first: `/przepisy/strona/2` (the content slug `strona` is
+ * reserved, ContentItem.ReservedSlugs), `/kategorie/zupy/2`, `/tagi/zupy/2`.
+ */
 export const blogRoutes = {
   'blog.home': '/',
   'blog.recipes': '/przepisy',
+  'blog.recipesPage': '/przepisy/strona/:page',
   'blog.recipe': '/przepisy/:slug',
   'blog.category': '/kategorie/:slug',
+  'blog.categoryPage': '/kategorie/:slug/:page',
   'blog.tag': '/tagi/:slug',
+  'blog.tagPage': '/tagi/:slug/:page',
   'blog.search': '/szukaj',
   'blog.about': '/o-blogu',
   'blog.privacy': '/polityka-prywatnosci',

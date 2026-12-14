@@ -1,0 +1,32 @@
+[
+  {
+    "name": "Obiad",
+    "slug": "obiad",
+    "recipeCount": 2
+  },
+  {
+    "name": "Zupy",
+    "slug": "zupy",
+    "recipeCount": 4
+  },
+  {
+    "name": "Śniadanie",
+    "slug": "sniadanie",
+    "recipeCount": 1
+  },
+  {
+    "name": "Desery",
+    "slug": "desery",
+    "recipeCount": 1
+  },
+  {
+    "name": "Sosy i dodatki",
+    "slug": "sosy",
+    "recipeCount": 1
+  },
+  {
+    "name": "Przetwory",
+    "slug": "przetwory",
+    "recipeCount": 0
+  }
+]

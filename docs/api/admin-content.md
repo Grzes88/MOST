@@ -103,8 +103,9 @@ Nowy przepis dostaje slug z tytułu (transliteracja polskich znaków, `-2`, `-3`
 **opublikowanego** przepisu zapisuje stary slug jako przekierowanie (`content.content_slug_redirects`); stary slug
 jest wtedy zajęty dla innych treści (409 `content.slug_taken`). Powrót do własnego starego slugu usuwa przekierowanie.
 
-Slug `nowy` jest zarezerwowany (adres strony dodawania w panelu, `/{przestrzen}/przepisy/nowy`): slug z tytułu go
-pomija (`nowy-2`), a zmiana slugu na `nowy` → 400 `content.slug_reserved`.
+Slugi `nowy` i `strona` są zarezerwowane (adres strony dodawania w panelu, `/{przestrzen}/przepisy/nowy`, i strony
+listy na blogu, `/przepisy/strona/2`): slug z tytułu je pomija (`nowy-2`, `strona-2`), a zmiana slugu na jeden
+z nich → 400 `content.slug_reserved`. Przepisy, które miały taki slug przed rezerwacją, zachowują go.
 
 `GET recipes/by-slug/{slug}` (`Content.View`) zwraca `RecipeDto` przepisu o tym slugu — panel otwiera tak adres
 `/{przestrzen}/przepisy/{slug}`. Stary slug opublikowanego przepisu (przekierowanie) też go znajduje; wtedy `slug`
