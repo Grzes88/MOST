@@ -19,7 +19,7 @@
     <!-- Security pin (GHSA-jhxf-6qff-p2jg, 2026-12-10): Microsoft.IdentityModel.Tokens 8.19.2-8.25.0 (via JwtBearer)
          pulls the vulnerable 10.0.2. Referenced directly only in Most.Infrastructure. Remove this line and that
          PackageReference once the Microsoft.IdentityModel.Tokens that JwtBearer resolves depends on >= 10.0.16. -->
-    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.0" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
     <PackageVersion Include="Swashbuckle.AspNetCore" Version="10.3.1" />
   </ItemGroup>
