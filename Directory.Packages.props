@@ -21,7 +21,7 @@
          PackageReference once the Microsoft.IdentityModel.Tokens that JwtBearer resolves depends on >= 10.0.16. -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
-    <PackageVersion Include="Swashbuckle.AspNetCore" Version="10.3.1" />
+    <PackageVersion Include="Swashbuckle.AspNetCore" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup Label="Background jobs">
     <!-- Hangfire (spec 006b, issue #39): LGPL-3.0, publisher HangfireIO; storage in the same PostgreSQL database,
