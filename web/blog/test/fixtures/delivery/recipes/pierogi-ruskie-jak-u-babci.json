@@ -1,0 +1,123 @@
+{
+  "slug": "pierogi-ruskie-jak-u-babci",
+  "title": "Pierogi ruskie jak u babci",
+  "summary": "Miękkie ciasto, farsz z ziemniaków i twarogu, cebulka na maśle.",
+  "language": "pl",
+  "image": {
+    "alt": "Pierogi ruskie z cebulką na talerzu",
+    "width": 1600,
+    "height": 1200,
+    "variants": [
+      {
+        "url": "https://media.blog.example/media/pierogi-ruskie-jak-u-babci/400.webp",
+        "width": 400,
+        "height": 300
+      },
+      {
+        "url": "https://media.blog.example/media/pierogi-ruskie-jak-u-babci/800.webp",
+        "width": 800,
+        "height": 600
+      },
+      {
+        "url": "https://media.blog.example/media/pierogi-ruskie-jak-u-babci/1600.webp",
+        "width": 1600,
+        "height": 1200
+      }
+    ]
+  },
+  "category": {
+    "name": "Obiad",
+    "slug": "obiad"
+  },
+  "tags": ["kuchnia polska"],
+  "servings": 6,
+  "difficulty": "Medium",
+  "times": {
+    "prepMinutes": 60,
+    "cookMinutes": 15,
+    "totalMinutes": 75,
+    "prepTime": "PT1H",
+    "cookTime": "PT15M",
+    "totalTime": "PT1H15M"
+  },
+  "ingredients": [
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000012",
+      "quantity": 500,
+      "unit": "g",
+      "name": "mąki pszennej",
+      "note": null,
+      "group": "Ciasto",
+      "text": "500 g mąki pszennej"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000013",
+      "quantity": 250,
+      "unit": "ml",
+      "name": "ciepłej wody",
+      "note": null,
+      "group": "Ciasto",
+      "text": "250 ml ciepłej wody"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000014",
+      "quantity": 600,
+      "unit": "g",
+      "name": "ziemniaków",
+      "note": null,
+      "group": "Farsz",
+      "text": "600 g ziemniaków"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000015",
+      "quantity": 300,
+      "unit": "g",
+      "name": "twarogu półtłustego",
+      "note": null,
+      "group": "Farsz",
+      "text": "300 g twarogu półtłustego"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000016",
+      "quantity": 2,
+      "unit": "szt.",
+      "name": "cebule",
+      "note": null,
+      "group": "Farsz",
+      "text": "2 szt. cebule"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Zagnieć ciasto z mąki i wody, odstaw pod ściereczką.",
+      "timerSeconds": null,
+      "timerLabel": null,
+      "ingredientKeys": ["0193a5f2-7c1e-7b2a-9d3e-000000000012"]
+    },
+    {
+      "text": "Ugotuj ziemniaki, przeciśnij z twarogiem i zeszkloną cebulą.",
+      "timerSeconds": 600,
+      "timerLabel": null,
+      "ingredientKeys": []
+    },
+    {
+      "text": "Rozwałkuj ciasto, wykrawaj krążki, nakładaj farsz i sklejaj.",
+      "timerSeconds": null,
+      "timerLabel": null,
+      "ingredientKeys": []
+    },
+    {
+      "text": "Gotuj partiami 3 minuty od wypłynięcia.",
+      "timerSeconds": null,
+      "timerLabel": null,
+      "ingredientKeys": []
+    }
+  ],
+  "tip": null,
+  "publishedAt": "2026-12-11T08:00:00+00:00",
+  "updatedAt": "2026-12-11T08:00:00+00:00",
+  "seo": {
+    "title": "Pierogi ruskie jak u babci",
+    "description": "Miękkie ciasto, farsz z ziemniaków i twarogu, cebulka na maśle."
+  }
+}

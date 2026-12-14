@@ -1,0 +1,93 @@
+{
+  "slug": "kapusniak-z-mlodej-kapusty",
+  "title": "Kapuśniak z młodej kapusty",
+  "summary": "Lekki, koperkowy, na wiosnę i na co dzień.",
+  "language": "pl",
+  "image": {
+    "alt": "Kapuśniak z koperkiem",
+    "width": 1600,
+    "height": 1200,
+    "variants": [
+      {
+        "url": "https://media.blog.example/media/kapusniak-z-mlodej-kapusty/400.webp",
+        "width": 400,
+        "height": 300
+      },
+      {
+        "url": "https://media.blog.example/media/kapusniak-z-mlodej-kapusty/800.webp",
+        "width": 800,
+        "height": 600
+      },
+      {
+        "url": "https://media.blog.example/media/kapusniak-z-mlodej-kapusty/1600.webp",
+        "width": 1600,
+        "height": 1200
+      }
+    ]
+  },
+  "category": {
+    "name": "Zupy",
+    "slug": "zupy"
+  },
+  "tags": ["kuchnia polska"],
+  "servings": 4,
+  "difficulty": "Easy",
+  "times": {
+    "prepMinutes": 15,
+    "cookMinutes": 30,
+    "totalMinutes": 45,
+    "prepTime": "PT15M",
+    "cookTime": "PT30M",
+    "totalTime": "PT45M"
+  },
+  "ingredients": [
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000040",
+      "quantity": 0.5,
+      "unit": "szt.",
+      "name": "główki młodej kapusty",
+      "note": null,
+      "group": null,
+      "text": "0,5 szt. główki młodej kapusty"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000041",
+      "quantity": 3,
+      "unit": "szt.",
+      "name": "ziemniaki",
+      "note": null,
+      "group": null,
+      "text": "3 szt. ziemniaki"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000042",
+      "quantity": 1,
+      "unit": "pęczek",
+      "name": "koperku",
+      "note": null,
+      "group": null,
+      "text": "1 pęczek koperku"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Kapustę poszatkuj, ziemniaki pokrój w kostkę.",
+      "timerSeconds": null,
+      "timerLabel": null,
+      "ingredientKeys": ["0193a5f2-7c1e-7b2a-9d3e-000000000040"]
+    },
+    {
+      "text": "Gotuj w bulionie do miękkości, dodaj koperek.",
+      "timerSeconds": 600,
+      "timerLabel": null,
+      "ingredientKeys": []
+    }
+  ],
+  "tip": null,
+  "publishedAt": "2026-12-04T08:00:00+00:00",
+  "updatedAt": "2026-12-04T08:00:00+00:00",
+  "seo": {
+    "title": "Kapuśniak z młodej kapusty",
+    "description": "Lekki, koperkowy, na wiosnę i na co dzień."
+  }
+}
