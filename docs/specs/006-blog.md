@@ -52,9 +52,10 @@ Adresy z mapy tras (grupa `blog`): `/`, `/przepisy`, `/przepisy/{slug}`, `/kateg
 - CSP bez `unsafe-inline`, jeśli Nuxt SSG na to pozwala — inaczej hashe skryptów; opis w PR.
 
 ## Infrastruktura (006d)
-- SWA Free w Bicep (`infra/modules`), region West Europe, jedna na wpis w `infra/blogs.json`; własna domena `rondelek.goodpages.eu` — rekord CNAME w Spaceship ustawia Grzegorz (krok w `docs/deploy.md`), walidacja i certyfikat przez SWA.
+- SWA Free w Bicep (`infra/modules`), region `eastus2` (West Europe odrzuca tę subskrypcję, jak przy panelu; zasób jest globalny), jedna na wpis w `infra/blogs.json`; własna domena `rondelek.goodpages.eu` — rekord CNAME w Spaceship ustawia Grzegorz (krok w `docs/deploy.md`), walidacja i certyfikat przez SWA.
 - Workflow `blog.yml`: `workflow_dispatch` (workspace), `schedule` (co 15 min — kontrola `build-info.json`; nocna pełna), job: checkout `master` → `nuxt generate` → deploy (akcja SWA, `skip_app_build`). Bez drukowania klucza/tokenów.
 - Sekrety: klucz budowania (Key Vault + GitHub), token GitHub dla API (Key Vault), token wdrożenia SWA (GitHub).
+- Uruchomienie w dwóch wydaniach (decyzja 15.12.2026): v0.6.1 tworzy SWA z wyłączonymi sekretami i domeną, po krokach ręcznych v0.6.2 je włącza; `production` dopuszcza tylko `master`. Kolejność: `docs/deploy.md`, krok 19.
 
 ## Podział na PR-y
 | PR | Zakres |

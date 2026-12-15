@@ -1,0 +1,183 @@
+name: Blog
+
+# Builds the static blogs of infra/blogs.json from the Delivery API and deploys them to Azure Static Web Apps
+# (spec 006d; setup and troubleshooting: docs/deploy.md, step 19). Started by the API after a content change
+# (workflow_dispatch on master), every 15 minutes for planned recipes, and once a night.
+# Scheduled runs use this file from the default branch (develop), but every job checks out master: only released
+# template code and only the released list of blogs reach production.
+on:
+  workflow_dispatch:
+    inputs:
+      workspace:
+        description: Slug of the workspace (infra/blogs.json)
+        required: true
+        type: string
+  schedule:
+    # Planned recipes; off the full quarters, when GitHub delays scheduled runs the most.
+    - cron: '7,22,37,52 * * * *'
+    # Nightly rebuild: 02:41 in Poland in winter, 03:41 in summer. The same text is compared in "Select blogs".
+    - cron: '41 1 * * *'
+
+# Each job asks for what it needs.
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  select:
+    name: Select blogs
+    # Scheduled workflows would also run in forks.
+    if: github.repository == 'Grzes88/MOST'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      blogs: ${{ steps.select.outputs.blogs || '[]' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          persist-credentials: false
+
+      - name: Select blogs
+        id: select
+        env:
+          MODE: ${{ github.event_name == 'workflow_dispatch' && 'dispatch' || (github.event.schedule == '41 1 * * *' && 'nightly' || 'scheduled') }}
+          WORKSPACE: ${{ inputs.workspace }}
+        run: |
+          if [[ ! -f web/blog/scripts/select-blogs.mjs ]]; then
+            echo '::notice::master has no blog template yet (before v0.6.1); nothing to build.'
+            exit 0
+          fi
+          node web/blog/scripts/select-blogs.mjs
+
+  build:
+    name: Build and deploy (${{ matrix.blog.slug }})
+    needs: select
+    if: needs.select.outputs.blogs != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        blog: ${{ fromJSON(needs.select.outputs.blogs) }}
+    # Per workspace: one build running and at most one waiting. A newer waiting build replaces the older one (shown as
+    # cancelled); it reads the content when it starts, so no change is lost.
+    concurrency:
+      group: blog-${{ matrix.blog.slug }}
+      cancel-in-progress: false
+    # No reviewers: content is published without an approval. Branches: develop (schedule) and master.
+    environment:
+      name: blog-production
+      url: https://${{ matrix.blog.domain }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          persist-credentials: false
+
+      # Only whether they are set, never the values.
+      - name: Check configuration
+        env:
+          HAS_BUILD_KEY: ${{ secrets.MOST_BUILD_KEY != '' }}
+          HAS_TOKEN: ${{ secrets[matrix.blog.tokenSecret] != '' }}
+          HAS_MEDIA_ORIGIN: ${{ vars.MOST_MEDIA_ORIGIN != '' }}
+          TOKEN_NAME: ${{ matrix.blog.tokenSecret }}
+        run: |
+          missing=()
+          [[ $HAS_BUILD_KEY == 'true' ]] || missing+=('secret MOST_BUILD_KEY')
+          [[ $HAS_TOKEN == 'true' ]] || missing+=("secret $TOKEN_NAME")
+          [[ $HAS_MEDIA_ORIGIN == 'true' ]] || missing+=('variable MOST_MEDIA_ORIGIN')
+          if ((${#missing[@]} > 0)); then
+            printf '::error::Missing in the environment "blog-production": %s (docs/deploy.md, step 19).\n' "${missing[@]}"
+            exit 1
+          fi
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/blog/package-lock.json
+
+      # Install scripts of packages run here, without any secret.
+      - name: Install
+        working-directory: web/blog
+        run: npm ci
+
+      - name: Generate
+        working-directory: web/blog
+        env:
+          MOST_DELIVERY_URL: https://api.goodpages.eu
+          WORKSPACE_SLUG: ${{ matrix.blog.slug }}
+          MOST_MEDIA_ORIGIN: ${{ vars.MOST_MEDIA_ORIGIN }}
+          MOST_BUILD_KEY: ${{ secrets.MOST_BUILD_KEY }}
+        run: |
+          npm run generate
+          # -l prints only file names; the output of grep is dropped anyway.
+          if grep -rlF -e "$MOST_BUILD_KEY" .output/public > /dev/null; then
+            echo '::error::The build key is in the generated files; not deployed.'
+            exit 1
+          fi
+          test -s .output/public/staticwebapp.config.json
+          test -s .output/public/build-info.json
+
+      # Upload of the built files only (no Oryx build, no API).
+      - name: Deploy to Static Web Apps
+        id: deploy
+        uses: Azure/static-web-apps-deploy@1a947af9992250f3bc2e68ad0754c0b0c11566c9 # v1
+        with:
+          action: upload
+          azure_static_web_apps_api_token: ${{ secrets[matrix.blog.tokenSecret] }}
+          app_location: web/blog/.output/public
+          output_location: ''
+          skip_app_build: true
+          skip_api_build: true
+
+      # The default host, so it also works before the custom domain. build-info.json must be the one of this build.
+      - name: Smoke test
+        env:
+          URL: ${{ steps.deploy.outputs.static_web_app_url }}
+        run: |
+          if [[ ! $URL =~ ^https://[a-z0-9.-]+/?$ ]]; then
+            echo '::error::The deployment returned no address of the Static Web App.'
+            exit 1
+          fi
+          url="${URL%/}"
+          expected="$(jq -r .builtAt web/blog/.output/public/build-info.json)"
+          deadline=$((SECONDS + 180))
+          while :; do
+            code="$(curl --silent --location --output /dev/null --write-out '%{http_code}' --max-time 30 "$url/" || true)"
+            built="$(curl --silent --location --max-time 30 "$url/build-info.json" | jq -r .builtAt 2> /dev/null || true)"
+            if [[ $code == '200' && $built == "$expected" ]]; then
+              echo "GET $url/ = 200, built at $built."
+              break
+            fi
+            if ((SECONDS >= deadline)); then
+              echo "::error::Smoke test failed: GET $url/ = $code, build-info.json is not the one of this build."
+              exit 1
+            fi
+            echo "GET $url/ = $code, this build is not visible yet, retrying in 10 s."
+            sleep 10
+          done
+
+      - name: Summary
+        env:
+          SLUG: ${{ matrix.blog.slug }}
+          DOMAIN: ${{ matrix.blog.domain }}
+          URL: ${{ steps.deploy.outputs.static_web_app_url }}
+        run: |
+          {
+            echo "## Blog: $SLUG"
+            echo '| | |'
+            echo '|---|---|'
+            echo "| Template commit (master) | \`$(git rev-parse HEAD)\` |"
+            echo "| Built at | $(jq -r .builtAt web/blog/.output/public/build-info.json) |"
+            echo "| Next planned recipe | $(jq -r '.nextPublishAt // "none"' web/blog/.output/public/build-info.json) |"
+            echo "| Address | https://$DOMAIN |"
+            echo "| Default host | $URL |"
+          } >> "$GITHUB_STEP_SUMMARY"

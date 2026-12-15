@@ -1,0 +1,9 @@
+[
+  {
+    "slug": "rondelek",
+    "domain": "rondelek.goodpages.eu",
+    "staticWebApp": "swa-most-blog-rondelek",
+    "tokenSecret": "SWA_TOKEN_RONDELEK",
+    "customDomainEnabled": false
+  }
+]

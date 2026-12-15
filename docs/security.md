@@ -23,6 +23,10 @@
   w stałym czasie, zły klucz nieodróżnialny od braku, nigdy w logach (test na poziomie Verbose); daje tylko wyższy limit.
 - Wyzwalacz przebudowy bloga: fine-grained token GitHuba tylko na `Grzes88/MOST`, tylko „Actions: write”, z datą
   wygaśnięcia, w Key Vault; nagłówki klienta HTTP redagowane w logach, 401/403 logowane bez tokenu (testy).
+- Hosting bloga (006d, `blog.yml`): `contents: read`, akcje przypięte do SHA, kod i lista blogów zawsze z `master`.
+  Environment `blog-production` nie ma recenzentów i dopuszcza `develop` (harmonogram działa na gałęzi domyślnej), więc
+  trzyma tylko klucz budowania i token wdrożenia jednej Static Web App na blog; bez dostępu do Azure. `npm ci` działa bez
+  sekretów, klucz w wygenerowanych plikach przerywa wdrożenie. `production` dopuszcza tylko `master`.
 - Zadania w tle (Hangfire) w osobnym schemacie bazy, bez dashboardu; paczki sprawdzone przed dodaniem (opis PR #39).
 - Każde narzędzie AI i każda osoba (`docs/agents.md`): hooki gita (`.githooks/`, po `npm run agents:setup`) blokują commity
   z innym autorem, dopiski o autorstwie AI, push na `develop`/`master` i wymuszony push. Job CI „Agent rules” sprawdza
@@ -35,7 +39,8 @@
   aktualizacje wersji, bez wersji głównych (we wszystkich ekosystemach `ignore` z `dependency-name: "*"`; łatek
   bezpieczeństwa to nie blokuje). Wersje główne aktualizujemy planowo, raz na kwartał: przegląd przez `npm outdated`
   (w `web/admin` i `web/blog`) i `dotnet list package --outdated`, wynik jako issue z listą majorów do decyzji.
-  Alerty i aktualizacje bezpieczeństwa Dependabota są **wyłączone**; włączane ręcznie, issue [#49](https://github.com/Grzes88/MOST/issues/49).
+  Alerty i aktualizacje bezpieczeństwa Dependabota (także grupowane) oraz alerty o złośliwych paczkach (malware alerts)
+  są **włączone** ([#49](https://github.com/Grzes88/MOST/issues/49)).
   Wersja główna obrazów .NET (jak EF Core / ASP.NET Core) zmienia się tylko razem z `TargetFramework` projektów;
   CI uruchamia obraz API i pada, gdy brakuje w nim środowiska .NET aplikacji.
 - Skan podatności w CI: `npm audit` (high/critical = błąd, wyjątki z datą wygaśnięcia w `web/admin/audit-exceptions.json`), NuGet Audit (wszystkie paczki; high/critical = błąd, low/moderate = ostrzeżenie).
@@ -45,10 +50,10 @@
   `Most.Infrastructure`), bo nawet najnowsza `Microsoft.IdentityModel.Tokens` (8.25.0) wymaga 10.0.2. Przypięcie usuń,
   gdy `Microsoft.IdentityModel.Tokens` rozwiązywana przez JwtBearer będzie wymagać ≥ 10.0.16.
 - Akcje GitHub przypięte do SHA commita; pliki blokady NuGet (`packages.lock.json`, `--locked-mode` w CI i w obrazach Docker).
-- GitHub: secret scanning z push protection; rulesety `develop`, `release/**` i `master` (zmiany tylko przez PR, wymagane checki, bez wymuszonego pusha i usuwania); token Actions domyślnie tylko do odczytu, bez zatwierdzania PR-ów.
+- GitHub: CodeQL (default setup: C#, JavaScript/TypeScript, Actions); secret scanning z push protection; workflow od wszystkich zewnętrznych kontrybutorów wymagają zatwierdzenia; rulesety `develop`, `release/**` i `master` (zmiany tylko przez PR, wymagane checki, bez wymuszonego pusha i usuwania); token Actions domyślnie tylko do odczytu, bez zatwierdzania PR-ów.
 - Agent: pyta tylko o akcje kosztowne, publiczne poza zwykłym PR-em albo nieodwracalne (`gh api`, wydania, `gh workflow run`, etykiety, `az`, nowe paczki, `rm`, kasowanie niezacommitowanej pracy, zmiany narzędzi agenta; tabela w `docs/agents.md`); push gałęzi roboczej, PR-y, issues i `git rm` bez pytania; odczyt i praca lokalna bez pytania (testy reguł w CI); `deny` na odczyt poświadczeń (`~/.azure`, `gh`, `~/.ssh`, `.git-credentials`); `guard-shell` z `onFailure: "block"` (awaria hooka blokuje polecenie).
-- `SECURITY.md`: podatności tylko przez prywatne zgłoszenie GitHub. Samo prywatne zgłaszanie (private vulnerability
-  reporting) jest jeszcze **wyłączone**; włączane ręcznie, issue [#49](https://github.com/Grzes88/MOST/issues/49).
+- `SECURITY.md`: podatności tylko przez prywatne zgłoszenie GitHub. Prywatne zgłaszanie (private vulnerability
+  reporting) jest **włączone** ([#49](https://github.com/Grzes88/MOST/issues/49)).
 
 ## Główne zagrożenia
 1. **Łańcuch dostaw** — podatne lub złośliwe wersje paczek npm/NuGet i akcji GitHub (np. robak Shai-Hulud w npm, przejęta akcja `tj-actions/changed-files`). Repo i logi Actions są publiczne.
@@ -68,7 +73,6 @@ Stan zadań jest w issues (milestone „Bezpieczeństwo”); tu tylko lista z od
 Pusto — wszystko z `chore(security)` jest w „Już jest”.
 
 ### Ręcznie (Grzegorz)
-- [#49](https://github.com/Grzes88/MOST/issues/49) — GitHub → Settings: private vulnerability reporting, Dependabot alerts i security updates, CodeQL (wszystkie **wyłączone** do czasu zamknięcia issue); Actions: zatwierdzanie workflow od wszystkich zewnętrznych kontrybutorów (dziś tylko od nowych).
 - [#50](https://github.com/Grzes88/MOST/issues/50) — passkey lub klucz sprzętowy (nie SMS) na kontach projektu; kody zapasowe offline.
 - [#57](https://github.com/Grzes88/MOST/issues/57) — próba odtworzenia bazy z kopii.
 
