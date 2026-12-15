@@ -33,7 +33,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@iconify-json/lucide": "1.2.164",
+    "@iconify-json/lucide": "1.2.165",
     "@intlify/eslint-plugin-vue-i18n": "4.5.1",
     "@nuxt/eslint": "1.17.0",
     "@nuxt/test-utils": "4.4.0",
