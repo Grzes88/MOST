@@ -1,4 +1,5 @@
-// Static Web App for the admin panel (Free plan), optionally with a custom domain. Code is deployed by deploy.yml.
+// Static Web App (Free plan), optionally with a custom domain: the admin panel (code deployed by deploy.yml) and the
+// blogs (one per entry of infra/blogs.json, code deployed by blog.yml).
 
 @description('Azure region (Static Web Apps supports only a few regions; the resource itself is global).')
 param location string
