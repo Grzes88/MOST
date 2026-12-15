@@ -3,13 +3,19 @@
 #   settings); cooldown and open-pull-requests-limit do not apply to them.
 # - Version updates: once a week, Monday morning (Europe/Warsaw), grouped, after a cooldown
 #   (a new release waits a few days before Dependabot proposes it).
+# - Major versions: ignored in version updates in every ecosystem (`ignore` with `dependency-name: "*"` in each
+#   block). We update them on purpose, once a quarter (docs/security.md, "Zależności"); the .NET major
+#   (EF Core, ASP.NET Core, Npgsql, dotnet-ef, .NET images) also follows the TargetFramework of the projects.
+#   Security updates still arrive despite this setting: `ignore` with `update-types` limits only version updates.
 # - Commit messages and PR titles: "chore(deps): ..." (Conventional Commits).
 version: 2
 
 updates:
-  # Admin panel (web/shared has no package.json: it is a Nuxt layer using the panel's dependencies).
+  # Admin panel and blog (web/shared has no package.json: it is a Nuxt layer using the panel's dependencies).
   - package-ecosystem: npm
-    directory: /web/admin
+    directories:
+      - /web/admin
+      - /web/blog
     schedule:
       interval: weekly
       day: monday
@@ -21,6 +27,10 @@ updates:
       semver-major-days: 30
     commit-message:
       prefix: chore(deps)
+    ignore:
+      # Major versions: planned quarterly update (see the top of this file); security updates are not affected.
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
     groups:
       nuxt-vue:
         patterns:
@@ -72,16 +82,8 @@ updates:
     commit-message:
       prefix: chore(deps)
     ignore:
-      # The major version follows the .NET version of the projects (net10.0): a separate, planned change.
-      - dependency-name: Microsoft.EntityFrameworkCore*
-        update-types: [version-update:semver-major]
-      - dependency-name: Microsoft.AspNetCore.*
-        update-types: [version-update:semver-major]
-      - dependency-name: Npgsql.EntityFrameworkCore.PostgreSQL
-        update-types: [version-update:semver-major]
-      - dependency-name: EFCore.NamingConventions
-        update-types: [version-update:semver-major]
-      - dependency-name: dotnet-ef
+      # Major versions: planned quarterly update (see the top of this file); security updates are not affected.
+      - dependency-name: "*"
         update-types: [version-update:semver-major]
     groups:
       dotnet-ef:
@@ -119,6 +121,10 @@ updates:
       default-days: 7
     commit-message:
       prefix: chore(deps)
+    ignore:
+      # Major versions: planned quarterly update (see the top of this file); security updates are not affected.
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
     groups:
       actions:
         patterns:
@@ -140,14 +146,10 @@ updates:
     commit-message:
       prefix: chore(deps)
     ignore:
-      # .NET images (aspnet, runtime-deps, sdk): the major version changes only together with the TargetFramework of
-      # the projects (today net10.0), like EF Core / ASP.NET Core in the nuget block; an aspnet:11.0 image cannot run
-      # a net10.0 app. Two patterns: Dependabot names these images without the registry ("dotnet/aspnet", seen in
-      # its PRs), while the Dockerfiles say "mcr.microsoft.com/dotnet/aspnet"; the second pattern keeps the rule
-      # working if the naming changes.
-      - dependency-name: dotnet/*
-        update-types: [version-update:semver-major]
-      - dependency-name: mcr.microsoft.com/dotnet/*
+      # Major versions: planned quarterly update (see the top of this file); security updates are not affected.
+      # For .NET images (aspnet, runtime-deps, sdk) the major also follows the TargetFramework of the projects:
+      # an aspnet:11.0 image cannot run a net10.0 app.
+      - dependency-name: "*"
         update-types: [version-update:semver-major]
     groups:
       docker-images:

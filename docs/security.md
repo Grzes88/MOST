@@ -31,7 +31,10 @@
   przez PR, bez `az` (`docs/agents.md`, „Dostęp”).
 - Claude Code (`.claude/`): hook blokuje to samo co hooki gita, a ponadto `gh pr merge` i nadanie etykiety `gotowe` (zgodę na podjęcie zadania daje tylko człowiek); reguły `deny` na pliki z sekretami.
   Narzędzia i ustawienia agenta (`.claude/**`, `.githooks/**`, `.mcp.json`) zmienia tylko Edit/Write z pytaniem o zgodę; zapis z powłoki do `.claude/settings.json`, `.claude/hooks/**`, `.githooks/**` i `.mcp.json` blokuje hook. To zabezpieczenie przed pomyłką, nie piaskownica: ostatecznie chroni przegląd PR-a.
-- Zależności: Dependabot (npm, NuGet, akcje, Docker) z grupami i `cooldown` — zwykłe aktualizacje wersji.
+- Zależności: Dependabot (npm w `web/admin` i `web/blog`, NuGet, akcje, Docker) z grupami i `cooldown` — zwykłe
+  aktualizacje wersji, bez wersji głównych (we wszystkich ekosystemach `ignore` z `dependency-name: "*"`; łatek
+  bezpieczeństwa to nie blokuje). Wersje główne aktualizujemy planowo, raz na kwartał: przegląd przez `npm outdated`
+  (w `web/admin` i `web/blog`) i `dotnet list package --outdated`, wynik jako issue z listą majorów do decyzji.
   Alerty i aktualizacje bezpieczeństwa Dependabota są **wyłączone**; włączane ręcznie, issue [#49](https://github.com/Grzes88/MOST/issues/49).
   Wersja główna obrazów .NET (jak EF Core / ASP.NET Core) zmienia się tylko razem z `TargetFramework` projektów;
   CI uruchamia obraz API i pada, gdy brakuje w nim środowiska .NET aplikacji.
