@@ -34,6 +34,7 @@ export default withNuxt(
             String.raw`/^members\.nav/`,
             String.raw`/^operator\.nav\./`,
             String.raw`/^recipes\.nav/`,
+            String.raw`/^site\.nav/`,
           ],
         },
       ],

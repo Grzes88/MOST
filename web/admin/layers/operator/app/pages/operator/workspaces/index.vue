@@ -36,6 +36,8 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 const busy = ref(false)
 const newForm = useTemplateRef('newForm')
+const domainForm = useTemplateRef('domainForm')
+const editingDomain = ref<OperatorWorkspace | null>(null)
 
 async function searchUsers(term: string) {
   return (await api.operator.searchUsers(term)).items
@@ -65,6 +67,36 @@ async function create(workspace: NewWorkspace): Promise<void> {
       newForm.value?.setErrors(
         fields.map((e) => (e.name === 'ownerUserId' ? { ...e, name: 'owner' } : e)),
       )
+    } else {
+      apiError.notify(error)
+    }
+  } finally {
+    busy.value = false
+  }
+}
+
+async function changeDomain(domain: string | null): Promise<void> {
+  const workspace = editingDomain.value
+  if (!workspace) return
+  busy.value = true
+  try {
+    await api.operator.changeSiteDomain(workspace.id, domain)
+    editingDomain.value = null
+    toast.add({
+      title: domain
+        ? t('operator.workspaces.domainSaved', { name: workspace.name, domain })
+        : t('operator.workspaces.domainRemoved', { name: workspace.name }),
+      color: 'success',
+    })
+    await refresh()
+  } catch (error) {
+    // 409: the domain belongs to another workspace; the API explains it in the user's language.
+    const fields = apiFieldErrors(error, {
+      'workspaces.site_domain_taken': 'domain',
+      'workspaces.site_domain_invalid': 'domain',
+    })
+    if (fields.length > 0) {
+      domainForm.value?.setErrors(fields)
     } else {
       apiError.notify(error)
     }
@@ -141,6 +173,7 @@ async function toggleSuspension(workspace: OperatorWorkspace): Promise<void> {
             :workspace="workspace"
             :busy="busy"
             @toggle-suspension="toggleSuspension"
+            @edit-domain="(w) => (editingDomain = w)"
           />
         </div>
 
@@ -163,5 +196,31 @@ async function toggleSuspension(workspace: OperatorWorkspace): Promise<void> {
         />
       </UCard>
     </div>
+
+    <UModal
+      :open="editingDomain !== null"
+      :title="t('operator.workspaces.domainTitle', { name: editingDomain?.name ?? '' })"
+      :description="t('operator.workspaces.domainDescription')"
+      @update:open="(open) => !open && (editingDomain = null)"
+    >
+      <template #body>
+        <OperatorSiteDomainForm
+          v-if="editingDomain"
+          ref="domainForm"
+          :domain="editingDomain.siteDomain"
+          :busy="busy"
+          @submit="changeDomain"
+        >
+          <template #cancel>
+            <UButton
+              color="neutral"
+              variant="outline"
+              :label="t('common.cancel')"
+              @click="editingDomain = null"
+            />
+          </template>
+        </OperatorSiteDomainForm>
+      </template>
+    </UModal>
   </div>
 </template>

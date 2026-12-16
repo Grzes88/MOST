@@ -1,0 +1,55 @@
+name: Zadanie
+description: Zmiana w kodzie, infrastrukturze albo dokumentacji (może ją zrobić agent)
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Repozytorium jest publiczne. **Nie wpisuj niczego poufnego**: haseł, tokenów, adresów e-mail, danych klientów ani stanu zabezpieczeń kont.
+        Podatności zgłaszaj prywatnie, według `SECURITY.md`.
+
+        Tytuł: `<typ>(<nr specyfikacji lub moduł>): <opis>`, np. `feat(006): hosting i wdrażanie bloga`.
+  - type: textarea
+    id: cel
+    attributes:
+      label: Cel
+      description: Co i dla kogo ma się zmienić. Jedno lub dwa zdania.
+    validations:
+      required: true
+  - type: textarea
+    id: zakres
+    attributes:
+      label: Zakres
+      description: Co wchodzi w to zadanie.
+    validations:
+      required: true
+  - type: textarea
+    id: kryteria
+    attributes:
+      label: Kryteria akceptacji
+      description: Warunki, które da się sprawdzić.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: poza-zakresem
+    attributes:
+      label: Poza zakresem
+      description: Czego to zadanie celowo nie obejmuje.
+  - type: textarea
+    id: zaleznosci
+    attributes:
+      label: Zależności
+      description: Numery issues, które muszą być gotowe wcześniej, albo „Brak”.
+    validations:
+      required: true
+  - type: textarea
+    id: specyfikacja
+    attributes:
+      label: Specyfikacja i makiety
+      description: Plik w `docs/specs/`, makiety, zrzuty. Napisz, co rozstrzyga w razie różnic.
+  - type: textarea
+    id: bezpieczenstwo
+    attributes:
+      label: Uwagi bezpieczeństwa
+      description: Uprawnienia, dane osobowe, sekrety, treści z zewnątrz (zasady w `docs/security.md`).

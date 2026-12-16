@@ -18,6 +18,15 @@ export default defineAppConfig({
         order: 20,
         permission: { area: 'Members', action: 'View' },
       },
+      'workspaces.site': {
+        label: 'site.nav',
+        description: 'site.navDescription',
+        icon: 'i-lucide-globe',
+        route: 'site.settings',
+        menu: 'workspace',
+        order: 30,
+        permission: { area: 'Site', action: 'View' },
+      },
     },
   },
 })

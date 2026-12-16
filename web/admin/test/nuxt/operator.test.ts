@@ -3,6 +3,7 @@ import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { beforeEach, describe, expect, it } from 'vitest'
 import WorkspacesPage from '~~/layers/operator/app/pages/operator/workspaces/index.vue'
 import NewUserPage from '~~/layers/operator/app/pages/operator/users/new.vue'
+import OperatorSiteDomainForm from '~~/layers/operator/app/components/operator/OperatorSiteDomainForm.vue'
 import OperatorNewWorkspaceForm from '~~/layers/operator/app/components/operator/OperatorNewWorkspaceForm.vue'
 import OperatorWorkspaceCard from '~~/layers/operator/app/components/operator/OperatorWorkspaceCard.vue'
 import { ApiError } from '~/utils/api/errors'
@@ -20,6 +21,7 @@ const kitchen: OperatorWorkspace = {
   isDemo: false,
   isSuspended: false,
   createdAt: '2026-11-01T10:00:00Z',
+  siteDomain: null,
 }
 
 const owner: OperatorUser = {
@@ -194,5 +196,76 @@ describe('operator/users/new', () => {
     await submit(wrapper)
 
     expect(fieldText(wrapper.element, 'email')).toContain('Ten e-mail jest już zajęty.')
+  })
+})
+
+describe('blog domain (operator)', () => {
+  it('shows the domain of a workspace on its card', async () => {
+    const wrapper = await mountSuspended(OperatorWorkspaceCard, {
+      props: { workspace: { ...kitchen, siteDomain: 'rondelek.goodpages.eu' } },
+    })
+    const none = await mountSuspended(OperatorWorkspaceCard, { props: { workspace: kitchen } })
+
+    expect(wrapper.find('[data-testid="site-domain"]').text()).toBe('rondelek.goodpages.eu')
+    expect(none.find('[data-testid="site-domain"]').text()).toBe('Bez domeny')
+  })
+
+  it('sends the domain as a lower-case host name, and an empty one as null', async () => {
+    const wrapper = await mountSuspended(OperatorSiteDomainForm, { props: { domain: null } })
+
+    await wrapper.find('input[name="domain"]').setValue(' Rondelek.GoodPages.eu. ')
+    await wrapper.find('form').trigger('submit')
+    await settle()
+    await wrapper.find('input[name="domain"]').setValue('')
+    await wrapper.find('form').trigger('submit')
+    await settle()
+
+    expect(wrapper.emitted('submit')).toEqual([['rondelek.goodpages.eu'], [null]])
+  })
+
+  it('refuses an address that is not a host name', async () => {
+    const wrapper = await mountSuspended(OperatorSiteDomainForm, { props: { domain: null } })
+
+    await wrapper.find('input[name="domain"]').setValue('https://rondelek.goodpages.eu/')
+    await wrapper.find('form').trigger('submit')
+    await settle()
+
+    expect(wrapper.emitted('submit')).toBeUndefined()
+    expect(fieldText(wrapper.element, 'domain')).toContain('Podaj nazwę hosta')
+  })
+
+  it('shows a domain taken by another workspace (409) at the field', async () => {
+    fakeApi.operator.workspaces.mockResolvedValue({
+      items: [kitchen],
+      page: 1,
+      pageSize: 12,
+      totalCount: 1,
+      totalPages: 1,
+    })
+    fakeApi.operator.changeSiteDomain.mockRejectedValue(
+      new ApiError({
+        code: 'workspaces.site_domain_taken',
+        reason: 'Ta domena jest już przypisana do innej przestrzeni.',
+        errors: null,
+        traceId: 't',
+        statusCode: 409,
+      }),
+    )
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const page = await mountSuspended(WorkspacesPage, { attachTo: host })
+    await settle()
+
+    page.findComponent(OperatorWorkspaceCard).vm.$emit('editDomain', kitchen)
+    await settle()
+    const form = page.findComponent(OperatorSiteDomainForm)
+    form.vm.$emit('submit', 'rondelek.goodpages.eu')
+    await settle()
+
+    expect(fakeApi.operator.changeSiteDomain).toHaveBeenCalledWith('w-1', 'rondelek.goodpages.eu')
+    expect(fieldText(document.body, 'domain')).toContain(
+      'Ta domena jest już przypisana do innej przestrzeni.',
+    )
+    page.unmount()
   })
 })

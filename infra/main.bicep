@@ -70,6 +70,9 @@ param existingManagedCertificates array = []
 @description('Pass the Bootstrap--Operator--* Key Vault secrets to the API. Set to false once the first operator has signed in, then delete the secrets (a reference to a missing secret fails the revision).')
 param bootstrapOperatorEnabled bool = false
 
+@description('Pass the blog secrets to the API (spec 006b): Delivery--BuildKey (own rate limit of the blog build) and SiteRebuild--GitHubToken (workflow_dispatch of blog.yml). Set to true only after both exist in Key Vault (docs/deploy.md); without them the API works and rebuilds nothing.')
+param blogSecretsEnabled bool = false
+
 // ---------- Migrations (Container Apps Job) ----------
 
 @description('Migrations bundle image. The workflow passes the image of the current job, so app deployments are not reverted.')
@@ -146,6 +149,11 @@ var names = {
   staticWebApp: 'swa-most-panel'
 }
 
+// ---------- Blogs ----------
+
+// One Free Static Web App per entry (spec 006d, infra/README.md, "Blogi"); also read by .github/workflows/blog.yml.
+var blogs = loadJsonContent('blogs.json')
+
 // ---------- API configuration ----------
 
 // Key Vault secret URL without a version: Container Apps uses the latest version.
@@ -170,6 +178,16 @@ var apiSecrets = concat(
           name: 'bootstrap-operator-password'
           vaultSecret: 'Bootstrap--Operator--Password'
           env: 'Bootstrap__Operator__Password'
+        }
+      ]
+    : [],
+  blogSecretsEnabled
+    ? [
+        { name: 'delivery-build-key', vaultSecret: 'Delivery--BuildKey', env: 'Delivery__BuildKey' }
+        {
+          name: 'site-rebuild-github-token'
+          vaultSecret: 'SiteRebuild--GitHubToken'
+          env: 'SiteRebuild__GitHubToken'
         }
       ]
     : []
@@ -393,6 +411,20 @@ module staticWebApp 'modules/static-web-app.bicep' = {
   }
 }
 
+// The custom domain only when enabled: its CNAME must exist first, and the CNAME needs the default host of the app
+// (docs/deploy.md, step 19).
+module blogStaticWebApps 'modules/static-web-app.bicep' = [
+  for blog in blogs: {
+    name: 'blog-${blog.slug}'
+    params: {
+      location: staticWebAppLocation
+      tags: tags
+      name: blog.staticWebApp
+      customDomain: blog.customDomainEnabled ? blog.domain : ''
+    }
+  }
+]
+
 // ---------- Outputs ----------
 
 // DNS (docs/deploy.md, step 11): CNAME api → containerAppFqdn, TXT asuid.api → customDomainVerificationId,
@@ -409,6 +441,13 @@ output keyVaultName string = keyVault.outputs.name
 output keyVaultUri string = keyVault.outputs.uri
 output postgresServerFqdn string = postgres.outputs.fqdn
 output staticWebAppDefaultHostname string = staticWebApp.outputs.defaultHostname
+// CNAME of each blog domain → defaultHostname (docs/deploy.md, step 19).
+output blogStaticWebApps array = [
+  for (blog, i) in blogs: {
+    slug: blog.slug
+    defaultHostname: blogStaticWebApps[i].outputs.defaultHostname
+  }
+]
 output storageAccountName string = backupStorage.outputs.name
 output mediaStorageAccountName string = mediaStorage.outputs.name
 // Base of the absolute media URLs returned by the API; its origin is allowed in the panel CSP (img-src).

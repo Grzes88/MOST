@@ -94,7 +94,8 @@
       "readonlyPublished": "Ten przepis jest opublikowany. Zmiany na żywej stronie wymagają uprawnienia do publikacji.",
       "deleteTitle": "Usunąć szkic?",
       "deleteConfirm": "Szkic przepisu zostanie trwale usunięty.",
-      "deleted": "Usunięto przepis „{title}”."
+      "deleted": "Usunięto przepis „{title}”.",
+      "viewOnBlog": "Zobacz na blogu"
     },
     "basics": {
       "title": "Podstawowe informacje"

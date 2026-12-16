@@ -19,6 +19,8 @@ public interface IAppDbContext
 
     DbSet<WorkspaceMembership> WorkspaceMemberships { get; }
 
+    DbSet<WorkspaceSite> WorkspaceSites { get; }
+
     DbSet<RolePermission> RolePermissions { get; }
 
     DbSet<ContentItem> ContentItems { get; }

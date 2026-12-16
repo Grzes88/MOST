@@ -36,7 +36,7 @@ public static class GetWorkspaces
                 .WhereIf(term is not null, w => w.Name.ToLower().Contains(term!) || w.Slug.Contains(term!))
                 .OrderBy(w => w.Name)
                 .ThenBy(w => w.Id)
-                .ToPagedResultAsync(WorkspaceListItemDto.AsDto, query.Page, query.PageSize, ct);
+                .ToPagedResultAsync(WorkspaceListItemDto.AsDto(db.WorkspaceSites.IgnoreQueryFilters()), query.Page, query.PageSize, ct);
         }
     }
 }

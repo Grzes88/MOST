@@ -1,8 +1,8 @@
 # Front MOST — konwencje (`web/`)
 
-Obowiązujące zasady dla każdego frontu w `web/`: dziś panel (`web/admin`), później fronty klientów (Blog,
-Wizytówka). Decyzja i rozważone alternatywy: `docs/adr/0001-frontend-nuxt-nuxt-ui.md`. Specyfikacja, z której
-wynikają: `docs/specs/004-fundament-frontu.md`. Zasady ogólne repozytorium (język, i18n, gałęzie) — `CLAUDE.md`.
+Obowiązujące zasady dla każdego frontu w `web/`: panel (`web/admin`), blog (`web/blog`, od 006c; jego odrębności
+w sekcji „Blog (`web/blog`)”), później Wizytówka. Decyzja i rozważone alternatywy: `docs/adr/0001-frontend-nuxt-nuxt-ui.md`. Specyfikacja, z której
+wynikają: `docs/specs/004-fundament-frontu.md`. Zasady ogólne repozytorium (język, i18n, gałęzie) — `AGENTS.md`.
 
 ## Stack
 
@@ -18,7 +18,7 @@ wynikają: `docs/specs/004-fundament-frontu.md`. Zasady ogólne repozytorium (j�
 | Jakość | `@nuxt/eslint` + `@intlify/eslint-plugin-vue-i18n` + Prettier, `nuxt typecheck` |
 
 Wersje są zablokowane dokładnie (bez `^`) w `package.json` i `package-lock.json`. Nowa paczka npm — tylko po
-decyzji (`CLAUDE.md`, „Czego NIE wolno bez pytania”).
+decyzji (`AGENTS.md`, „Czego NIE wolno bez pytania”).
 
 ## Polecenia (`web/admin`)
 
@@ -65,6 +65,8 @@ web/admin/
 web/shared/                   # warstwa wspólna aplikacji MOST (panel; od 006b blog)
 ├── routes/map.ts             # mapa tras: nazwa → polski adres (grupy panel, blog)
 ├── routes/module.ts          # moduł Nuxt: ścieżki stron z mapy (hak pages:resolved)
+├── markdown/                 # Markdown MOST (006b): parser do drzewa + renderer przez h(), bez v-html
+├── app/components/MostMarkdown.ts
 └── app/composables/useMostLink.ts
 ```
 
@@ -82,9 +84,11 @@ a przestrzeń i treść wskazują **slugi**, nie identyfikatory:
 | `account.password` | `/konto/haslo` |
 | `operator.workspaces`, `operator.users`, `operator.userNew` | `/operator/przestrzenie`, `/operator/uzytkownicy`, `/operator/uzytkownicy/nowy` |
 | `workspace.overview`, `workspace.members` | `/{przestrzen}`, `/{przestrzen}/zespol` |
+| `site.settings` (006b) | `/{przestrzen}/blog` |
 | `content.recipes`, `content.categories` | `/{przestrzen}/przepisy`, `/{przestrzen}/kategorie` (zakładki jednej strony) |
 | `content.recipeNew`, `content.recipe` | `/{przestrzen}/przepisy/nowy`, `/{przestrzen}/przepisy/{przepis}` |
 | `blog.*` (006b) | `/`, `/przepisy`, `/przepisy/{slug}`, `/kategorie/{slug}`, `/tagi/{slug}`, `/szukaj`, `/o-blogu`, `/polityka-prywatnosci` |
+| `blog.recipesPage`, `blog.categoryPage`, `blog.tagPage` (006c) | `/przepisy/strona/{n}`, `/kategorie/{slug}/{n}`, `/tagi/{slug}/{n}` (od 2; slug treści `strona` jest zarezerwowany) |
 
 `{przestrzen}` to slug przestrzeni, `{przepis}` — slug przepisu. API zostaje na identyfikatorach
 (`api/workspaces/{workspaceId:guid}/…`): slug zamienia na id middleware (przestrzeń) albo strona (przepis,
@@ -414,6 +418,15 @@ const { t } = useI18n()
 
 Do tego wyjątek `^example\.nav` w `no-unused-keys` (`eslint.config.mjs`) i testy ekranu w `test/nuxt/`.
 
+### Markdown treści klientów (006b)
+
+Teksty klientów w Markdown („O blogu”, polityka prywatności) przechodzą przez `web/shared/markdown`:
+`parseMarkdown` daje drzewo (czysty TypeScript, wspólny z blogiem), `renderMarkdown(h, …)` tworzy z niego węzły
+Vue, a komponent `<MostMarkdown :source>` je pokazuje. Nigdy `v-html`: tekst jest zawsze węzłem tekstowym, surowy
+HTML wyświetla się tak, jak go wpisano, a link powstaje tylko dla `https:` i `mailto:` (zewnętrzny z
+`rel="nofollow noopener noreferrer"`). Obsługiwana składnia jest w komentarzu `markdown.ts`, w ściądze w panelu
+(`SiteMarkdownCheatsheet`) i w `test/unit/markdown.test.ts` — zmiana w jednym miejscu wymaga zmiany w pozostałych.
+
 ### Warstwa `content` (spec 005)
 
 Przepisy i ich kategorie: `layers/content/` — menu „Przepisy” (`Content.View`), karta na Przeglądzie, strony
@@ -600,6 +613,35 @@ pilnuje, że w repozytorium są tylko placeholdery.
 
 Nowa biblioteka albo komponent, który wstrzykuje skrypt lub `<style>` inline: najpierw szukamy opcji bez inline
 (jak wyżej); dopiero gdy jej nie ma — skrót, z wpisem w tej tabeli. `'unsafe-inline'` nie dodajemy.
+
+## Blog (`web/blog`)
+
+Szablon bloga klienta (spec 006c): Nuxt 4 SSR budowany `nuxt generate` do statycznych plików (Azure Static Web
+Apps). Te same zasady co w panelu (i18n, mapa tras, właściwości logiczne CSS, testy), z odrębnościami:
+
+- **Dane tylko z Delivery API**, tylko przy budowaniu (`lib/delivery`). Zmienne: `MOST_DELIVERY_URL`,
+  `WORKSPACE_SLUG`, `MOST_BUILD_KEY` (nagłówek `X-Most-Build-Key`), `MOST_MEDIA_ORIGIN` (do `img-src`),
+  `MOST_BLOG_FIXTURE_DIR` (atrapa). Czytane w chwili użycia, nigdy w `runtimeConfig`, więc nie trafiają do
+  wyniku. `npm run generate:fixture` buduje z `test/fixtures/delivery` (fikcyjna domena `blog.example`), bez
+  sieci — tak buduje CI.
+- **Moduł `modules/blog-build.ts`** wczytuje dane raz, podaje trasy do prerenderu (bez `crawlLinks`), dopisuje
+  kolor akcentu z `/site` i po budowaniu zapisuje `sitemap.xml`, `robots.txt`, `search-index.json`,
+  `build-info.json` i `staticwebapp.config.json` (przekierowania 301, CSP ze skrótami).
+- **Strony dostają widoki, nie odpowiedzi API** (`lib/blog/view.ts`, `useBlogPage`): w HTML i `_payload` są
+  tylko pola potrzebne stronie (pilnuje `npm run check:output`).
+- **Mało JS**: z Nuxt UI tylko Tailwind i czcionki (pluginy runtime usunięte w `app:resolve`), komponenty to zwykły
+  HTML i CSS, ikony przez `BlogIcon` (kształty z `@iconify-json/lucide`, `scripts/icons.mjs`). Tryb gotowania
+  ładowany dopiero po otwarciu (`LazyCookMode`). Wagę mierzy `node scripts/js-weight.mjs <ścieżka>`.
+- **SEO**: JSON-LD `Recipe`, `BreadcrumbList`, `WebSite`; kanoniczny adres każdej strony, także stron listy;
+  `/szukaj` z `noindex`. Teksty klientów tylko przez `MostMarkdown`.
+- **Podgląd**: `npm run preview` serwuje wynik z nagłówkami i kompresją jak Static Web Apps; zrzuty
+  `npm run screenshots -- --spec <nr> --origin <adres podglądu>` (zdjęcia z atrapy zastępowane obrazkami
+  zastępczymi), Lighthouse lokalnie przez `npx lighthouse`.
+
+CSP bloga (`lib/blog/static.ts`): `script-src 'self' <skróty>` (skrypt `window.__NUXT__`; bloki
+`application/json` i `ld+json` się nie wykonują, więc nie potrzebują skrótów), `style-src 'self'`,
+`img-src 'self' <MOST_MEDIA_ORIGIN>` (budowanie przerywa się, gdy zdjęcie pochodzi z innego originu),
+`connect-src 'self'`, bez zewnętrznych skryptów, czcionek i ciasteczek.
 
 ## Testy
 

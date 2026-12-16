@@ -17,7 +17,8 @@ public static class PublishRecipe
     /// <param name="PublishAt">Empty = now.</param>
     public sealed record Command(Guid Id, DateTimeOffset? PublishAt) : IRequest;
 
-    internal sealed class Handler(IAppDbContext db, IExecutionContext context, TimeProvider time) : IRequestHandler<Command>
+    internal sealed class Handler(IAppDbContext db, IExecutionContext context, TimeProvider time, ISiteRebuildTrigger rebuild)
+        : IRequestHandler<Command>
     {
         public async Task Handle(Command command, CancellationToken ct)
         {
@@ -29,6 +30,7 @@ public static class PublishRecipe
 
             recipe.Publish(command.PublishAt, context.Actor.Id, time.GetUtcNow());
             await db.SaveContentChangesAsync(ct);
+            await rebuild.RequestAsync(context.Workspace.Id, ct);
         }
     }
 }

@@ -74,6 +74,8 @@ export interface OperatorWorkspace {
   isDemo: boolean
   isSuspended: boolean
   createdAt: string
+  /** The blog domain (spec 006b); set only by the operator. */
+  siteDomain: string | null
 }
 
 export interface OperatorUser {
@@ -225,3 +227,34 @@ export interface RecipeUpdate {
   coverImageId: string | null
   recipe: RecipeDetails
 }
+
+// Blog settings (spec 006b, docs/api/admin-workspaces.md)
+
+/** Social profiles of the blog: https only, each on its own platform. Keys as the API sends them. */
+export interface SiteSocialLinks {
+  youTube: string | null
+  instagram: string | null
+  facebook: string | null
+  tikTok: string | null
+  pinterest: string | null
+}
+
+export const socialPlatforms = ['youTube', 'instagram', 'facebook', 'tikTok', 'pinterest'] as const
+export type SocialPlatform = (typeof socialPlatforms)[number]
+
+/** GET site: the saved settings or the defaults (name of the workspace, default accent). */
+export interface WorkspaceSite {
+  displayName: string
+  tagline: string | null
+  accentColor: string
+  contactEmail: string | null
+  socialLinks: SiteSocialLinks
+  /** Markdown (web/shared/markdown). */
+  about: string | null
+  privacyPolicy: string | null
+  /** Read-only here: the operator sets it (PUT api/operator/workspaces/{id}/site/domain). */
+  domain: string | null
+}
+
+/** Body of PUT site: everything but the domain. */
+export type WorkspaceSiteUpdate = Omit<WorkspaceSite, 'domain'>

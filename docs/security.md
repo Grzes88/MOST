@@ -4,13 +4,43 @@
 
 ## Już jest
 - Panel: CSP bez `unsafe-inline` (hashe skryptów), `X-Frame-Options: DENY`, `Referrer-Policy`.
-- Logowanie: blokada konta po 5 nieudanych próbach na 15 min; limity żądań (logowanie, odświeżanie, zmiana hasła, Delivery 120/min na IP).
+- Logowanie: blokada konta po 5 nieudanych próbach na 15 min; limity żądań (logowanie, odświeżanie, zmiana hasła, Delivery 120/min na IP, budowanie bloga z kluczem 1200/min).
 - Workflow: minimalne `permissions`, `deploy.yml` z `permissions: {}` i dwoma zatwierdzeniami (środowisko `production`), OIDC do Azure (bez haseł w GitHub).
 - Azure: sekrety w Key Vault; Storage bez kluczy konta, tylko HTTPS/TLS 1.2; dashboard Hangfire niewystawiony.
 - Dane: izolacja przestrzeni pokryta testami; jednakowe 404 w Delivery; ciasteczka tylko hosta.
 - Czcionki z własnej domeny (bez zewnętrznych zapytań).
-- Narzędzia agenta (`.claude/`): hooki blokują wymuszony push, push na `develop`/`master`, `gh pr merge`, commity z innym autorem; reguły `deny` na pliki z sekretami.
-- Zależności: Dependabot (npm, NuGet, akcje, Docker) z grupami i `cooldown`; aktualizacje bezpieczeństwa od razu.
+- Blog (006b): Markdown klientów („O blogu”, polityka prywatności) parsowany do drzewa i renderowany przez `h()` bez
+  `v-html` (`web/shared/markdown`): surowy HTML jako tekst, linki tylko `https:`/`mailto:`, zewnętrzne z
+  `rel="nofollow noopener noreferrer"`; testy XSS (`javascript:`, `vbscript:`, `data:`, encje, `<script>`,
+  `<img onerror>`, link bez schematu). Linki social tylko https na domenach serwisów, kolor akcentu z kontrastem ≥ 4,5:1.
+- Blog (006c, `web/blog`): CSP bez `unsafe-inline` (skróty skryptów), `img-src` tylko własna domena i origin
+  mediów z konfiguracji (inne zdjęcie przerywa budowanie), bez zewnętrznych skryptów, czcionek i ciasteczek. Klucz
+  budowania czytany ze zmiennej środowiskowej w chwili zapytania, nigdy w `runtimeConfig`, logach ani błędach; CI
+  buduje z kluczem atrapą i sprawdza, że nie ma go w żadnym pliku wyniku. W HTML i `_payload` tylko pola potrzebne
+  stronie. JSON-LD z ucieczką `<` (nie zamknie `<script>`). Kolor akcentu przyjmowany tylko jako `#rrggbb`.
+- Domena bloga ustawiana tylko przez operatora (`[RequiresOperator]`), unikalna globalnie (409).
+- Klucz budowania Delivery (`X-Most-Build-Key`): tylko w Key Vault i sekrecie environmentu GitHuba, porównanie skrótów
+  w stałym czasie, zły klucz nieodróżnialny od braku, nigdy w logach (test na poziomie Verbose); daje tylko wyższy limit.
+- Wyzwalacz przebudowy bloga: fine-grained token GitHuba tylko na `Grzes88/MOST`, tylko „Actions: write”, z datą
+  wygaśnięcia, w Key Vault; nagłówki klienta HTTP redagowane w logach, 401/403 logowane bez tokenu (testy).
+- Hosting bloga (006d, `blog.yml`): `contents: read`, akcje przypięte do SHA, kod i lista blogów zawsze z `master`.
+  Environment `blog-production` nie ma recenzentów i dopuszcza `develop` (harmonogram działa na gałęzi domyślnej), więc
+  trzyma tylko klucz budowania i token wdrożenia jednej Static Web App na blog; bez dostępu do Azure. `npm ci` działa bez
+  sekretów, klucz w wygenerowanych plikach przerywa wdrożenie. `production` dopuszcza tylko `master`.
+- Zadania w tle (Hangfire) w osobnym schemacie bazy, bez dashboardu; paczki sprawdzone przed dodaniem (opis PR #39).
+- Każde narzędzie AI i każda osoba (`docs/agents.md`): hooki gita (`.githooks/`, po `npm run agents:setup`) blokują commity
+  z innym autorem, dopiski o autorstwie AI, push na `develop`/`master` i wymuszony push. Job CI „Agent rules” sprawdza
+  commity każdego PR-a jeszcze raz (także po `--no-verify`), sprawdzarką z gałęzi bazowej i z samym `contents: read`.
+- Pełny dostęp (`az`, paczki, sekrety) tylko dla narzędzia z odpowiednikiem reguł `deny`/`ask`; pozostałe pracują wyłącznie
+  przez PR, bez `az` (`docs/agents.md`, „Dostęp”).
+- Claude Code (`.claude/`): hook blokuje to samo co hooki gita, a ponadto `gh pr merge` i nadanie etykiety `gotowe` (zgodę na podjęcie zadania daje tylko człowiek); reguły `deny` na pliki z sekretami.
+  Narzędzia i ustawienia agenta (`.claude/**`, `.githooks/**`, `.mcp.json`) zmienia tylko Edit/Write z pytaniem o zgodę; zapis z powłoki do `.claude/settings.json`, `.claude/hooks/**`, `.githooks/**` i `.mcp.json` blokuje hook. To zabezpieczenie przed pomyłką, nie piaskownica: ostatecznie chroni przegląd PR-a.
+- Zależności: Dependabot (npm w `web/admin` i `web/blog`, NuGet, akcje, Docker) z grupami i `cooldown` — zwykłe
+  aktualizacje wersji, bez wersji głównych (we wszystkich ekosystemach `ignore` z `dependency-name: "*"`; łatek
+  bezpieczeństwa to nie blokuje). Wersje główne aktualizujemy planowo, raz na kwartał: przegląd przez `npm outdated`
+  (w `web/admin` i `web/blog`) i `dotnet list package --outdated`, wynik jako issue z listą majorów do decyzji.
+  Alerty i aktualizacje bezpieczeństwa Dependabota (także grupowane) oraz alerty o złośliwych paczkach (malware alerts)
+  są **włączone** ([#49](https://github.com/Grzes88/MOST/issues/49)).
   Wersja główna obrazów .NET (jak EF Core / ASP.NET Core) zmienia się tylko razem z `TargetFramework` projektów;
   CI uruchamia obraz API i pada, gdy brakuje w nim środowiska .NET aplikacji.
 - Skan podatności w CI: `npm audit` (high/critical = błąd, wyjątki z datą wygaśnięcia w `web/admin/audit-exceptions.json`), NuGet Audit (wszystkie paczki; high/critical = błąd, low/moderate = ostrzeżenie).
@@ -20,8 +50,10 @@
   `Most.Infrastructure`), bo nawet najnowsza `Microsoft.IdentityModel.Tokens` (8.25.0) wymaga 10.0.2. Przypięcie usuń,
   gdy `Microsoft.IdentityModel.Tokens` rozwiązywana przez JwtBearer będzie wymagać ≥ 10.0.16.
 - Akcje GitHub przypięte do SHA commita; pliki blokady NuGet (`packages.lock.json`, `--locked-mode` w CI i w obrazach Docker).
-- Agent: `az`, `gh` (poza `pr create`/`pr view`/`run view`) i instalacja nowych paczek na liście `ask`; `deny` na odczyt poświadczeń (`~/.azure`, `gh`, `~/.ssh`, `.git-credentials`); `guard-shell` z `onFailure: "block"` (awaria hooka blokuje polecenie).
-- `SECURITY.md`: podatności tylko przez prywatne zgłoszenie GitHub.
+- GitHub: CodeQL (default setup: C#, JavaScript/TypeScript, Actions); secret scanning z push protection; workflow od wszystkich zewnętrznych kontrybutorów wymagają zatwierdzenia; rulesety `develop`, `release/**` i `master` (zmiany tylko przez PR, wymagane checki, bez wymuszonego pusha i usuwania); token Actions domyślnie tylko do odczytu, bez zatwierdzania PR-ów.
+- Agent: pyta tylko o akcje kosztowne, publiczne poza zwykłym PR-em albo nieodwracalne (`gh api`, wydania, `gh workflow run`, etykiety, `az`, nowe paczki, `rm`, kasowanie niezacommitowanej pracy, zmiany narzędzi agenta; tabela w `docs/agents.md`); push gałęzi roboczej, PR-y, issues i `git rm` bez pytania; odczyt i praca lokalna bez pytania (testy reguł w CI); `deny` na odczyt poświadczeń (`~/.azure`, `gh`, `~/.ssh`, `.git-credentials`); `guard-shell` z `onFailure: "block"` (awaria hooka blokuje polecenie).
+- `SECURITY.md`: podatności tylko przez prywatne zgłoszenie GitHub. Prywatne zgłaszanie (private vulnerability
+  reporting) jest **włączone** ([#49](https://github.com/Grzes88/MOST/issues/49)).
 
 ## Główne zagrożenia
 1. **Łańcuch dostaw** — podatne lub złośliwe wersje paczek npm/NuGet i akcji GitHub (np. robak Shai-Hulud w npm, przejęta akcja `tj-actions/changed-files`). Repo i logi Actions są publiczne.
@@ -35,25 +67,31 @@
 9. **Brak alertów** — awarie i incydenty widać dziś tylko przypadkiem.
 
 ## Plan
+Stan zadań jest w issues (milestone „Bezpieczeństwo”); tu tylko lista z odnośnikami.
+
 ### Teraz
 Pusto — wszystko z `chore(security)` jest w „Już jest”.
 
 ### Ręcznie (Grzegorz)
-- GitHub → Settings → Security: secret scanning + push protection, Dependabot alerts, private vulnerability reporting; Actions: zatwierdzanie workflow od obcych kontrybutorów.
-- Passkey lub klucz sprzętowy (nie SMS) na GitHub, Azure, Spaceship, Gmail; kody zapasowe offline.
+- [#50](https://github.com/Grzes88/MOST/issues/50) — passkey lub klucz sprzętowy (nie SMS) na kontach projektu; kody zapasowe offline.
+- [#57](https://github.com/Grzes88/MOST/issues/57) — próba odtworzenia bazy z kopii.
 
 ### Wkrótce (004b / 006d)
-- CodeQL (C#, JS/TS).
-- Alerty Azure Monitor: 5xx, nieudana kopia, CPU B1ms, nieudane logowania, anomalia kosztów.
-- Dziennik audytu działań operatora (m.in. „Wejdź jako klient”, uprawnienia, domeny).
-- Procedura usuwania zasobów: najpierw rekord DNS, potem zasób.
-- Osobny użytkownik bazy dla aplikacji (nie admin); wymuszona zmiana hasła tymczasowego; unieważnianie access tokenów.
-- CDN dla zdjęć, gdy ruch urośnie.
+- [#51](https://github.com/Grzes88/MOST/issues/51) — alerty Azure Monitor: 5xx, nieudana kopia, CPU B1ms, nieudane logowania, anomalia kosztów.
+- [#52](https://github.com/Grzes88/MOST/issues/52) — dziennik audytu działań operatora (m.in. „Wejdź jako klient”, uprawnienia, domeny).
+- [#56](https://github.com/Grzes88/MOST/issues/56) — procedura usuwania zasobów: najpierw rekord DNS, potem zasób.
+- [#53](https://github.com/Grzes88/MOST/issues/53) — osobny użytkownik bazy dla aplikacji (nie admin).
+- [#54](https://github.com/Grzes88/MOST/issues/54) — wymuszona zmiana hasła tymczasowego.
+- [#55](https://github.com/Grzes88/MOST/issues/55) — unieważnianie access tokenów.
+- [#58](https://github.com/Grzes88/MOST/issues/58) — dezaktywacja i usuwanie użytkownika (RODO).
+- [#62](https://github.com/Grzes88/MOST/issues/62) — CDN dla zdjęć, gdy ruch urośnie.
 
 ### Przed pierwszym prawdziwym klientem
-Przegląd według OWASP ASVS poziom 1; umowa powierzenia danych (RODO) i rejestr czynności przetwarzania; test odtworzenia kopii; polityka prywatności panelu.
+Issue [#63](https://github.com/Grzes88/MOST/issues/63). Przegląd według OWASP ASVS poziom 1; umowa powierzenia danych (RODO) i rejestr czynności przetwarzania; test odtworzenia kopii; polityka prywatności panelu.
 
 ## Znane wyjątki
+- **`Newtonsoft.Json` przypięta do 13.0.4** (`Most.Infrastructure`): `Hangfire.Core` 1.8 wymaga `>= 11.0.1`, a NuGet
+  bierze najniższą, podatną wersję (GHSA-5crp-9r3c-p9vr, high). Przypięcie usuń, gdy Hangfire będzie wymagać ≥ 13.0.1.
 - **`tar` 7.x w panelu** — 21 podatności high (GHSA) w `web/admin/audit-exceptions.json`, ważne do **2027-03-09**.
   Powód: `tar` przychodzi przez `nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp`, który przypina `tar ^7.4.0`
   (poprawki tylko w 8.x), i działa tylko przy budowaniu — `@vercel/nft` używa `node-pre-gyp` wyłącznie do wyszukiwania

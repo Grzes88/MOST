@@ -26,7 +26,8 @@ public static class CreateContentCategory
         }
     }
 
-    internal sealed class Handler(IAppDbContext db, IExecutionContext context) : IRequestHandler<Command, Guid>
+    internal sealed class Handler(IAppDbContext db, IExecutionContext context, ISiteRebuildTrigger rebuild)
+        : IRequestHandler<Command, Guid>
     {
         public async Task<Guid> Handle(Command command, CancellationToken ct)
         {
@@ -42,6 +43,7 @@ public static class CreateContentCategory
             var category = ContentCategory.Create(context.Workspace.Id, command.Type, command.Name, slug, (last ?? -1) + 1);
             db.ContentCategories.Add(category);
             await db.SaveChangesAsync(ct);
+            await rebuild.RequestAsync(context.Workspace.Id, ct);
 
             return category.Id;
         }

@@ -1,0 +1,117 @@
+{
+  "slug": "krem-z-dyni-z-imbirem",
+  "title": "Krem z dyni z imbirem",
+  "summary": "Gładki, rozgrzewający, z prażonymi pestkami.",
+  "language": "pl",
+  "image": {
+    "alt": "Krem z dyni w białej misce",
+    "width": 1600,
+    "height": 1200,
+    "variants": [
+      {
+        "url": "https://media.blog.example/media/krem-z-dyni-z-imbirem/400.webp",
+        "width": 400,
+        "height": 300
+      },
+      {
+        "url": "https://media.blog.example/media/krem-z-dyni-z-imbirem/800.webp",
+        "width": 800,
+        "height": 600
+      },
+      {
+        "url": "https://media.blog.example/media/krem-z-dyni-z-imbirem/1600.webp",
+        "width": 1600,
+        "height": 1200
+      }
+    ]
+  },
+  "category": {
+    "name": "Zupy",
+    "slug": "zupy"
+  },
+  "tags": ["wege", "jesień"],
+  "servings": 4,
+  "difficulty": "Easy",
+  "times": {
+    "prepMinutes": 15,
+    "cookMinutes": 25,
+    "totalMinutes": 40,
+    "prepTime": "PT15M",
+    "cookTime": "PT25M",
+    "totalTime": "PT40M"
+  },
+  "ingredients": [
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000017",
+      "quantity": 1,
+      "unit": "kg",
+      "name": "dyni hokkaido",
+      "note": null,
+      "group": null,
+      "text": "1 kg dyni hokkaido"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000018",
+      "quantity": 1,
+      "unit": "szt.",
+      "name": "cebula",
+      "note": null,
+      "group": null,
+      "text": "1 szt. cebula"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000019",
+      "quantity": 2,
+      "unit": "cm",
+      "name": "imbiru",
+      "note": null,
+      "group": null,
+      "text": "2 cm imbiru"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000020",
+      "quantity": 800,
+      "unit": "ml",
+      "name": "bulionu warzywnego",
+      "note": null,
+      "group": null,
+      "text": "800 ml bulionu warzywnego"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000021",
+      "quantity": null,
+      "unit": null,
+      "name": "pestki dyni",
+      "note": "do posypania",
+      "group": null,
+      "text": "pestki dyni (do posypania)"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Dynię i cebulę pokrój w kostkę, podsmaż z imbirem.",
+      "timerSeconds": null,
+      "timerLabel": null,
+      "ingredientKeys": ["0193a5f2-7c1e-7b2a-9d3e-000000000017"]
+    },
+    {
+      "text": "Zalej bulionem i gotuj do miękkości.",
+      "timerSeconds": 600,
+      "timerLabel": null,
+      "ingredientKeys": []
+    },
+    {
+      "text": "Zmiksuj na gładki krem.",
+      "timerSeconds": null,
+      "timerLabel": null,
+      "ingredientKeys": []
+    }
+  ],
+  "tip": null,
+  "publishedAt": "2026-12-10T08:00:00+00:00",
+  "updatedAt": "2026-12-10T08:00:00+00:00",
+  "seo": {
+    "title": "Krem z dyni z imbirem",
+    "description": "Gładki, rozgrzewający, z prażonymi pestkami."
+  }
+}

@@ -43,7 +43,18 @@
       "resume": "Resume",
       "enter": "Enter as client",
       "actionsOf": "Actions: {name}",
-      "createdAt": "Created"
+      "createdAt": "Created",
+      "domain": "Blog domain",
+      "noDomain": "No domain",
+      "editDomain": "Blog domain",
+      "domainTitle": "Blog domain: {name}",
+      "domainDescription": "The blog uses it for canonical addresses, the sitemap and the “View on the blog” link. Empty removes the domain.",
+      "domainHelp": "The host name only, e.g. rondelek.goodpages.eu (no https:// or slash).",
+      "domainPlaceholder": "rondelek.goodpages.eu",
+      "domainInvalid": "Enter a host name, e.g. rondelek.goodpages.eu.",
+      "domainSave": "Save domain",
+      "domainSaved": "Domain {domain} set for {name}.",
+      "domainRemoved": "Blog domain of {name} removed."
     },
     "users": {
       "title": "Users",

@@ -3,7 +3,10 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 import type { OperatorWorkspace } from '~/utils/api/types'
 
 const props = defineProps<{ workspace: OperatorWorkspace; busy?: boolean }>()
-const emit = defineEmits<{ toggleSuspension: [workspace: OperatorWorkspace] }>()
+const emit = defineEmits<{
+  toggleSuspension: [workspace: OperatorWorkspace]
+  editDomain: [workspace: OperatorWorkspace]
+}>()
 
 const { t, d } = useI18n()
 
@@ -16,6 +19,11 @@ const language = computed(() =>
 )
 
 const actions = computed<DropdownMenuItem[]>(() => [
+  {
+    label: t('operator.workspaces.editDomain'),
+    icon: 'i-lucide-globe',
+    onSelect: () => emit('editDomain', props.workspace),
+  },
   props.workspace.isSuspended
     ? {
         label: t('operator.workspaces.resume'),
@@ -82,6 +90,10 @@ const actions = computed<DropdownMenuItem[]>(() => [
       <dd class="truncate text-toned">{{ workspace.slug }}</dd>
       <dt class="text-muted">{{ t('operator.workspaces.language') }}</dt>
       <dd class="text-toned">{{ language }}</dd>
+      <dt class="text-muted">{{ t('operator.workspaces.domain') }}</dt>
+      <dd class="truncate text-toned" data-testid="site-domain">
+        {{ workspace.siteDomain ?? t('operator.workspaces.noDomain') }}
+      </dd>
       <dt class="text-muted">{{ t('operator.workspaces.createdAt') }}</dt>
       <dd class="text-toned">{{ d(new Date(workspace.createdAt), 'date') }}</dd>
     </dl>

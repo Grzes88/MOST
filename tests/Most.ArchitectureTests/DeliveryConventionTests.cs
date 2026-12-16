@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
@@ -20,8 +21,9 @@ namespace Most.ArchitectureTests;
 /// </summary>
 public sealed class DeliveryConventionTests
 {
-    private const string DeliveryControllersNamespace = "Most.Api.Controllers.Content.Delivery";
-    private const string DeliveryFeaturesNamespace = "Most.Application.Features.Content.Delivery";
+    // Delivery lives in each module that publishes something: Controllers/<Module>/Delivery, Features/<Module>/Delivery.
+    private const string DeliveryControllersPattern = @"^Most\.Api\.Controllers\.[A-Za-z]+\.Delivery$";
+    private const string DeliveryFeaturesPattern = @"^Most\.Application\.Features\.[A-Za-z]+\.Delivery(\.|$)";
 
     /// <summary>Anonymous actions outside Delivery: signing in, refreshing the session and the health check.</summary>
     private static readonly string[] AnonymousExceptions =
@@ -37,7 +39,7 @@ public sealed class DeliveryConventionTests
         var violations = ControllerActions()
             .Where(m => m.GetCustomAttribute<AllowAnonymousAttribute>() is not null
                 || m.DeclaringType!.GetCustomAttribute<AllowAnonymousAttribute>() is not null)
-            .Where(m => m.DeclaringType!.Namespace != DeliveryControllersNamespace)
+            .Where(m => !IsDeliveryController(m))
             .Select(Name)
             .Except(AnonymousExceptions)
             .ToList();
@@ -48,7 +50,7 @@ public sealed class DeliveryConventionTests
     [Fact]
     public void DeliveryControllers_AreAnonymousReadOnly_WithOwnRateLimit_AndNoCors()
     {
-        var actions = ControllerActions().Where(m => m.DeclaringType!.Namespace == DeliveryControllersNamespace).ToList();
+        var actions = ControllerActions().Where(IsDeliveryController).ToList();
         actions.ShouldNotBeEmpty();
 
         var violations = new List<string>();
@@ -92,7 +94,7 @@ public sealed class DeliveryConventionTests
     {
         using var module = ModuleDefinition.ReadModule(ArchitectureAssemblies.Application.Location);
         var delivery = module.GetTypes()
-            .Where(t => (OutermostType(t).Namespace ?? string.Empty).StartsWith(DeliveryFeaturesNamespace, StringComparison.Ordinal))
+            .Where(t => Regex.IsMatch(OutermostType(t).Namespace ?? string.Empty, DeliveryFeaturesPattern))
             .ToList();
         delivery.ShouldNotBeEmpty();
 
@@ -125,6 +127,9 @@ public sealed class DeliveryConventionTests
 
         return type;
     }
+
+    private static bool IsDeliveryController(MethodInfo method)
+        => Regex.IsMatch(method.DeclaringType!.Namespace ?? string.Empty, DeliveryControllersPattern);
 
     private static string Name(MethodInfo method) => $"{method.DeclaringType!.FullName}.{method.Name}";
 

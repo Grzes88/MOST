@@ -125,4 +125,43 @@ describe('createApiClient', () => {
     expect((body.get('file') as File).name).toBe('zurek.jpg')
     expect(body.get('altText')).toBe('Żurek w misce')
   })
+
+  it('reads and saves the blog settings, and lets the operator set the domain', async () => {
+    const session = fakeSession(undefined)
+    const api = createApiClient(session as unknown as SessionManager)
+    const settings = {
+      displayName: 'Rondelek',
+      tagline: null,
+      accentColor: '#C2410C',
+      contactEmail: null,
+      socialLinks: {
+        youTube: null,
+        instagram: null,
+        facebook: null,
+        tikTok: null,
+        pinterest: null,
+      },
+      about: '**Cześć**',
+      privacyPolicy: null,
+    }
+
+    await api.site.get('w-1')
+    await api.site.update('w-1', settings)
+    await api.operator.changeSiteDomain('w-1', 'rondelek.goodpages.eu')
+    await api.operator.changeSiteDomain('w-1', null)
+
+    expect(session.request).toHaveBeenNthCalledWith(1, '/api/workspaces/w-1/site')
+    expect(session.request).toHaveBeenNthCalledWith(2, '/api/workspaces/w-1/site', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    })
+    expect(session.request).toHaveBeenNthCalledWith(3, '/api/operator/workspaces/w-1/site/domain', {
+      method: 'PUT',
+      body: JSON.stringify({ domain: 'rondelek.goodpages.eu' }),
+    })
+    expect(session.request).toHaveBeenNthCalledWith(4, '/api/operator/workspaces/w-1/site/domain', {
+      method: 'PUT',
+      body: JSON.stringify({ domain: null }),
+    })
+  })
 })

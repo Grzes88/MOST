@@ -14,6 +14,8 @@ using Most.Infrastructure.Context;
 using Most.Infrastructure.DAL;
 using Most.Infrastructure.Exceptions;
 using Most.Infrastructure.Hosting;
+using Most.Infrastructure.Integrations.SiteRebuild;
+using Most.Infrastructure.Jobs;
 using Most.Infrastructure.Localization;
 using Most.Infrastructure.Media;
 using Serilog;
@@ -56,6 +58,8 @@ public static class Extensions
         services.AddHostedService<DatabaseInitializer>();
 
         services.AddMedia(configuration);
+        services.AddBackgroundJobs(configuration);
+        services.AddSiteRebuild(configuration);
 
         services.AddAccounts();
         services.AddJwtAuthentication(configuration);

@@ -1,0 +1,93 @@
+{
+  "slug": "kurczak-w-miodzie-i-musztardzie",
+  "title": "Kurczak w miodzie i musztardzie",
+  "summary": "Słodko-ostra glazura, pieczony w jednym naczyniu.",
+  "language": "pl",
+  "image": {
+    "alt": "Pieczony kurczak w glazurze",
+    "width": 1600,
+    "height": 1200,
+    "variants": [
+      {
+        "url": "https://media.blog.example/media/kurczak-w-miodzie-i-musztardzie/400.webp",
+        "width": 400,
+        "height": 300
+      },
+      {
+        "url": "https://media.blog.example/media/kurczak-w-miodzie-i-musztardzie/800.webp",
+        "width": 800,
+        "height": 600
+      },
+      {
+        "url": "https://media.blog.example/media/kurczak-w-miodzie-i-musztardzie/1600.webp",
+        "width": 1600,
+        "height": 1200
+      }
+    ]
+  },
+  "category": {
+    "name": "Obiad",
+    "slug": "obiad"
+  },
+  "tags": ["szybkie"],
+  "servings": 4,
+  "difficulty": "Easy",
+  "times": {
+    "prepMinutes": 10,
+    "cookMinutes": 35,
+    "totalMinutes": 45,
+    "prepTime": "PT10M",
+    "cookTime": "PT35M",
+    "totalTime": "PT45M"
+  },
+  "ingredients": [
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000034",
+      "quantity": 800,
+      "unit": "g",
+      "name": "udek z kurczaka",
+      "note": null,
+      "group": null,
+      "text": "800 g udek z kurczaka"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000035",
+      "quantity": 2,
+      "unit": "łyżki",
+      "name": "miodu",
+      "note": null,
+      "group": null,
+      "text": "2 łyżki miodu"
+    },
+    {
+      "key": "0193a5f2-7c1e-7b2a-9d3e-000000000036",
+      "quantity": 2,
+      "unit": "łyżki",
+      "name": "musztardy francuskiej",
+      "note": null,
+      "group": null,
+      "text": "2 łyżki musztardy francuskiej"
+    }
+  ],
+  "steps": [
+    {
+      "text": "Wymieszaj miód z musztardą i natrzyj mięso.",
+      "timerSeconds": null,
+      "timerLabel": null,
+      "ingredientKeys": ["0193a5f2-7c1e-7b2a-9d3e-000000000034"]
+    },
+    {
+      "text": "Piecz w 200°C, polewając sosem.",
+      "timerSeconds": 600,
+      "timerLabel": null,
+      "ingredientKeys": []
+    }
+  ],
+  "tip": null,
+  "publishedAt": "2026-12-06T08:00:00+00:00",
+  "updatedAt": "2026-12-06T08:00:00+00:00",
+  "seo": {
+    "title": "Kurczak w miodzie i musztardzie",
+    "description": "Słodko-ostra glazura, pieczony w jednym naczyniu."
+  }
+}

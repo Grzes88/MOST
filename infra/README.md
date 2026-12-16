@@ -43,7 +43,8 @@ a `infra.yml` przejmuje obrazy bieżące (niżej).
 | `modules/key-vault.bicep` | Key Vault (RBAC, soft delete, purge protection), role, sekrety bazy |
 | `modules/backup-storage.bicep` | Konto Storage na kopie logiczne, kontener `pg-backups`, lifecycle 84 dni |
 | `modules/media-storage.bicep` | Konto Storage na media (005b), kontener `media` publiczny na poziomie **Blob**, rola dla API |
-| `modules/static-web-app.bicep` | Static Web App `swa-most-panel` (Free, `eastus2`), domena panelu (`cname-delegation`) |
+| `blogs.json` | Lista blogów (006d); czytają ją Bicep i `blog.yml` — zob. „Blogi” |
+| `modules/static-web-app.bicep` | Static Web App (Free, `eastus2`) z opcjonalną domeną (`cname-delegation`): `swa-most-panel` i po jednej na blog |
 | `scripts/prepare-deployment.sh` | Ustala hasło administratora bazy, bieżące obrazy API i obu jobów oraz wystawione certyfikaty zarządzane przed what-if/deploy |
 | `scripts/deploy-bicep.sh` | `az deployment group create --no-wait`, odpytywanie stanu (limit 45 min), odświeżanie logowania OIDC, przy porażce lista nieudanych operacji (`deploy.yml`, `infra.yml`) |
 | `scripts/run-migrations.sh` | Uruchamia job migracji, czeka na wynik, pobiera jego log z Log Analytics (`deploy.yml`) |
@@ -66,6 +67,7 @@ a `infra.yml` przejmuje obrazy bieżące (niżej).
 | Konto Storage | `stmost<sufiks>` | 19 znaków (limit 24, tylko małe litery i cyfry), bez kluczy współdzielonych; kopie bazy, **prywatne** |
 | Konto Storage (media) | `stmedia<sufiks>` | 20 znaków, StorageV2, Standard_LRS, Hot, TLS 1.2, tylko HTTPS, bez kluczy współdzielonych; kontener `media` z odczytem anonimowym pojedynczych plików (zob. „Media”) |
 | Static Web App | `swa-most-panel` | Region `eastus2` (`westeurope` odrzuca nowe subskrypcje: `RequestDisallowedByAzure`); kod panelu wdraża `deploy.yml`; domena `panel.goodpages.eu` z certyfikatem SWA (Free: do 2 domen) |
+| Static Web App (blog) | `swa-most-blog-<slug>` | Jedna na wpis w `blogs.json`, Free, `eastus2`; strony wdraża `blog.yml` |
 
 `<sufiks>` = `uniqueString(resourceGroup().id)` — 13 znaków, stały dla tej grupy zasobów.
 
@@ -76,6 +78,7 @@ Outputy wdrożenia (workflow wypisuje je w podsumowaniu joba):
 | `containerAppFqdn` | Domyślny host API — cel `CNAME api` |
 | `customDomainVerificationId` | Wartość rekordu `TXT asuid.api` (dowód własności domeny dla Container Apps) |
 | `staticWebAppDefaultHostname` | Domyślny host panelu — cel `CNAME panel` |
+| `blogStaticWebApps` | Slug i domyślny host każdego bloga — cel `CNAME` jego domeny |
 | `apiUrl`, `panelUrl` | Adresy publiczne (własne domeny albo domyślne hosty, gdy parametr domeny jest pusty) |
 | `migrationsJobName`, `backupJobName` | Nazwy jobów |
 | `keyVaultName`, `keyVaultUri`, `postgresServerFqdn`, `storageAccountName` | Pozostałe zasoby |
@@ -117,12 +120,16 @@ Container App mogą mieć tylko małe litery, cyfry i `-`, dlatego są mapowane:
 | `bootstrap-operator-email` | `Bootstrap--Operator--Email` | `Bootstrap__Operator__Email` | ręcznie, tylko gdy `bootstrapOperatorEnabled` |
 | `bootstrap-operator-display-name` | `Bootstrap--Operator--DisplayName` | `Bootstrap__Operator__DisplayName` | jw. |
 | `bootstrap-operator-password` | `Bootstrap--Operator--Password` | `Bootstrap__Operator__Password` | jw. |
+| `delivery-build-key` | `Delivery--BuildKey` | `Delivery__BuildKey` | ręcznie, tylko gdy `blogSecretsEnabled` (`docs/deploy.md`, „Blog”) |
+| `site-rebuild-github-token` | `SiteRebuild--GitHubToken` | `SiteRebuild__GitHubToken` | jw. |
 
 - **Wszystkie sekrety muszą istnieć w Key Vault przed wdrożeniem** — referencja do brakującego sekretu kończy
   się błędem rewizji.
 - `bootstrapOperatorEnabled` (w `main.prod.bicepparam` na start `true`, od 003d `false` — operator już istnieje):
   najpierw wdrożenie z `false` (usuwa referencje), dopiero potem usunięcie sekretów `Bootstrap--Operator--*`
   z Key Vault (`docs/deploy.md`, krok 13.3).
+- `blogSecretsEnabled` (domyślnie `false`): włącz dopiero, gdy oba sekrety bloga są w Key Vault. Bez nich API
+  działa normalnie: limit Delivery tylko na IP, wyzwalacz przebudowy nic nie robi.
 - Zmiana wartości sekretu w Key Vault dociera do aplikacji przy nowej rewizji/restarcie repliki (Container Apps
   odświeża referencje okresowo, ale proces .NET czyta zmienne tylko przy starcie).
 
@@ -260,6 +267,32 @@ Pliki mają `Content-Type: image/webp` i `Cache-Control: public, max-age=3153600
 nigdy się nie zmienia (API zapisuje z warunkiem `If-None-Match: *`, nowe zdjęcie dostaje nowe id). Usunięcie
 zdjęcia przez API usuwa jego pliki. Origin konta trafia do `img-src` CSP panelu (`deploy.yml` odczytuje go z Azure,
 zob. „Panel: `web/admin/public/staticwebapp.config.json`”).
+
+## Blogi: `blogs.json` i `blog.yml` (006d)
+
+Jeden wpis w `infra/blogs.json` to jeden blog. Uruchomienie krok po kroku: `docs/deploy.md`, krok 19.
+
+| Pole | Znaczenie |
+|---|---|
+| `slug` | Przestrzeń w MOST (`WORKSPACE_SLUG` budowania, wejście `workspace` workflowu) |
+| `domain` | Domena bloga, bez `https://` |
+| `staticWebApp` | Nazwa zasobu, `swa-most-blog-<slug>` |
+| `tokenSecret` | Nazwa sekretu z tokenem wdrożenia w environmencie `blog-production` (`SWA_TOKEN_…`) |
+| `customDomainEnabled` | `false` do czasu, aż istnieje `CNAME`. `true`: Bicep podpina domenę, a harmonogram zaczyna budować blog |
+
+`.github/workflows/blog.yml`:
+
+- **Uruchomienia:** `workflow_dispatch` (API po zmianie treści albo ręcznie), co 15 minut kontrola `build-info.json`
+  z domeny bloga (nie budzi API), raz w nocy wszystkie blogi. Wybór blogów: `web/blog/scripts/select-blogs.mjs`.
+- **Kod zawsze z `master`**, także gdy harmonogram uruchamia workflow z `develop`. Z `develop` pochodzi wtedy tylko
+  sam plik workflowu.
+- **Kolejka na przestrzeń** (`concurrency: blog-<slug>`): jedna budowa w toku i najwyżej jedna oczekująca.
+- **Sekrety** z environmentu `blog-production` (bez recenzentów, gałęzie `develop` i `master`), tylko w krokach, które
+  ich używają; `npm ci` ich nie widzi. Bez logowania do Azure: token wdrożenia dotyczy jednej Static Web App, a OIDC
+  z rolami do całej grupy zasobów w environmencie bez zatwierdzania dawałby za dużo. Dlatego inaczej niż w panelu token
+  jest zapisany w GitHubie.
+- **Przed wdrożeniem** sprawdza, czy klucza budowania nie ma w wygenerowanych plikach; **po nim** — czy blog odpowiada
+  i czy `build-info.json` pochodzi z tej budowy.
 
 ## Obrazy (GHCR)
 

@@ -1,11 +1,11 @@
 ---
 name: zrzuty
-description: Zrzuty ekranu panelu MOST do PR-a (390 i 1440 px, kontrola przewijania w poziomie na 360 px) z nuxt generate i lokalnego API. Użyj przy każdym PR zmieniającym ekran panelu (Definition of Done w CLAUDE.md).
+description: Zrzuty ekranu panelu MOST do PR-a (390 i 1440 px, kontrola przewijania w poziomie na 360 px) z nuxt generate i lokalnego API. Użyj przy każdym PR zmieniającym ekran panelu (Definition of Done w AGENTS.md).
 ---
 
 # Zrzuty ekranu panelu
 
-Wymóg: CLAUDE.md, „Definition of Done dla zmian w UI”; szerokości i zasady: `docs/frontend.md`, „Responsywność”.
+Wymóg: AGENTS.md, „Definition of Done dla zmian w UI”; szerokości i zasady: `docs/frontend.md`, „Responsywność”.
 Zrzuty robimy **ze zbudowanego panelu** (`nuxt generate`), nie z `npm run dev` — w dev na zrzutach jest przycisk
 Nuxt DevTools.
 

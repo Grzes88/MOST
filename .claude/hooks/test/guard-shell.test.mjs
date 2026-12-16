@@ -1,4 +1,4 @@
-// Tests of the PreToolUse guard: node --test .claude/hooks/test (also run by CI, job "Admin panel (Vue)").
+// Tests of the PreToolUse guard: npm run agents:test (also run by CI, job "Agent rules").
 
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { REQUIRED_AUTHOR, checkCommand, simpleCommands } from '../guard-shell.mjs'
+import { REQUIRED_AUTHOR } from '../../../.githooks/lib/git-rules.mjs'
+import { checkCommand, simpleCommands } from '../guard-shell.mjs'
 
 const GOOD_IDENT = `${REQUIRED_AUTHOR} 1796759760 +0100`
 
@@ -149,9 +150,79 @@ describe('pushes to develop and master', () => {
   it('allows a bare push from a feature branch', () => allowed('git push', { branch: 'chore/agent-tooling' }))
 })
 
+describe('core.hooksPath', () => {
+  for (const command of [
+    'git config core.hooksPath /dev/null',
+    'git config --local core.hooksPath ""',
+    'git config --unset core.hooksPath',
+    'git config unset core.hookspath',
+    'git config set core.hooksPath .git/hooks',
+    'git -c core.hooksPath=/dev/null commit -m "feat: x"',
+    'git -c core.hooksPath= push origin feature/x',
+  ]) {
+    it(`blocks ${command}`, () => blocked(command, {}, /core\.hooksPath/))
+  }
+  for (const command of ['git config core.hooksPath', 'git config --get core.hooksPath', 'npm run agents:setup']) {
+    it(`allows ${command}`, () => allowed(command))
+  }
+})
+
 describe('gh pr merge', () => {
   for (const command of ['gh pr merge 31 --squash', 'gh pr merge', 'git status; gh pr merge --auto']) {
     it(command, () => blocked(command, {}, /merged by Grzegorz/))
+  }
+})
+
+describe('the "gotowe" label', () => {
+  for (const command of [
+    'gh issue create --title x --label gotowe',
+    'gh issue new --title x --label=gotowe',
+    'gh issue create -l typ:feat,gotowe',
+    'gh issue create -lgotowe',
+    'gh issue edit 39 --add-label gotowe',
+    'gh issue edit 39 --add-label "typ:feat, Gotowe"',
+    'gh --repo Grzes88/MOST issue edit 39 --add-label gotowe',
+    'gh issue -R Grzes88/MOST edit 39 --add-label gotowe',
+    'gh issue view 39; gh issue edit 39 --add-label gotowe',
+    'bash -c "gh issue edit 39 --add-label gotowe"',
+    'gh pr edit 64 --add-label gotowe',
+    'gh label create gotowe',
+    'gh label edit zablokowane --name gotowe',
+    'gh label delete gotowe --yes',
+    'gh api repos/Grzes88/MOST/issues/39/labels -f "labels[]=gotowe"',
+    'gh api -X PUT repos/Grzes88/MOST/issues/39/labels --raw-field labels[]=gotowe',
+    'gh api repos/Grzes88/MOST/issues -f title=x -f "labels[]=gotowe"',
+    'gh api repos/Grzes88/MOST/labels -f name=gotowe',
+    'gh api -X DELETE repos/Grzes88/MOST/labels/gotowe',
+    'echo \'{"labels":["gotowe"]}\' | gh api repos/Grzes88/MOST/issues/39/labels --input -',
+  ]) {
+    it(command, () => blocked(command, {}, /only by a person in the GitHub UI/))
+  }
+  for (const command of [
+    'gh issue edit 39 --add-label "$LABEL"',
+    'gh api repos/Grzes88/MOST/issues/39/labels --input missing.json',
+    'gh api graphql -f query="mutation { addLabelsToLabelable(input: {}) { clientMutationId } }"',
+  ]) {
+    it(`refuses what it cannot check: ${command}`, () => blocked(command, {}, /Cannot check/))
+  }
+  it('reads the file given to --input', () => {
+    const command = 'gh api repos/Grzes88/MOST/issues/39/labels --input body.json'
+    blocked(command, { files: { 'body.json': '{"labels":["gotowe"]}' } }, /only by a person/)
+    allowed(command, { files: { 'body.json': '{"labels":["typ:feat"]}' } })
+  })
+  for (const command of [
+    'gh issue list --label gotowe',
+    'gh label list --search gotowe',
+    'gh issue create --title "Etykieta gotowe" --body "gotowe" --label typ:docs',
+    'gh issue edit 39 --add-label zablokowane',
+    'gh issue edit 39 --remove-label gotowe',
+    'gh issue comment 39 --body "gotowe"',
+    'gh api repos/Grzes88/MOST/issues?labels=gotowe',
+    'gh api -X GET repos/Grzes88/MOST/issues -f labels=gotowe',
+    'gh api repos/Grzes88/MOST/issues/39/comments -f body=gotowe',
+    'gh api graphql -f query="{ viewer { login } }"',
+  ]) {
+    it(`allows ${command}`, () => allowed(command))
   }
 })
 

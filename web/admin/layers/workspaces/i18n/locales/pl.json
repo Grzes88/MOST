@@ -35,5 +35,87 @@
     "removeTitle": "Usunąć członka?",
     "confirmRemove": "Usunąć {name} z przestrzeni?",
     "removed": "Usunięto {name} z przestrzeni."
+  },
+  "site": {
+    "nav": "Ustawienia bloga",
+    "navDescription": "Nazwa, kolor, kontakt i teksty bloga.",
+    "title": "Ustawienia bloga",
+    "subtitle": "Dane, które blog pokazuje czytelnikom. Po zapisaniu blog przebuduje się w ciągu kilku minut.",
+    "unsaved": "Niezapisane zmiany",
+    "viewBlog": "Zobacz na blogu",
+    "save": "Zapisz",
+    "saved": "Zapisano ustawienia bloga. Blog odświeży się w ciągu kilku minut.",
+    "loadFailed": "Nie udało się wczytać ustawień bloga.",
+    "readonly": "Możesz przeglądać ustawienia bloga, ale nie możesz ich zmieniać.",
+    "leaveConfirm": "Masz niezapisane zmiany. Wyjść bez zapisywania?",
+    "basics": {
+      "title": "Blog",
+      "displayName": "Nazwa bloga",
+      "tagline": "Podtytuł",
+      "accentColor": "Kolor akcentu",
+      "accentHelp": "Format #RRGGBB. Biały tekst na tym kolorze musi mieć kontrast co najmniej 4,5:1.",
+      "accentSample": "Zobacz przepis",
+      "contrast": "Kontrast z białym: {ratio}:1",
+      "contactEmail": "E-mail kontaktowy",
+      "contactEmailHint": "Widoczny na blogu",
+      "domain": "Domena bloga",
+      "domainHint": "Ustawia administrator",
+      "noDomain": "Blog nie ma jeszcze domeny."
+    },
+    "social": {
+      "title": "Media społecznościowe",
+      "description": "Adresy profili, tylko https.",
+      "youTube": "YouTube",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "tikTok": "TikTok",
+      "pinterest": "Pinterest"
+    },
+    "markdown": {
+      "edit": "Edycja",
+      "preview": "Podgląd",
+      "modeOf": "Widok: {name}",
+      "empty": "Nic tu jeszcze nie ma.",
+      "count": "{count} / {max} znaków"
+    },
+    "about": {
+      "title": "O blogu",
+      "description": "Strona „O blogu”, w Markdown."
+    },
+    "privacy": {
+      "title": "Polityka prywatności",
+      "description": "Strona „Polityka prywatności”, w Markdown."
+    },
+    "validation": {
+      "tooLong": "Maksymalnie {max} znaków.",
+      "accentFormat": "Podaj kolor w formacie #RRGGBB.",
+      "accentContrast": "Kolor jest za jasny: biały tekst na nim byłby nieczytelny.",
+      "socialLink": "Podaj adres https z domeny {domain}."
+    },
+    "cheatsheet": {
+      "title": "Ściąga Markdown",
+      "description": "Tak sformatujesz teksty „O blogu” i „Polityka prywatności”.",
+      "headingSyntax": "## Nagłówek",
+      "heading": "Nagłówek sekcji (# też działa)",
+      "subheadingSyntax": "### Podtytuł",
+      "subheading": "Mniejszy nagłówek",
+      "boldSyntax": "**pogrubienie**",
+      "bold": "Pogrubienie",
+      "italicSyntax": "*kursywa*",
+      "italic": "Kursywa (także _kursywa_)",
+      "linkSyntax": "[tekst](https://example.com)",
+      "link": "Link, tylko https://",
+      "mailSyntax": "[napisz](mailto:kontakt{'@'}example.com)",
+      "mail": "Link do e-maila",
+      "bulletSyntax": "- punkt",
+      "bullet": "Lista punktowana (także * punkt)",
+      "numberedSyntax": "1. punkt",
+      "numbered": "Lista numerowana",
+      "paragraphSyntax": "(pusta linia)",
+      "paragraph": "Nowy akapit; pojedynczy Enter to nowa linia",
+      "escapeSyntax": "\\*",
+      "escape": "Znak dosłownie, bez formatowania",
+      "plainText": "HTML i linki do innych adresów (http://, javascript:, adresy bez https://) są pokazywane jako zwykły tekst."
+    }
   }
 }

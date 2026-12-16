@@ -29,6 +29,8 @@ Kolejność:
 15. [Próba odtworzenia](#15-próba-odtworzenia)
 16. [Media: pierwsze wdrożenie ze zdjęciami (005b)](#16-media-pierwsze-wdrożenie-ze-zdjęciami-005b)
 17. [Delivery API: sprawdzenie po wdrożeniu v0.5.0 (005d)](#17-delivery-api-sprawdzenie-po-wdrożeniu-v050-005d)
+18. [Blog: zadania w tle, klucz budowania i token GitHuba (006b)](#18-blog-zadania-w-tle-klucz-budowania-i-token-githuba-006b)
+19. [Blog: hosting, sekrety i domena (006d)](#19-blog-hosting-sekrety-i-domena-006d)
 
 Od 003d kolejność kroków ręcznych przy pierwszym wydaniu: **DNS (11) → zmienna `API_BASE_URL` i wydanie (12) →
 sprawdzenie, hasło operatora, sekrety Bootstrap (13) → kopia (14) → próba odtworzenia (15)**.
@@ -412,10 +414,10 @@ wyłącznie z `master`: automatycznie po scaleniu wydania albo `gh workflow run 
 
 ## 9. Wydanie: `develop` → `release/vX.Y.Z` → `master`
 
-1. Zadania trafiają do `develop` przez PR (`CLAUDE.md`, „Gałęzie, commity i pull requesty”).
+1. Zadania trafiają do `develop` przez PR (`AGENTS.md`, „Gałęzie, commity i pull requesty”).
 2. Wydanie: gałąź `release/vX.Y.Z` od `origin/develop` (na commicie z zielonym CI), push, PR `release/vX.Y.Z` →
-   `master`. Ruleset obejmuje też `release/**` i `master`: PR wymaga checków **Backend (.NET)** i
-   **Admin panel (Vue)**, a utworzenie gałęzi `release/**` wymaga, żeby jej commit już je przeszedł (dlatego tip
+   `master`. Ruleset obejmuje też `release/**` i `master`: PR wymaga checków **Backend (.NET)**,
+   **Admin panel (Vue)** i **Agent rules**, a utworzenie gałęzi `release/**` wymaga, żeby jej commit już je przeszedł (dlatego tip
    `develop` po zielonym CI). Bezpośrednie pushe do `release/*` są zablokowane — poprawki do wydania idą PR-em.
    Gałęzi `release/*` nie da się usunąć (reguła `deletion`) i zostają jako historia wydań.
 3. **Scalenie do `master` samo uruchamia `deploy.yml`** — testy i obrazy od razu, wdrożenie po zatwierdzeniu
@@ -974,3 +976,252 @@ Oczekiwane: `404`, `404`, `304`, `200`. Treść obu 404 jest taka sama (`content
 ### 17.3. Sprzątanie
 
 W panelu usuń szkic testowy. Opublikowany przepis wycofaj albo zostaw, jeśli ma zostać na blogu.
+
+## 18. Blog: zadania w tle, klucz budowania i token GitHuba (006b)
+
+Od 006b API ma zadania w tle (Hangfire) i dwa nowe sekrety. Bez sekretów API działa jak wcześniej: Delivery ma
+tylko limit na IP, a zmiany w treści niczego nie przebudowują (wyzwalacz nic nie robi).
+
+### 18.1. Hangfire w bazie aplikacji
+
+- Hangfire trzyma kolejkę w tej samej bazie PostgreSQL, w osobnym schemacie **`hangfire`**. Tworzy go sam przy
+  starcie API (`PrepareSchemaIfNecessary`), tak jak potrzebuje, i aktualizuje przy nowszej wersji paczki.
+- Uprawnienia: API łączy się tym samym sekretem `ConnectionStrings--Default` (użytkownik administratora serwera)
+  co zadanie migracji, więc może utworzyć schemat. Gdy API dostanie osobnego użytkownika bez prawa `CREATE`
+  (issue #53), schemat trzeba założyć wcześniej albo nadać temu użytkownikowi `CREATE` na bazie — inaczej Hangfire
+  nie wystartuje, a przebudowy nie będą wysyłane.
+- Bez panelu (dashboardu): nie jest mapowany pod żadnym adresem. Stan zadań da się sprawdzić zapytaniem do tabel
+  `hangfire.job` i `hangfire.state`.
+- Obciążenie bazy B1ms: 2 wątki robocze, odpytywanie co 15 s (`BackgroundJobs__WorkerCount`,
+  `BackgroundJobs__PollInterval`; domyślne wartości są w kodzie, Bicep ich nie ustawia).
+- **Łączenie przebudów:** zmiany jednej przestrzeni w ciągu 2 minut dają jedną przebudowę. Pierwsza zmiana planuje
+  zadanie za 2 minuty; kolejne go nie dublują, dopóki czeka. Zadanie wysyła `workflow_dispatch` dla `blog.yml` na
+  `master` z wejściem `workspace` (slug), ponawiane do 3 razy przy błędzie GitHuba innym niż 401/403.
+- **Skalowanie do zera:** replika żyje jeszcze ok. 5 minut po ostatnim żądaniu, więc zaplanowane zadanie zwykle
+  wykona się na tej samej replice. Jeśli replika zgaśnie wcześniej, zadanie czeka w bazie i wykona się po następnym
+  starcie; dodatkowo `blog.yml` ma przebudowę według harmonogramu (19.6).
+
+### 18.2. Token GitHuba `SiteRebuild--GitHubToken`
+
+GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**:
+
+| Pole | Wartość |
+|---|---|
+| Resource owner | `Grzes88` |
+| Expiration | konkretna data (np. 90 dni) — zapisz w kalendarzu przypomnienie o wymianie |
+| Repository access | **Only select repositories** → `Grzes88/MOST` |
+| Permissions → Repository | **Actions: Read and write**; nic więcej (`Metadata: Read` GitHub dodaje sam) |
+
+Token kopiujesz raz, prosto do Key Vault (funkcja `Set-VaultSecret` z kroku 7), bez wklejania go gdziekolwiek
+indziej:
+
+```powershell
+Set-VaultSecret 'SiteRebuild--GitHubToken'
+```
+
+API nigdy nie zapisuje tokenu w logach ani odpowiedziach. Gdy GitHub odrzuci token (401/403 — wygasł, został
+cofnięty albo nie ma `Actions: write`), w logach jest błąd `GitHub refused the site rebuild of …` i przebudowa nie
+jest ponawiana. Wymiana: nowy token → `Set-VaultSecret` → restart rewizji (`az containerapp revision restart`) →
+usunięcie starego tokenu w GitHubie.
+
+### 18.3. Klucz budowania `Delivery--BuildKey`
+
+Klucz daje budowaniu bloga osobny limit Delivery (1200 żądań/min zamiast 120/min na IP); nie daje dostępu do
+żadnych dodatkowych danych. Co najmniej 32 znaki, najlepiej wygenerowany:
+
+```powershell
+$bytes = New-Object byte[] 48
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$buildKey = [Convert]::ToBase64String($bytes)
+az keyvault secret set --vault-name $kv --name 'Delivery--BuildKey' --value $buildKey --output none
+```
+
+Ta sama wartość trafia do sekretu environmentu GitHuba `blog-production`, z którego korzysta `blog.yml` jako
+`MOST_BUILD_KEY`. Wpisz ją przez `gh secret set` z `$buildKey` (19.2, punkt 3), a potem usuń zmienne:
+
+```powershell
+Remove-Variable bytes, buildKey
+```
+
+Zły albo brakujący klucz daje odpowiedź taką samą jak bez klucza (limit na IP). Klucza nie ma w logach API.
+
+### 18.4. Włączenie
+
+Przy pierwszym uruchomieniu bloga robisz to razem z domeną, w kolejności z kroku 19.
+
+1. Oba sekrety istnieją w Key Vault (18.2, 18.3).
+2. W `infra/main.prod.bicepparam` ustaw `blogSecretsEnabled = true` (PR jak każda zmiana), potem wdrożenie
+   (`deploy.yml` albo `infra.yml`). Kolejność ma znaczenie: referencja do brakującego sekretu kończy się błędem
+   rewizji.
+3. Sprawdzenie: zapisz ustawienia bloga w panelu, po ok. 2 minutach w logach API powinien być wpis
+   `Site rebuild of <slug> started (blog.yml on master).`, a w zakładce Actions repozytorium — uruchomienie
+   `blog.yml`.
+
+Wyłączenie: `blogSecretsEnabled = false` → wdrożenie → dopiero wtedy usunięcie sekretów z Key Vault.
+
+## 19. Blog: hosting, sekrety i domena (006d)
+
+Blogi są w `infra/blogs.json` (jeden wpis = jedna Static Web App Free i jedna przestrzeń). Bicep tworzy z niego zasoby,
+a workflow `blog.yml` buduje i wdraża strony. Szczegóły: [`infra/README.md`](../infra/README.md), „Blogi”.
+
+Sekrety i domena wymagają zasobu, który najpierw musi powstać, dlatego uruchomienie zajmuje **dwa wydania**.
+Environment `production` przez cały czas dopuszcza **tylko `master`** (krok 8.6):
+
+| Krok | Co | Stan `infra/` |
+|---|---|---|
+| 19.1 | Wydanie **v0.6.1**: Infra tworzy Static Web App, potem wdrożenie API i panelu | `blogSecretsEnabled = false`, `customDomainEnabled: false` |
+| 19.2 | DNS, Key Vault, token GitHuba, environment `blog-production` | bez zmian |
+| 19.3 | PR włączający: `blogSecretsEnabled = true`, `customDomainEnabled: true` | zmiana w `develop` |
+| 19.4 | Wydanie **v0.6.2**: API dostaje sekrety, Static Web App domenę | włączone |
+| 19.5 | Domena w Centrum operatora, pierwsza budowa, sprawdzenie | — |
+
+Do 19.4 blog się nie buduje: uruchomienia z harmonogramu pomijają blogi z `customDomainEnabled: false`, a API bez
+sekretów nie wysyła `workflow_dispatch`.
+
+### 19.1. Wydanie v0.6.1
+
+Wydanie jak w kroku 9, z jedną różnicą: `what-if` pokazuje tylko `infra.yml`, więc uruchamiasz go **przed** wdrożeniem
+aplikacji. `infra.yml` i `deploy.yml` mają wspólną kolejkę (`deploy-production`), a scalenie do `master` samo startuje
+`deploy.yml`, dlatego:
+
+1. Scal PR `release/v0.6.1` → `master`.
+2. **Nie zatwierdzaj** `deploy.yml`, tylko go anuluj. Przed zatwierdzeniem niczego nie zmienił na produkcji:
+
+   ```powershell
+   gh run list --workflow deploy.yml --branch master --limit 1 --repo Grzes88/MOST
+   gh run cancel <id> --repo Grzes88/MOST
+   ```
+
+3. Uruchom Infra i zatwierdź **Validate (what-if)**:
+
+   ```powershell
+   gh workflow run infra.yml --ref master --repo Grzes88/MOST
+   ```
+
+4. W podsumowaniu `what-if` jedynym **nowym** zasobem (`+`) ma być `swa-most-blog-rondelek`. Nic nie może być usuwane
+   (`-`). Gdy widzisz coś innego, nie zatwierdzaj **Deploy**.
+5. Zatwierdź **Deploy**. Output `blogStaticWebApps` zawiera `defaultHostname` bloga, czyli cel rekordu `CNAME`.
+6. Wdróż aplikację i zatwierdź **Deploy API** oraz **Deploy panel**:
+
+   ```powershell
+   gh workflow run deploy.yml --ref master --repo Grzes88/MOST
+   ```
+
+7. Tag i GitHub Release `v0.6.1` (krok 9, punkt 4).
+
+### 19.2. DNS i sekrety
+
+Zmienna `$kv` i funkcja `Set-VaultSecret` — krok 7.
+
+1. **Spaceship** — odczytaj host i dodaj rekord (pola jak w 11.2):
+
+   ```powershell
+   $blogHost = az staticwebapp show --name swa-most-blog-rondelek --resource-group rg-most-prod --query defaultHostname --output tsv
+   $blogHost
+   ```
+
+   | Typ | Host | Wartość | TTL |
+   |---|---|---|---|
+   | `CNAME` | `rondelek` | `$blogHost` | 5 min |
+
+   Sprawdzenie (`NameHost` = `$blogHost`):
+
+   ```powershell
+   Resolve-DnsName rondelek.goodpages.eu -Type CNAME -Server 1.1.1.1 -DnsOnly
+   ```
+
+2. **GitHub** — **Settings → Environments → New environment** → `blog-production`:
+   - **bez** Required reviewers (inaczej każda publikacja przepisu czekałaby na kliknięcie);
+   - **Deployment branches and tags**: `develop` i `master`. `develop` jest potrzebny, bo uruchomienia z harmonogramu
+     idą z gałęzi domyślnej; kod i lista blogów i tak pochodzą zawsze z `master`.
+3. **Key Vault i GitHub** — klucz budowania: wygeneruj i zapisz `Delivery--BuildKey` (18.3), a przed usunięciem zmiennych
+   wpisz tę samą wartość do GitHuba:
+
+   ```powershell
+   gh secret set MOST_BUILD_KEY --env blog-production --repo Grzes88/MOST --body $buildKey
+   ```
+
+4. **GitHub i Key Vault** — token fine-grained zapisz jako `SiteRebuild--GitHubToken` (18.2). Przypomnienie o wymianie
+   ustaw 2 tygodnie przed datą wygaśnięcia.
+5. **GitHub** — token wdrożenia Static Web App:
+
+   ```powershell
+   $swaToken = az staticwebapp secrets list --name swa-most-blog-rondelek --resource-group rg-most-prod --query properties.apiKey --output tsv
+   gh secret set SWA_TOKEN_RONDELEK --env blog-production --repo Grzes88/MOST --body $swaToken
+   Remove-Variable swaToken
+   ```
+
+6. **GitHub** — zmienna z adresem zdjęć (trafia do CSP bloga; nie jest sekretem, ale nazwy konta nie trzymamy w repo):
+
+   ```powershell
+   $media = az storage account list --resource-group rg-most-prod --query "[?starts_with(name, 'stmedia')].primaryEndpoints.blob | [0]" --output tsv
+   gh variable set MOST_MEDIA_ORIGIN --env blog-production --repo Grzes88/MOST --body $media.TrimEnd('/')
+   ```
+
+7. Kontrola samych nazw, bez wartości:
+
+   ```powershell
+   az keyvault secret list --vault-name $kv --query '[].name' --output tsv
+   gh secret list --env blog-production --repo Grzes88/MOST
+   gh variable list --env blog-production --repo Grzes88/MOST
+   ```
+
+   Key Vault: `Delivery--BuildKey`, `SiteRebuild--GitHubToken`. GitHub: sekrety `MOST_BUILD_KEY`, `SWA_TOKEN_RONDELEK`
+   i zmienna `MOST_MEDIA_ORIGIN`.
+
+### 19.3. PR włączający
+
+Dopiero gdy 19.2 jest gotowe w całości. PR do `develop`:
+
+- `infra/main.prod.bicepparam`: `blogSecretsEnabled = true`;
+- `infra/blogs.json`: `"customDomainEnabled": true`.
+
+Za wcześnie wdrożone kończą się błędem: brak sekretu w Key Vault psuje rewizję API, a brak `CNAME` — walidację domeny.
+
+### 19.4. Wydanie v0.6.2
+
+Zwykłe wydanie (krok 9): scalenie do `master` uruchamia `deploy.yml`, który stosuje Bicep (sekrety API, domena bloga,
+certyfikat) i wdraża aplikację. Błędy domeny Static Web App — „Typowe problemy” w kroku 12.3.
+
+### 19.5. Pierwsza budowa i sprawdzenie
+
+1. **Centrum operatora** → przestrzeń → domena bloga `rondelek.goodpages.eu`. Bez niej blog nie ma `sitemap.xml` ani
+   adresów kanonicznych.
+2. **Panel** → „Ustawienia bloga”: nazwa, kolor, „O blogu”, polityka prywatności.
+3. Pierwsza budowa:
+
+   ```powershell
+   gh workflow run blog.yml --ref master --repo Grzes88/MOST -f workspace=rondelek
+   ```
+
+4. Sprawdź:
+   - `https://rondelek.goodpages.eu` otwiera się bez ostrzeżenia o certyfikacie, `/sitemap.xml` i `/robots.txt` działają;
+   - kilka zapisów opublikowanego przepisu pod rząd: po ok. 2 minutach startuje `blog.yml`, najwyżej jedna budowa
+     w toku i jedna oczekująca. Starsza oczekująca ma stan *Cancelled* — to poprawne, nowsza pobierze wszystkie zmiany;
+   - przepis zaplanowany za ok. 20 minut pojawia się sam;
+   - log `blog.yml` ma `***` zamiast klucza i tokenu.
+
+### 19.6. Harmonogram i typowe problemy
+
+- **Harmonogram:** co 15 minut `blog.yml` czyta `https://<domena>/build-info.json` i buduje blog, gdy minął
+  `nextPublishAt`; raz w nocy (01:41 UTC) przebudowuje wszystkie. GitHub nie gwarantuje punktualności: przy dużym
+  obciążeniu uruchomienie może się spóźnić albo wypaść, wtedy zadziała następne.
+- **60 dni bez aktywności w publicznym repo:** GitHub wyłącza harmonogram. Włączenie: **Actions → Blog → Enable
+  workflow**.
+- **Nowa wersja szablonu** po wydaniu trafia na blog przy najbliższej budowie (najpóźniej w nocy); od razu — poleceniem
+  z 19.5.
+- **`Missing in the environment "blog-production"`** — brakuje sekretu albo zmiennej z 19.2.
+- **`An image of the blog is not on the media origin`** — zła wartość `MOST_MEDIA_ORIGIN`.
+- **`Delivery API: site answered 404`** — przestrzeń nie istnieje, jest zawieszona albo demonstracyjna.
+- **Zmiana w panelu nie uruchamia budowy** — w logach API szukaj `GitHub refused the site rebuild` (token wygasł, 18.2).
+- **Wymiana tokenu wdrożenia:** `az staticwebapp secrets reset-api-key --name <nazwa> --resource-group rg-most-prod`,
+  potem punkt 5 z 19.2.
+
+### 19.7. Kolejny blog i usuwanie
+
+Kolejny blog: wpis w `infra/blogs.json` z `customDomainEnabled: false` i własnym `tokenSecret` (`SWA_TOKEN_…`), wydanie,
+`CNAME` i token (19.2, punkty 1 i 5), potem `customDomainEnabled: true` i następne wydanie. Plan Free pozwala na
+10 Static Web Apps w subskrypcji, razem z panelem.
+
+Usuwanie: **najpierw rekord DNS, potem zasób**. `CNAME` wskazujący usuniętą Static Web App pozwala obcej osobie przejąć
+subdomenę. Usunięcie wpisu z `infra/blogs.json` nie kasuje zasobu w Azure (wdrożenie jest przyrostowe).

@@ -340,4 +340,37 @@
   <data name="content.related_limit_invalid" xml:space="preserve">
     <value>The number of related recipes must be between {From} and {To}.</value>
   </data>
+  <data name="workspaces.site_name_required" xml:space="preserve">
+    <value>Enter the blog name.</value>
+  </data>
+  <data name="workspaces.site_name_too_long" xml:space="preserve">
+    <value>The blog name can be at most {MaxLength} characters long.</value>
+  </data>
+  <data name="workspaces.site_tagline_too_long" xml:space="preserve">
+    <value>The tagline can be at most {MaxLength} characters long.</value>
+  </data>
+  <data name="workspaces.site_accent_color_invalid" xml:space="preserve">
+    <value>The accent color must have the form #RRGGBB.</value>
+  </data>
+  <data name="workspaces.site_accent_contrast_too_low" xml:space="preserve">
+    <value>The accent color has too little contrast with white text (at least 4.5:1 is required).</value>
+  </data>
+  <data name="workspaces.site_contact_email_invalid" xml:space="preserve">
+    <value>Enter a valid e-mail address.</value>
+  </data>
+  <data name="workspaces.site_social_link_invalid" xml:space="preserve">
+    <value>The link must start with https:// and lead to that platform's website.</value>
+  </data>
+  <data name="workspaces.site_about_too_long" xml:space="preserve">
+    <value>The "About" text can be at most {MaxLength} characters long.</value>
+  </data>
+  <data name="workspaces.site_privacy_policy_too_long" xml:space="preserve">
+    <value>The privacy policy can be at most {MaxLength} characters long.</value>
+  </data>
+  <data name="workspaces.site_domain_invalid" xml:space="preserve">
+    <value>Enter the domain only, e.g. blog.example.com, without https:// or slashes.</value>
+  </data>
+  <data name="workspaces.site_domain_taken" xml:space="preserve">
+    <value>This domain is already assigned to another workspace.</value>
+  </data>
 </root>

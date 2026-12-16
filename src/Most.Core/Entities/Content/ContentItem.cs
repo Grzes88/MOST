@@ -26,9 +26,10 @@ public sealed class ContentItem : IWorkspaceOwned
 
     /// <summary>
     /// Slugs content may not take: the panel's "new" page sits at the same place as content
-    /// (<c>/{workspace}/przepisy/nowy</c>). A slug made from a title skips them (<c>nowy-2</c>).
+    /// (<c>/{workspace}/przepisy/nowy</c>), and so do the blog's list pages (<c>/przepisy/strona/2</c>).
+    /// A slug made from a title skips them (<c>nowy-2</c>, <c>strona-2</c>).
     /// </summary>
-    public static readonly IReadOnlySet<string> ReservedSlugs = new HashSet<string>(StringComparer.Ordinal) { "nowy" };
+    public static readonly IReadOnlySet<string> ReservedSlugs = new HashSet<string>(StringComparer.Ordinal) { "nowy", "strona" };
 
     /// <summary>Field path of the cover image in the list of what is missing for publication.</summary>
     public const string CoverImageField = "recipe.coverImage";

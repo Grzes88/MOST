@@ -1,21 +1,28 @@
 #!/usr/bin/env node
-// PreToolUse hook (Bash and PowerShell): refuses shell commands that break the repository's rules (CLAUDE.md,
-// "Gałęzie, commity i pull requesty" and "Narzędzia agenta"). Exit code 2 with the reason on stderr blocks the
+// PreToolUse hook (Bash and PowerShell): refuses shell commands that break the repository's rules (AGENTS.md,
+// "Gałęzie, commity i pull requesty"; CLAUDE.md). Exit code 2 with the reason on stderr blocks the
 // call; it works whether Claude Code runs hooks through Git Bash or PowerShell.
+// The rules for commits and pushes are shared with the git hooks and CI: .githooks/lib/git-rules.mjs.
 // The checks are a guardrail for the agent, not a security boundary: GitHub rulesets protect develop and master.
 
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import {
+  AUTHOR_HELP,
+  FORCE_REASON,
+  REQUIRED_AUTHOR,
+  authorProblem,
+  branchName,
+  branchProblem,
+  messageProblem,
+  normalizeIdent,
+} from '../../.githooks/lib/git-rules.mjs'
+import { AGENT_FILES_REASON, writesAgentFiles } from './agent-files.mjs'
 
-export const REQUIRED_AUTHOR = 'Grzegorz Bączek <98987181+Grzes88@users.noreply.github.com>'
-export const PROTECTED_BRANCHES = ['develop', 'master']
-
-const AUTHOR_HELP =
-  'Set it in this repository:\n' +
-  '  git config user.name "Grzegorz Bączek"\n' +
-  '  git config user.email "98987181+Grzes88@users.noreply.github.com"'
+/** The label that lets the agent take an issue; only a person sets it, in the GitHub UI. */
+export const HUMAN_LABEL = 'gotowe'
 
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'pwsh', 'powershell', 'cmd'])
 const SHELL_COMMAND_FLAGS = new Set(['-c', '/c', '-command', '-c', '-commandwithargs'])
@@ -161,8 +168,6 @@ function isGh(words) {
   return programName(rest[0]) === 'gh' ? rest.slice(1) : null
 }
 
-const normalizeIdent = (ident) => ident.trim().replace(/\s+\d+\s+[+-]\d{4}$/, '').replace(/\s+/g, ' ')
-
 /** Value of `--name=value` / `--name value` / `-x value` among args, or undefined. */
 function optionValue(args, longName, shortName) {
   for (let i = 0; i < args.length; i++) {
@@ -204,11 +209,6 @@ function envPrefixes(words) {
   return env
 }
 
-const FORBIDDEN_TRAILERS = [
-  { pattern: /co-authored-by:[^\n]*claude/i, label: '"Co-Authored-By: … Claude"' },
-  { pattern: /generated with/i, label: '"Generated with …"' },
-]
-
 function checkCommit(git, words, command, context) {
   const { args, globals } = git
 
@@ -226,11 +226,8 @@ function checkCommit(git, words, command, context) {
       fileText = ''
     }
   }
-  for (const { pattern, label } of FORBIDDEN_TRAILERS) {
-    if (pattern.test(command) || pattern.test(fileText)) {
-      return `Commit messages in this repository carry no ${label} lines (CLAUDE.md, commits). Remove it from the message.`
-    }
-  }
+  const messageReason = messageProblem(command) ?? messageProblem(fileText)
+  if (messageReason) return messageReason
 
   const explicitAuthor = optionValue(args, 'author')
   let author
@@ -251,17 +248,10 @@ function checkCommit(git, words, command, context) {
     author = `${name} <${email}>`
   }
 
-  if (normalizeIdent(author) !== REQUIRED_AUTHOR) {
-    return `Commits in this repository are authored only as "${REQUIRED_AUTHOR}", not "${normalizeIdent(author)}".\n${AUTHOR_HELP}`
-  }
-  return null
+  return authorProblem(author)
 }
 
 const PUSH_OPTIONS_WITH_VALUE = new Set(['--repo', '--receive-pack', '--exec', '-o', '--push-option', '--signed'])
-
-function refName(ref) {
-  return ref.replace(/^refs\/heads\//, '')
-}
 
 function checkPush(git, context) {
   const { args, globals } = git
@@ -277,7 +267,7 @@ function checkPush(git, context) {
       (/^-[a-zA-Z]+$/.test(a) && a.includes('f')),
   )
   if (forced) {
-    return 'Force pushes are not allowed (CLAUDE.md). Push a new commit instead of rewriting history.'
+    return FORCE_REASON
   }
   if (args.includes('--mirror') || args.includes('--all')) {
     return 'git push --all / --mirror would push develop and master; push only your own branch.'
@@ -295,7 +285,7 @@ function checkPush(git, context) {
   const refspecs = positional.slice(1)
 
   if (refspecs.some((r) => r.startsWith('+'))) {
-    return 'Force pushes ("+refspec") are not allowed (CLAUDE.md).'
+    return 'Force pushes ("+refspec") are not allowed (AGENTS.md).'
   }
 
   let targets
@@ -317,14 +307,108 @@ function checkPush(git, context) {
           return destination
         }
       }
-      return refName(destination)
+      return branchName(destination)
     })
   }
 
-  const protectedTarget = targets.find((t) => PROTECTED_BRANCHES.includes(refName(t)))
-  if (protectedTarget) {
-    return `Never push to ${refName(protectedTarget)} (CLAUDE.md): push your feature branch and open a pull request.`
+  return targets.map(branchProblem).find(Boolean) ?? null
+}
+
+const HOOKS_PATH_REASON =
+  'The git hooks of this repository stay on: do not change core.hooksPath. To turn them on run: npm run agents:setup'
+
+/** `git config core.hooksPath …` and `git -c core.hooksPath=…`, which would turn the git hooks off. */
+function checkHooksPath({ globals, subcommand, args }) {
+  if (globals.some((option) => /^(--config-env=)?core\.hookspath=/i.test(option))) return HOOKS_PATH_REASON
+  if (subcommand !== 'config') return null
+  const key = args.findIndex((arg) => /^core\.hookspath$/i.test(arg))
+  if (key < 0) return null
+  const reads = args.some((arg) => /^(get|--get|--get-all)$/.test(arg))
+  const writes = args.some((arg) => /^(set|unset|--add|--unset|--unset-all|--replace-all)$/.test(arg))
+  return !reads && (writes || key < args.length - 1) ? HOOKS_PATH_REASON : null
+}
+
+const LABEL_REASON =
+  `The "${HUMAN_LABEL}" label is set only by a person in the GitHub UI (AGENTS.md, "Planowanie pracy"), not by the agent.`
+const UNVERIFIABLE_LABEL_REASON =
+  `Cannot check which labels this command sets. Write label names literally; "${HUMAN_LABEL}" is set only by a person.`
+
+const mentionsHumanLabel = (text) => text.toLowerCase().includes(HUMAN_LABEL)
+
+/** Every value of an option: `--name value`, `--name=value`, `-x value`, `-xvalue`, `-x=value`. */
+function optionValues(args, longNames, shortNames = []) {
+  const values = []
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i]
+    const long = longNames.find((name) => arg === `--${name}` || arg.startsWith(`--${name}=`))
+    const short = shortNames.find((name) => arg.startsWith(`-${name}`) && !arg.startsWith('--'))
+    if (long) values.push(arg.includes('=') ? arg.slice(arg.indexOf('=') + 1) : (args[++i] ?? ''))
+    else if (short) values.push(arg.length > 2 ? arg.slice(2).replace(/^=/, '') : (args[++i] ?? ''))
   }
+  return values
+}
+
+/** gh arguments without `-R <repo>` / `--repo <repo>`, which may stand before the subcommand. */
+function withoutRepo(args) {
+  const rest = []
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '-R' || args[i] === '--repo') i++
+    else if (!args[i].startsWith('--repo=') && !/^-R./.test(args[i])) rest.push(args[i])
+  }
+  return rest
+}
+
+function checkLabelValues(values) {
+  const names = values.flatMap((value) => value.split(',')).map((name) => name.trim().toLowerCase())
+  if (names.includes(HUMAN_LABEL)) return LABEL_REASON
+  return names.some((name) => /[$`]/.test(name)) ? UNVERIFIABLE_LABEL_REASON : null
+}
+
+/** `gh api` calls that write labels; reads (GET) and comments are not affected. */
+function checkApiLabels(args, command, context) {
+  const fields = optionValues(args, ['field', 'raw-field'], ['f', 'F'])
+  const inputs = optionValues(args, ['input'])
+  const method = optionValues(args, ['method'], ['X'])[0]?.toUpperCase()
+  if (method === 'GET' || (!method && fields.length === 0 && inputs.length === 0)) return null
+
+  const texts = inputs.map((file) => {
+    if (file === '-') return command
+    try {
+      return context.readFile(isAbsolute(file) ? file : resolve(context.cwd, file))
+    } catch {
+      return null
+    }
+  })
+
+  if (args.includes('graphql')) {
+    // GraphQL sets labels by node id, so the name is not in the command: refuse every label mutation.
+    if (texts.includes(null)) return UNVERIFIABLE_LABEL_REASON
+    const sent = [...fields, ...texts].join('\n')
+    if (/addLabelsToLabelable|labelIds/.test(sent)) return UNVERIFIABLE_LABEL_REASON
+    return /(create|update|delete)Label\b/.test(sent) && mentionsHumanLabel(sent) ? LABEL_REASON : null
+  }
+
+  const path = args.find((arg) => /(^|\/)(labels|issues)(\/|\?|$)/.test(arg) && !arg.startsWith('-')) ?? ''
+  if (path === '' || /\/comments(\/|\?|$)/.test(path)) return null
+  if (texts.includes(null)) return UNVERIFIABLE_LABEL_REASON
+  const labels = /(^|\/)labels(\/|\?|$)/.test(path)
+    ? [path, ...fields]
+    : fields.filter((field) => field.toLowerCase().startsWith('labels'))
+  if ([...labels, ...texts].some(mentionsHumanLabel)) return LABEL_REASON
+  return labels.some((value) => /[$`]/.test(value.slice(value.indexOf('=') + 1)) && value !== path)
+    ? UNVERIFIABLE_LABEL_REASON
+    : null
+}
+
+function checkHumanLabel(gh, command, context) {
+  const [group, action, ...args] = withoutRepo(gh)
+  if ((group === 'issue' || group === 'pr') && ['create', 'new', 'edit'].includes(action)) {
+    return checkLabelValues(optionValues(args, ['label', 'add-label'], ['l']))
+  }
+  if (group === 'label' && action !== 'list' && action !== 'ls') {
+    return args.some(mentionsHumanLabel) ? LABEL_REASON : null
+  }
+  if (group === 'api') return checkApiLabels([action ?? '', ...args], command, context)
   return null
 }
 
@@ -334,10 +418,16 @@ function checkPush(git, context) {
  * @param {{ cwd: string, authorIdent: (dir: string) => string, currentBranch: (dir: string) => string, readFile: (path: string) => string }} context
  */
 export function checkCommand(command, context) {
+  if (writesAgentFiles(command, context)) return AGENT_FILES_REASON
+
   for (const words of simpleCommands(command)) {
     const gh = isGh(words)
     if (gh && gh[0] === 'pr' && gh[1] === 'merge') {
       return 'Pull requests are merged by Grzegorz, not by the agent: do not run gh pr merge.'
+    }
+    if (gh) {
+      const reason = checkHumanLabel(gh, command, context)
+      if (reason) return reason
     }
 
     const git = parseGit(words)
@@ -345,6 +435,8 @@ export function checkCommand(command, context) {
     if (git.globals.includes('--no-verify')) {
       return 'Git commands must run the repository hooks: drop --no-verify.'
     }
+    const hooksPathReason = checkHooksPath(git)
+    if (hooksPathReason) return hooksPathReason
     if (git.subcommand === 'commit') {
       const reason = checkCommit(git, words, command, context)
       if (reason) return reason

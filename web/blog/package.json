@@ -1,0 +1,48 @@
+{
+  "name": "most-blog",
+  "version": "0.6.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt generate",
+    "generate": "nuxt generate",
+    "generate:fixture": "node scripts/with-fixture.mjs nuxt generate",
+    "preview": "node scripts/preview.mjs",
+    "postinstall": "nuxt prepare",
+    "typecheck": "nuxt typecheck",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "check:audit": "node scripts/check-audit.mjs",
+    "check:output": "node --test \"test/output/*.test.mjs\"",
+    "test:scripts": "node --test \"test/scripts/*.test.mjs\"",
+    "test": "vitest run",
+    "screenshots": "node scripts/screenshots.mjs"
+  },
+  "dependencies": {
+    "@nuxt/ui": "4.13.1",
+    "@nuxtjs/i18n": "10.8.0",
+    "nuxt": "4.7.1",
+    "tailwindcss": "4.3.5",
+    "vue": "3.5.47",
+    "vue-router": "5.6.1"
+  },
+  "devDependencies": {
+    "@iconify-json/lucide": "1.2.165",
+    "@intlify/eslint-plugin-vue-i18n": "4.5.1",
+    "@nuxt/eslint": "1.17.0",
+    "@nuxt/test-utils": "4.4.0",
+    "@vue/test-utils": "2.6.0",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.2.0",
+    "happy-dom": "21.0.4",
+    "playwright-core": "1.65.2",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.4.1"
+  }
+}

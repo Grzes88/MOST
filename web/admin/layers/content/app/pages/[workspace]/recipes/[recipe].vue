@@ -42,6 +42,15 @@ const { data: categoryData } = await useAsyncData(
   () => api.contentCategories.list(workspaceId.value),
 )
 const categories = computed(() => categoryData.value?.items ?? [])
+// The blog domain for "Zobacz na blogu" (Site.View only; without it, or without a domain, no link).
+const { data: site } = await useAsyncData(
+  () => `recipe-site-${workspaceId.value}`,
+  () =>
+    workspace.can('Site', 'View')
+      ? api.site.get(workspaceId.value).catch(() => null)
+      : Promise.resolve(null),
+  { lazy: true },
+)
 
 // The form, and what the API last confirmed (version, status, dates, the saved cover).
 const state = ref<RecipeFormState | null>(null)
@@ -99,6 +108,13 @@ watch(() => meta.slug, showCurrentSlug, { immediate: true })
 watch(routeSlug, (slug) => {
   if (slug && slug !== meta.slug) requestedSlug.value = slug
 })
+
+/** Only a recipe readers can see right now (published, not scheduled), at its saved slug. */
+const blogRecipeLink = computed(() =>
+  meta.status === 'Published' && meta.slug
+    ? blogLink(site.value?.domain, 'blog.recipe', { slug: meta.slug })
+    : null,
+)
 
 /**
  * Viewer: everything read-only. Editor without Publish: a published or scheduled recipe is read-only, because
@@ -397,6 +413,18 @@ const showPrimary = computed(
             <span class="text-xs text-muted" role="status" data-testid="save-state">{{
               saveState
             }}</span>
+            <UButton
+              v-if="blogRecipeLink"
+              :to="blogRecipeLink"
+              target="_blank"
+              rel="noopener noreferrer"
+              external
+              color="neutral"
+              variant="ghost"
+              icon="i-lucide-external-link"
+              :label="t('recipes.edit.viewOnBlog')"
+              data-testid="view-on-blog"
+            />
             <!-- Below md the actions are in the bar at the bottom of the screen. -->
             <div class="hidden flex-wrap items-center gap-2 md:flex">
               <UTooltip :text="t('recipes.edit.previewSoon')">

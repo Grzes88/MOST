@@ -45,6 +45,8 @@ public class MostDbContext : IdentityUserContext<UserAccount, Guid>, IAppDbConte
 
     public DbSet<WorkspaceMembership> WorkspaceMemberships => Set<WorkspaceMembership>();
 
+    public DbSet<WorkspaceSite> WorkspaceSites => Set<WorkspaceSite>();
+
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
 
     public DbSet<ContentItem> ContentItems => Set<ContentItem>();

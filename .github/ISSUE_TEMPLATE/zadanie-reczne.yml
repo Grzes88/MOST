@@ -1,0 +1,44 @@
+name: Zadanie ręczne
+description: Kroki dla człowieka, np. ustawienia GitHuba, DNS, sekrety, treści
+labels: ["ręczne"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Repozytorium jest publiczne. **Nie wpisuj niczego poufnego**: wartości sekretów, nazw kont, adresów e-mail ani stanu zabezpieczeń.
+  - type: textarea
+    id: cel
+    attributes:
+      label: Cel
+      description: Po co to robimy. Jedno lub dwa zdania.
+    validations:
+      required: true
+  - type: textarea
+    id: kroki
+    attributes:
+      label: Kroki
+      description: Po kolei, z dokładnym miejscem w ustawieniach albo odnośnikiem do `docs/deploy.md`.
+      value: |
+        1. [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: gotowe-gdy
+    attributes:
+      label: Gotowe, gdy
+      description: Po czym poznać, że wszystko działa.
+      value: |
+        - [ ]
+    validations:
+      required: true
+  - type: textarea
+    id: zaleznosci
+    attributes:
+      label: Zależności
+      description: Numery issues, które muszą być gotowe wcześniej, albo „Brak”.
+    validations:
+      required: true
+  - type: textarea
+    id: bezpieczenstwo
+    attributes:
+      label: Uwagi bezpieczeństwa

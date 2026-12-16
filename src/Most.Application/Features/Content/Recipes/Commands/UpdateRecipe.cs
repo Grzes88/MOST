@@ -59,7 +59,8 @@ public static class UpdateRecipe
         }
     }
 
-    internal sealed class Handler(IAppDbContext db, IExecutionContext context, TimeProvider time) : IRequestHandler<Command>
+    internal sealed class Handler(IAppDbContext db, IExecutionContext context, TimeProvider time, ISiteRebuildTrigger rebuild)
+        : IRequestHandler<Command>
     {
         public async Task Handle(Command command, CancellationToken ct)
         {
@@ -108,6 +109,12 @@ public static class UpdateRecipe
             recipe.SetCover(cover, actorId, now);
 
             await db.SaveContentChangesAsync(ct);
+
+            // Readers see published recipes (also scheduled ones, once their time comes); drafts do not concern the blog.
+            if (recipe.Status == ContentStatus.Published)
+            {
+                await rebuild.RequestAsync(context.Workspace.Id, ct);
+            }
         }
 
         private async Task ChangeSlugAsync(ContentItem recipe, string slug, Guid actorId, DateTimeOffset now, CancellationToken ct)

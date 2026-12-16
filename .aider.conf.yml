@@ -1,0 +1,8 @@
+# Aider does not read AGENTS.md by itself. Other tools: docs/agents.md.
+read: AGENTS.md
+
+# The repository's commit rules (AGENTS.md): no AI attribution, git hooks always run (aider skips them by default).
+attribute-author: false
+attribute-committer: false
+attribute-co-authored-by: false
+git-commit-verify: true

@@ -35,5 +35,87 @@
     "removeTitle": "Remove the member?",
     "confirmRemove": "Remove {name} from the workspace?",
     "removed": "{name} was removed from the workspace."
+  },
+  "site": {
+    "nav": "Blog settings",
+    "navDescription": "Name, color, contact and texts of the blog.",
+    "title": "Blog settings",
+    "subtitle": "What the blog shows its readers. After saving, the blog rebuilds within a few minutes.",
+    "unsaved": "Unsaved changes",
+    "viewBlog": "View on the blog",
+    "save": "Save",
+    "saved": "Blog settings saved. The blog will refresh within a few minutes.",
+    "loadFailed": "The blog settings could not be loaded.",
+    "readonly": "You can view the blog settings but not change them.",
+    "leaveConfirm": "You have unsaved changes. Leave without saving?",
+    "basics": {
+      "title": "Blog",
+      "displayName": "Blog name",
+      "tagline": "Tagline",
+      "accentColor": "Accent color",
+      "accentHelp": "Format #RRGGBB. White text on this color needs a contrast of at least 4.5:1.",
+      "accentSample": "See the recipe",
+      "contrast": "Contrast with white: {ratio}:1",
+      "contactEmail": "Contact e-mail",
+      "contactEmailHint": "Visible on the blog",
+      "domain": "Blog domain",
+      "domainHint": "Set by the administrator",
+      "noDomain": "The blog has no domain yet."
+    },
+    "social": {
+      "title": "Social media",
+      "description": "Profile addresses, https only.",
+      "youTube": "YouTube",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "tikTok": "TikTok",
+      "pinterest": "Pinterest"
+    },
+    "markdown": {
+      "edit": "Edit",
+      "preview": "Preview",
+      "modeOf": "View: {name}",
+      "empty": "Nothing here yet.",
+      "count": "{count} / {max} characters"
+    },
+    "about": {
+      "title": "About the blog",
+      "description": "The “About” page, in Markdown."
+    },
+    "privacy": {
+      "title": "Privacy policy",
+      "description": "The “Privacy policy” page, in Markdown."
+    },
+    "validation": {
+      "tooLong": "At most {max} characters.",
+      "accentFormat": "Enter a color as #RRGGBB.",
+      "accentContrast": "The color is too light: white text on it would be hard to read.",
+      "socialLink": "Enter an https address on {domain}."
+    },
+    "cheatsheet": {
+      "title": "Markdown cheat sheet",
+      "description": "How to format the “About” and “Privacy policy” texts.",
+      "headingSyntax": "## Heading",
+      "heading": "Section heading (# works too)",
+      "subheadingSyntax": "### Subheading",
+      "subheading": "Smaller heading",
+      "boldSyntax": "**bold**",
+      "bold": "Bold",
+      "italicSyntax": "*italic*",
+      "italic": "Italic (also _italic_)",
+      "linkSyntax": "[text](https://example.com)",
+      "link": "Link, https:// only",
+      "mailSyntax": "[write](mailto:contact{'@'}example.com)",
+      "mail": "E-mail link",
+      "bulletSyntax": "- item",
+      "bullet": "Bulleted list (also * item)",
+      "numberedSyntax": "1. item",
+      "numbered": "Numbered list",
+      "paragraphSyntax": "(empty line)",
+      "paragraph": "New paragraph; a single Enter is a new line",
+      "escapeSyntax": "\\*",
+      "escape": "The character itself, no formatting",
+      "plainText": "HTML and links to other addresses (http://, javascript:, addresses without https://) are shown as plain text."
+    }
   }
 }

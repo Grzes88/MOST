@@ -5,7 +5,7 @@ description: Dodanie nowej strony do panelu MOST (web/admin) — trasa w mapie w
 
 # Nowa strona panelu
 
-Najpierw przeczytaj `docs/frontend.md` w całości (wymóg CLAUDE.md). API Nuxt i Nuxt UI sprawdzaj w serwerach MCP
+Najpierw przeczytaj `docs/frontend.md` w całości (wymóg AGENTS.md). API Nuxt i Nuxt UI sprawdzaj w serwerach MCP
 `nuxt` i `nuxt-ui`, zamiast zgadywać propsy i sloty.
 
 ## Lista kroków

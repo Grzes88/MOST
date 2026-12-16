@@ -4,6 +4,9 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Most.Application.Abstractions;
+using Most.IntegrationTests.Fakes;
+using Serilog.Core;
 using Testcontainers.Azurite;
 using Testcontainers.PostgreSql;
 
@@ -22,6 +25,12 @@ public sealed class MostApiFactory : WebApplicationFactory<Program>, IAsyncLifet
 
     /// <summary>The API's clock; move it with <see cref="TestClock.Advance"/>.</summary>
     public TestClock Clock { get; } = new();
+
+    /// <summary>Rebuild requests of the commands (the real trigger is tested in <c>SiteRebuildJobTests</c>).</summary>
+    public RecordingSiteRebuildTrigger Rebuilds { get; } = new();
+
+    /// <summary>Every log event of this host.</summary>
+    public CapturingLogSink Logs { get; } = new();
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
@@ -73,6 +82,8 @@ public sealed class MostApiFactory : WebApplicationFactory<Program>, IAsyncLifet
             services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(testAssembly));
             services.AddValidatorsFromAssembly(testAssembly, includeInternalTypes: true);
             services.AddSingleton<TimeProvider>(Clock);
+            services.AddScoped<ISiteRebuildTrigger>(_ => Rebuilds);
+            services.AddSingleton<ILogEventSink>(Logs);
         });
     }
 }

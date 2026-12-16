@@ -15,6 +15,8 @@ Prefiks: `api/delivery/{workspaceSlug}/`, gdzie `workspaceSlug` to slug przestrz
 | GET | `recipes/{slug}` | `DeliveryRecipeDto`; stary slug → **301** |
 | GET | `recipes/{slug}/related?limit=3` | `DeliveryRecipeListItemDto[]` z tej samej kategorii |
 | GET | `categories?type=Recipe&page&pageSize` | `PagedResult<DeliveryCategoryDto>` w kolejności z panelu |
+| GET | `site` | `DeliverySiteDto`: ustawienia bloga (006b) |
+| GET | `redirects?type=Recipe&page&pageSize` | `PagedResult<DeliverySlugRedirectDto>`: stare slugi widocznych przepisów (006b) |
 
 - **Widoczny przepis** to przepis opublikowany (`Published`), którego chwila publikacji już nadeszła
   (`publishedAt ≤ teraz`). Szkic i przepis zaplanowany na później są niewidoczne wszędzie: na listach,
@@ -161,6 +163,56 @@ pustą listę. Obie drogi kosztują podobnie, 1–2 zapytania do bazy.
 
 `recipeCount` liczy tylko przepisy widoczne teraz.
 
+## Ustawienia bloga — `GET site`
+
+Ustawienia z panelu („Ustawienia bloga”); przestrzeń bez zapisanych ustawień dostaje wartości domyślne (nazwa
+przestrzeni, akcent `#C2410C`, reszta `null`):
+
+```json
+{
+  "name": "Rondelek",
+  "tagline": "Kuchnia domowa krok po kroku",
+  "accentColor": "#C2410C",
+  "contactEmail": "kontakt@example.com",
+  "socialLinks": {
+    "youTube": "https://www.youtube.com/@rondelek",
+    "instagram": null,
+    "facebook": null,
+    "tikTok": null,
+    "pinterest": null
+  },
+  "about": "## O mnie\n\nGotuję od lat…",
+  "privacyPolicy": null,
+  "domain": "rondelek.goodpages.eu",
+  "language": "pl",
+  "nextPublishAt": "2026-12-14T08:00:00+00:00"
+}
+```
+
+- `about` i `privacyPolicy` to Markdown w podzbiorze MOST (`web/shared/markdown/markdown.ts`): bez surowego HTML,
+  linki tylko `https:` i `mailto:`. Front renderuje go tym samym parserem, nigdy jako HTML.
+- `accentColor` ma zawsze kontrast z białym co najmniej 4,5:1, linki social są https na domenach swoich serwisów
+  (pilnuje API przy zapisie).
+- `domain` ustawia operator; front używa jej do adresów kanonicznych i mapy strony. `null` = jeszcze brak.
+- `language` to domyślny język przestrzeni.
+- `nextPublishAt`: chwila najbliższego zaplanowanego przepisu albo `null`. Bez tytułu i slugu — zdradza tylko, kiedy
+  warto przebudować blog.
+
+## Przekierowania — `GET redirects?type=Recipe`
+
+Stare slugi **widocznych** przepisów, do reguł 301 w hostingu bloga. Stronicowane jak kategorie (`pageSize` 1–100,
+domyślnie 100), w stałej kolejności (`from`):
+
+```json
+{
+  "items": [{ "from": "zurek", "to": "zurek-staropolski" }],
+  "page": 1,
+  "pageSize": 100,
+  "totalCount": 1,
+  "totalPages": 1
+}
+```
+
 ## Stary slug — 301
 
 Po zmianie slugu opublikowanego przepisu stary adres dalej działa:
@@ -206,14 +258,17 @@ W przeciwnym razie zwracany jest 404 jak wyżej.
   ostatni wpis dopisany przez ingress. Adres dopisany przez klienta na początku nagłówka nic nie zmienia.
 - Żądania o nieznane przestrzenie też zużywają limit.
 
-### Otwarte na 006: limit na IP a front SSR
+### Klucz budowania (006b)
 
-Blog renderowany po stronie serwera woła Delivery API z **jednego** adresu IP (serwera frontu), więc 120/min na IP
-ograniczałoby cały ruch bloga, a nie pojedynczego czytelnika. Kierunek na 006:
-- **cache po stronie frontu**, np. odpowiedzi trzymane na serwerze Nuxt z odświeżaniem przez `ETag`/304, żeby
-  wiele odsłon kosztowało jedno żądanie do API,
-- **osobny klucz i limit dla serwera frontu**, np. nagłówek z kluczem frontu i własna partycja limitu z wyższym
-  progiem, przy zachowaniu limitu na IP dla pozostałych klientów.
+Blog jest budowany statycznie i przy budowaniu woła Delivery API wiele razy z jednego adresu. Dlatego budowanie
+wysyła nagłówek **`X-Most-Build-Key`** z kluczem z Key Vault (`Delivery--BuildKey`, `docs/deploy.md`, krok 18):
+
+- Poprawny klucz: osobna partycja limitu `DeliveryBuild`, **1200 żądań/min** (`RateLimiting:DeliveryBuild:*`).
+- Brak klucza, zły klucz albo kilka wartości nagłówka: zwykły limit 120/min na IP. Odpowiedź na zły klucz jest
+  **identyczna** jak bez klucza (status, treść, nagłówki), więc klucza nie da się zgadywać.
+- API porównuje skróty SHA-256 w stałym czasie i nigdy nie zapisuje klucza w logach. Klucz nie daje dostępu do
+  szkiców ani innych danych — tylko wyższy limit.
+- Bez skonfigurowanego klucza (dev, testy) nagłówek jest pomijany.
 
 ## Wersjonowanie modelu
 
@@ -226,3 +281,4 @@ ograniczałoby cały ruch bloga, a nie pojedynczego czytelnika. Kierunek na 006:
 | Wersja | Wydanie | Zmiany |
 |---|---|---|
 | 1 | v0.5.0 (005d) | Pierwsza wersja: przepisy, lista, podobne, kategorie. |
+| 2 | 006b | Dodane trasy `site` i `redirects`; nagłówek `X-Most-Build-Key`. Istniejące odpowiedzi bez zmian. |
