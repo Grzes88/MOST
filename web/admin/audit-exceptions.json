@@ -11,6 +11,11 @@
       "expires": "2027-03-09"
     },
     {
+      "id": "GHSA-3g3m-2fjr-6pw4",
+      "reason": "glob 10.5.0 through @intlify/eslint-plugin-vue-i18n (^10.3.3, lint only); fixed only from 13.0.7, a major the parent does not allow. Lint tooling only, never in the generated output; the plugin does not pass an AbortSignal.",
+      "expires": "2027-03-09"
+    },
+    {
       "id": "GHSA-3wwj-8j6r-q339",
       "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
       "expires": "2027-03-09"
@@ -56,8 +61,23 @@
       "expires": "2027-03-09"
     },
     {
+      "id": "GHSA-c6wh-w8c3-cv3g",
+      "reason": "glob 10.5.0 through @intlify/eslint-plugin-vue-i18n (^10.3.3, lint only) and glob 13.0.7 through @vue/test-utils > js-beautify (^13.0.6, tests only; js-beautify loads glob only in its CLI, which we do not run); fixed only in 14.0.6, a major the parents do not allow. Never in the generated output; the ESLint plugin does not pass string ignore patterns.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-c859-jr93-m5j4",
+      "reason": "minimatch 9.0.9 (through glob 10.5.0, lint) and 10.2.6 (through js-beautify, editorconfig, and nitropack > archiver > readdir-glob); the first fixed line is 11.x, a major the parents do not allow. Build, lint and test tooling only, never in the generated output; patterns come only from our own configuration, not from untrusted input.",
+      "expires": "2027-03-09"
+    },
+    {
       "id": "GHSA-ffhw-4r4q-5cwv",
       "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-g3hv-75wg-m249",
+      "reason": "minimatch 9.0.9 (through glob 10.5.0, lint) and 10.2.6 (through js-beautify, editorconfig, and nitropack > archiver > readdir-glob); the first fixed line is 11.x, a major the parents do not allow. Build, lint and test tooling only, never in the generated output; patterns come only from our own configuration, not from untrusted input.",
       "expires": "2027-03-09"
     },
     {
@@ -86,8 +106,18 @@
       "expires": "2027-03-09"
     },
     {
+      "id": "GHSA-p96f-8xj2-g85p",
+      "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
       "id": "GHSA-qv2w-fc3h-pm27",
       "reason": "tar 7.x (fix only in 8.x) comes in through nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp, which pins tar ^7.4.0 (latest 2.0.3). Build time only: @vercel/nft uses node-pre-gyp only to locate binaries, never to extract archives; nothing extracts untrusted tar files.",
+      "expires": "2027-03-09"
+    },
+    {
+      "id": "GHSA-qxr8-q827-836c",
+      "reason": "glob 13.0.7 through @vue/test-utils > js-beautify (^13.0.6, tests only; js-beautify loads glob only in its CLI, which we do not run); fixed only in 14.0.6, a major the parent does not allow. Never in the generated output.",
       "expires": "2027-03-09"
     },
     {

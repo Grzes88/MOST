@@ -43,7 +43,7 @@
   są **włączone** ([#49](https://github.com/Grzes88/MOST/issues/49)).
   Wersja główna obrazów .NET (jak EF Core / ASP.NET Core) zmienia się tylko razem z `TargetFramework` projektów;
   CI uruchamia obraz API i pada, gdy brakuje w nim środowiska .NET aplikacji.
-- Skan podatności w CI: `npm audit` (high/critical = błąd, wyjątki z datą wygaśnięcia w `web/admin/audit-exceptions.json`), NuGet Audit (wszystkie paczki; high/critical = błąd, low/moderate = ostrzeżenie).
+- Skan podatności w CI: `npm audit` (high/critical = błąd, wyjątki z datą wygaśnięcia w `audit-exceptions.json` w `web/admin` i `web/blog`), NuGet Audit (wszystkie paczki; high/critical = błąd, low/moderate = ostrzeżenie).
   Pierwszy alarm (2026-12-10, CI czerwone na wszystkich gałęziach): GHSA-jhxf-6qff-p2jg (high, `Microsoft.Bcl.Cryptography`
   10.0.2 przez `Microsoft.IdentityModel.Tokens` z JwtBearer) i GHSA-47j5-f64q-w7xc (moderate, Identity 10.0.15).
   Naprawa: paczki .NET 10 → 10.0.16; `Microsoft.Bcl.Cryptography` 10.0.16 przypięta (`PackageReference` w
@@ -92,12 +92,28 @@ Issue [#63](https://github.com/Grzes88/MOST/issues/63). Przegląd według OWASP 
 ## Znane wyjątki
 - **`Newtonsoft.Json` przypięta do 13.0.4** (`Most.Infrastructure`): `Hangfire.Core` 1.8 wymaga `>= 11.0.1`, a NuGet
   bierze najniższą, podatną wersję (GHSA-5crp-9r3c-p9vr, high). Przypięcie usuń, gdy Hangfire będzie wymagać ≥ 13.0.1.
-- **`tar` 7.x w panelu** — 21 podatności high (GHSA) w `web/admin/audit-exceptions.json`, ważne do **2027-03-09**.
-  Powód: `tar` przychodzi przez `nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp`, który przypina `tar ^7.4.0`
-  (poprawki tylko w 8.x), i działa tylko przy budowaniu — `@vercel/nft` używa `node-pre-gyp` wyłącznie do wyszukiwania
-  binarek, nic nie rozpakowuje niezaufanych archiwów.
-  Po wygaśnięciu: sprawdź, czy `nitropack`/`@vercel/nft` mają już `tar` 8 (wtedy aktualizacja i usunięcie wyjątków);
-  jeśli nie — świadomie przedłuż z nową datą i aktualnym uzasadnieniem.
+- **`tar`, `glob` i `minimatch` w panelu i blogu** — zależności przechodnie, wyjątki w `audit-exceptions.json`
+  w `web/admin` i `web/blog` (te same listy), ważne do **2027-03-09**. Stan z 2026-12-16:
+
+  | Paczka | Zgłoszenia | Kto ją ciągnie | Poprawka od |
+  |---|---|---|---|
+  | `tar` 7.5.24 | 21 high, 1 moderate | `nuxt > nitropack > @vercel/nft > @mapbox/node-pre-gyp` (`^7.4.0`) | 8.0.2 |
+  | `glob` 10.5.0 | 2 moderate | `@intlify/eslint-plugin-vue-i18n` (`^10.3.3`) | 14.0.6 |
+  | `glob` 13.0.7 | 2 moderate | `@vue/test-utils > js-beautify` (`^13.0.6`) | 14.0.6 |
+  | `minimatch` 9.0.9 | 2 moderate | `glob` 10.5.0 | 11.0.8 |
+  | `minimatch` 10.2.6 | 2 moderate | `js-beautify`, `editorconfig`, `nitropack > archiver > readdir-glob` | 11.0.8 |
+
+  - **Bez `overrides`:** każda z tych wersji jest najnowsza w swojej wersji głównej, więc poprawka wymagałaby wersji
+    głównej, której paczka nadrzędna nie dopuszcza. Z tego samego powodu Dependabot security updates kończy się błędem;
+    wyjątki dotyczą tylko `npm run check:audit` i tego błędu nie usuwają.
+  - **Ryzyko:** tylko narzędzia budowania, lintu i testów; w `.output/public` panelu i bloga nie ma ich kodu.
+    `@vercel/nft` używa `node-pre-gyp` wyłącznie do wyszukiwania binarek, nic nie rozpakowuje niezaufanych archiwów,
+    a wzorce dla `glob` i `minimatch` pochodzą z naszej konfiguracji.
+  - **Waga moderate:** `check:audit` przerywa CI tylko przy high i critical. Wyjątki dla zgłoszeń moderate są zapisem
+    decyzji i zadziałają, gdyby podniesiono ich wagę; ich wygaśnięcie samo nie przerwie CI.
+  - **Po wygaśnięciu** (albo przy kwartalnym przeglądzie): sprawdź, czy paczki nadrzędne dopuszczają już poprawione
+    wersje (wtedy aktualizacja i usunięcie wyjątków); jeśli nie — świadomie przedłuż z nową datą i aktualnym
+    uzasadnieniem.
 
 ## Dependabot a `packages.lock.json` (NuGet)
 Dependabot aktualizuje `packages.lock.json` razem z wersją paczki (sprawdzone na #34). Gdyby kiedyś tego nie zrobił
