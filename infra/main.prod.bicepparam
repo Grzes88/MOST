@@ -40,7 +40,7 @@ param bootstrapOperatorEnabled = false
 
 // Blog (spec 006b): true only after Delivery--BuildKey and SiteRebuild--GitHubToken exist in Key Vault
 // (docs/deploy.md, "Blog: klucz budowania i token GitHuba").
-param blogSecretsEnabled = false
+param blogSecretsEnabled = true
 
 param logAnalyticsDailyQuotaGb = '0.1'
 param logAnalyticsRetentionInDays = 30
