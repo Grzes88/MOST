@@ -157,10 +157,11 @@
       "timerLabel": "Nazwa minutnika",
       "timerLabelPlaceholder": "Krok {n}",
       "needed": "Potrzebne w tym kroku",
-      "pick": "Wybierz składniki",
-      "pickFor": "Wybierz składniki potrzebne w kroku {n}",
+      "pick": "Dodaj składnik",
+      "pickFor": "Dodaj składnik do kroku {n}",
       "unpick": "Usuń {name} z kroku {n}",
       "noIngredients": "Najpierw dodaj składniki z nazwą.",
+      "maxIngredients": "Maksymalnie {max} składników w kroku.",
       "noneNeeded": "Brak",
       "longHint": "Rozważ podzielenie kroku — w trybie gotowania jeden krok to jeden ekran.",
       "add": "Dodaj krok",
@@ -168,6 +169,10 @@
       "moveUp": "Przesuń krok {n} w górę",
       "moveDown": "Przesuń krok {n} w dół",
       "empty": "Nie ma jeszcze kroków."
+    },
+    "picker": {
+      "search": "Szukaj składnika…",
+      "noMatches": "Żaden składnik nie pasuje do wyszukiwania."
     },
     "tip": {
       "title": "Wskazówka",

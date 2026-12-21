@@ -367,7 +367,7 @@ describe('recipe editing', () => {
     expect((byLabel('Nazwa składnika 2') as HTMLInputElement).value).toBe('biała kiełbasa')
     expect((byLabel('Minutnik kroku 1') as HTMLInputElement).value).toBe('20:00')
     expect(wrapper.text()).toContain('Potrzebne w tym kroku')
-    expect(wrapper.text()).toContain('400 g biała kiełbasa')
+    expect(wrapper.text()).toContain('400\u00a0g biała kiełbasa')
     expect(wrapper.text()).toContain('wielkanoc')
     expect(wrapper.text()).toContain('Dane strukturalne Recipe są kompletne')
     expect(wrapper.text()).toContain(
@@ -392,15 +392,11 @@ describe('recipe editing', () => {
     await settle()
     expect(wrapper.find('[data-testid="save-state"]').text()).toBe('Niezapisane zmiany')
 
-    byLabel('Wybierz składniki potrzebne w kroku 1')!.click()
+    byLabel('Dodaj składnik do kroku 1')!.click()
     await settle()
-    const eggs = [...document.body.querySelectorAll('label')].find(
-      (l) => l.textContent?.trim() === 'jajka',
+    const eggs = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (o) => o.textContent?.trim() === 'jajka',
     )
-    // Every box has its own id: inside a form field they would all share the field's id,
-    // and clicking any label would tick the first ingredient.
-    const ids = [...document.body.querySelectorAll('[role="checkbox"]')].map((c) => c.id)
-    expect(new Set(ids).size).toBe(ids.length)
     eggs!.click()
     await settle()
     expect(wrapper.text()).toContain('jajka')

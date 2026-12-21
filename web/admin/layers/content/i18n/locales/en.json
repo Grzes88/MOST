@@ -157,10 +157,11 @@
       "timerLabel": "Timer name",
       "timerLabelPlaceholder": "Step {n}",
       "needed": "Needed in this step",
-      "pick": "Choose ingredients",
-      "pickFor": "Choose the ingredients needed in step {n}",
+      "pick": "Add ingredient",
+      "pickFor": "Add an ingredient to step {n}",
       "unpick": "Remove {name} from step {n}",
       "noIngredients": "Add ingredients with a name first.",
+      "maxIngredients": "At most {max} ingredients in a step.",
       "noneNeeded": "None",
       "longHint": "Consider splitting the step: in cooking mode one step is one screen.",
       "add": "Add step",
@@ -168,6 +169,10 @@
       "moveUp": "Move step {n} up",
       "moveDown": "Move step {n} down",
       "empty": "There are no steps yet."
+    },
+    "picker": {
+      "search": "Search for an ingredient…",
+      "noMatches": "No ingredient matches the search."
     },
     "tip": {
       "title": "Tip",

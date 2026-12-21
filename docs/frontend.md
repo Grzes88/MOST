@@ -66,6 +66,8 @@ web/shared/                   # warstwa wspólna aplikacji MOST (panel; od 006b 
 ├── routes/map.ts             # mapa tras: nazwa → polski adres (grupy panel, blog)
 ├── routes/module.ts          # moduł Nuxt: ścieżki stron z mapy (hak pages:resolved)
 ├── markdown/                 # Markdown MOST (006b): parser do drzewa + renderer przez h(), bez v-html
+├── text/search.ts            # wyszukiwanie bez polskich znaków i z luźnymi końcówkami (blog, wybierak składników)
+├── recipe/ingredient.ts      # linia składnika: ilość, jednostka, nazwa (blog, kroki przepisu w panelu)
 ├── app/components/MostMarkdown.ts
 └── app/composables/useMostLink.ts
 ```
@@ -438,6 +440,13 @@ Przepisy i ich kategorie: `layers/content/` — menu „Przepisy” (`Content.Vi
 może go wskazać w „Potrzebne w tym kroku” jeszcze przed pierwszym zapisem; klucze z API wracają w `PUT` bez zmian.
 Zmiana kolejności nie zmienia kluczy, a usunięcie składnika od razu usuwa jego klucz ze wszystkich kroków
 (`removeIngredient`). API przyjmuje taki klucz jako klucz nowego składnika (`docs/api/admin-content.md`).
+
+**Wybierak składników** (`IngredientPicker`, #97): `USelectMenu` z `multiple`, pole wyszukiwania (fokus po otwarciu
+tylko od `md`, na telefonie nie wysuwa klawiatury), lista bez grup, ✓ przy wybranych, limit z resztą listy
+wyłączoną. Źródło danych to `items` (`IngredientPickerItem`): etykieta jak linia składnika na blogu
+(`web/shared/recipe/ingredient.ts`), wyszukiwanie po nazwie i uwadze regułą bloga (`web/shared/text/search.ts`).
+Logika w `utils/ingredientPicker.ts` (testy `test/unit/ingredientPicker.test.ts`); wspólny kod z `web/shared` ma
+jeden zestaw testów w `test/unit/shared*.test.ts`.
 
 ### Wzór: edycja złożonego formularza
 
