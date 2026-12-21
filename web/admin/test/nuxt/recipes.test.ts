@@ -392,7 +392,7 @@ describe('recipe editing', () => {
     await settle()
     expect(wrapper.find('[data-testid="save-state"]').text()).toBe('Niezapisane zmiany')
 
-    byLabel('Dodaj składnik do kroku 1')!.click()
+    byLabel('Wybierz składniki do kroku 1')!.click()
     await settle()
     const eggs = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(
       (o) => o.textContent?.trim() === 'jajka',

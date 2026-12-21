@@ -5,7 +5,7 @@ import {
   type IngredientPickerItem,
 } from '../../utils/ingredientPicker'
 
-// Picker of ingredients (#97): a button "Dodaj składnik" with a magnifier opens a search field and a plain list,
+// Picker of ingredients (#97): a button "Wybierz składniki" with a magnifier opens a search field and a plain list,
 // the picked items have ✓ on the right. The data source is a prop (ingredients of the recipe; the catalog in #91).
 const picked = defineModel<string[]>({ required: true })
 const props = defineProps<{

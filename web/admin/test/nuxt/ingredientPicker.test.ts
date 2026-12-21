@@ -65,7 +65,7 @@ async function mountStep(ingredients: IngredientRow[], initial: string[] = []) {
 }
 
 const open = async () => {
-  document.body.querySelector<HTMLElement>('[aria-label="Dodaj składnik do kroku 1"]')!.click()
+  document.body.querySelector<HTMLElement>('[aria-label="Wybierz składniki do kroku 1"]')!.click()
   await settle()
 }
 const options = () => [...document.body.querySelectorAll<HTMLElement>('[role="option"]')]
