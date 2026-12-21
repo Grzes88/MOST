@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { toSearchEntry } from '~~/lib/blog/view'
-import { searchRecipes, searchStem } from '~/utils/search'
+import { searchRecipes } from '~/utils/search'
 import { fixtureClient } from './support'
 
 async function index() {
@@ -37,11 +37,5 @@ describe('search', () => {
       'barszcz-czerwony-na-zakwasie',
       'zurek-na-domowym-zakwasie',
     ])
-  })
-
-  it('stems by one letter from four letters, by two from six', () => {
-    expect(searchStem('majeranek')).toBe('majeran')
-    expect(searchStem('zupa')).toBe('zup')
-    expect(searchStem('jaj')).toBe('jaj')
   })
 })

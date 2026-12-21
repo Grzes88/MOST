@@ -2,7 +2,8 @@
 // The cooking mode v2 (mock-ups 390 Gotowanie v2, v2 zdjęcie, v2 koniec): full screen, warm dark background, brand
 // green only on actions, amber timers. On a desktop the same layout, centered and narrow. Opened from the recipe
 // page (#gotowanie); servings, step and timers are the page's state, saved per recipe (useRecipeState).
-import { formatAmount, scaleQuantity } from '~~/lib/blog/quantity'
+import { formatAmount } from '../../../../shared/recipe/ingredient'
+import { scaleQuantity } from '~~/lib/blog/quantity'
 import type { IngredientView, RecipeView } from '~~/lib/blog/view'
 import { formatDuration, startTimer, type RecipeTimer, type StepPhoto } from '~/utils/recipeState'
 

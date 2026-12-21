@@ -8,7 +8,8 @@ import type {
   DeliveryRecipeListItem,
   DeliverySite,
 } from '../delivery/types'
-import { foldText, tagSlug } from './text'
+import { foldText } from '../../../shared/text/search'
+import { tagSlug } from './text'
 
 export interface ImageView {
   src: string

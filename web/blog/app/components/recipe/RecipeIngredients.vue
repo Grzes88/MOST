@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Ingredients with the servings stepper (quantities scaled), in groups, and "Kopiuj listę zakupów".
-import { formatAmount, scaleQuantity } from '~~/lib/blog/quantity'
+import { formatAmount } from '../../../../shared/recipe/ingredient'
+import { scaleQuantity } from '~~/lib/blog/quantity'
 import type { IngredientGroupView } from '~~/lib/blog/view'
 
 const props = defineProps<{ groups: IngredientGroupView[]; base: number | null }>()

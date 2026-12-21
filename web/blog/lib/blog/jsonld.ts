@@ -2,7 +2,7 @@
 // recipe and list pages, WebSite with SearchAction on the home page. test/unit/jsonld.test.ts and the build check
 // (test/output/jsonld.test.mjs) pin the fields Google requires and recommends for Recipe.
 import { mostPath } from '../../../shared/routes/map'
-import { formatAmount } from './quantity'
+import { ingredientLine as amountAndName } from '../../../shared/recipe/ingredient'
 import type { IngredientView, RecipeView } from './view'
 
 type JsonLd = Record<string, unknown>
@@ -12,9 +12,8 @@ const absolute = (origin: string | null, path: string): string | undefined =>
 
 /** One ingredient line for the base servings: `500 ml zakwasu na żurek (domowego)`. */
 export function ingredientLine(ingredient: IngredientView, locale = 'pl-PL'): string {
-  const amount = formatAmount(ingredient.quantity, ingredient.unit, locale).replace(/\u00a0/g, ' ')
   const note = ingredient.note ? ` (${ingredient.note})` : ''
-  return [amount, ingredient.name].filter(Boolean).join(' ') + note
+  return amountAndName(ingredient, locale).replace(/\u00a0/g, ' ') + note
 }
 
 export interface RecipeJsonLdContext {
